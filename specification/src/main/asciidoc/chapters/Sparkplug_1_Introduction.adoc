@@ -426,8 +426,8 @@ is used to generate the code for each specific language.
 In addition to Protobuf datatypes and native programming language datatypes there are also
 'Sparkplug datatypes'. These are defined in the
 link:#payloads_b_google_protocol_buffer_schema[Sparkplug Protobuf Schema]. These datatypes are those
-that are used for Sparkplug Metrics. Every Metric must include a Sparkplug Datatype in the NBIRTH or
-DBIRTH message depending on whether the Metric is a 'Node level' or 'Device level' metric. Each of
+that are used for Sparkplug Metrics. Every Metric must include a Sparkplug Datatype in the NMETA or
+DMETA message depending on whether the Metric is a 'Node level' or 'Device level' metric. Each of
 the Sparkplug Datatypes is then represented by a Google Protobuf datatype.
 
 [[introduction_normative_references]]

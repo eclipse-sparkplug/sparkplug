@@ -1645,9 +1645,9 @@ long as they have different timestamps.
 all metrics where is_historical=false, NBIRTH and NDATA messages MUST keep metric values in
 chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-node-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-node-metric-datatype] For
-all metrics in an NBIRTH, the datatype and corresponding protobuf datatype MUST NOT change in
-subsequent NDATA messages. If it does, the Host Application MUST send a rebirth request to the
-offending Edge Node.*#
+all metrics defined in an NMETA, the datatype of the value carried in subsequent NDATA messages
+MUST match the datatype declared for that metric in the NMETA. If it does not, the Host Application
+MUST send a rebirth request to the offending Edge Node.*#
 
 Rules for Device data (DBIRTH and DDATA) messages:
 
@@ -1671,9 +1671,9 @@ long as they have different timestamps.
 all metrics where is_historical=false, DBIRTH and DDATA messages MUST keep metric values in
 chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-device-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-device-metric-datatype] For
-all metrics in an DBIRTH, the datatype and corresponding protobuf datatype MUST NOT change in
-subsequent DDATA messages. If it does, the Host Application MUST send a rebirth request to the
-offending Edge Node.*#
+all metrics defined in a DMETA, the datatype of the value carried in subsequent DDATA messages
+MUST match the datatype declared for that metric in the DMETA. If it does not, the Host Application
+MUST send a rebirth request to the offending Edge Node.*#
 
 [[operational_behavior_commands]]
 === Commands
