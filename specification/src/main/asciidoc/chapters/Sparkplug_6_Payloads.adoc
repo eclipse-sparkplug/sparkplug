@@ -753,7 +753,8 @@ data structures. For example, ‘outputs/A’ would be a metric with a unique id
 ‘outputs’ folder. There is no limit to the number of folders. However, across the infrastructure of
 MQTT publishers a defined folder should always remain a folder.
 ** [tck-testable tck-id-payloads-name-requirement]#[yellow-background]*[tck-id-payloads-name-requirement] The
-name MUST be included with every metric unless aliases are being used.*#
+name MUST be included with every metric unless an alias was assigned to that metric in the NMETA
+or DMETA.*#
 ** All UTF-8 characters are allowed in the metric name. However, special characters including but
 not limited to the following SHOULD NOT be used: . , \ @ # $ % ^ & * ( ) [ ] { } | ! ` ~ : ; ' " < > ?.
 Many Sparkplug Host Applications may have issues handling these characters. In addition, leading and
@@ -761,20 +762,24 @@ trailing whitespace characters and control characters such as NULL (0x00) SHOULD
 metric names.
 
 * *alias*
-** This is an unsigned 64-bit integer representing an optional alias for a Sparkplug B payload.
-Aliases are optional and not required. *If aliases are used, the following rules apply.*
+** This is an unsigned 64-bit integer representing an optional alias for a metric. An alias is
+assigned to a metric in the NMETA or DMETA that defines it, and that assignment is what binds the
+alias to the metric name. Aliases are optional and are assigned per metric. *If an alias is
+assigned, the following rules apply.*
 *** [tck-testable tck-id-payloads-alias-uniqueness]#[yellow-background]*[tck-id-payloads-alias-uniqueness] If
-supplied in an NBIRTH or DBIRTH it MUST be a unique number across this Edge Node's entire set of
+supplied in an NMETA or DMETA it MUST be a unique number across this Edge Node's entire set of
 metrics.*#
-**** Non-normative comment: no two metrics for the same Edge Node can have the same alias. Upon being
-defined in the NBIRTH or DBIRTH, subsequent messages can supply only the alias instead of the metric
-friendly name to reduce overall message size.
+**** Non-normative comment: no two metrics for the same Edge Node can have the same alias. Once
+assigned in the NMETA or DMETA, the messages that report the metric supply only the alias instead of
+the metric friendly name, which reduces overall message size.
 **** Non-normative comment: In effect, this means a metric alias, when used, must be unique across
 the entire Edge Node and all of its Sparkplug Devices.
-*** [tck-testable tck-id-payloads-alias-birth-requirement]#[yellow-background]*[tck-id-payloads-alias-birth-requirement] NBIRTH
-and DBIRTH messages MUST include both a metric name and alias.*#
-*** [tck-testable tck-id-payloads-alias-data-cmd-requirement]#[yellow-background]*[tck-id-payloads-alias-data-cmd-requirement] NDATA,
-DDATA, NCMD, and DCMD messages MUST only include an alias and the metric name MUST be excluded.*#
+*** [tck-testable tck-id-payloads-alias-birth-requirement]#[yellow-background]*[tck-id-payloads-alias-birth-requirement] If
+an alias was assigned to a metric in the NMETA or DMETA, every subsequent message that reports
+that metric MUST identify it by its alias and MUST omit its metric name.*#
+*** [tck-testable tck-id-payloads-alias-data-cmd-requirement]#[yellow-background]*[tck-id-payloads-alias-data-cmd-requirement] If
+no alias was assigned to a metric in the NMETA or DMETA, every subsequent message that reports
+that metric MUST identify it by its metric name.*#
 * *timestamp*
 ** This is the timestamp in the form of a signed 64-bit integer representing the number of
 nanoseconds since epoch (Jan 1, 1970).

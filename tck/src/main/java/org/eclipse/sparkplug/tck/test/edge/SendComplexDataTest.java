@@ -464,7 +464,7 @@ public class SendComplexDataTest extends TCKTest {
 			id = ID_PAYLOADS_ALIAS_DATA_CMD_REQUIREMENT)
 	public void checkAliasInData(final @NotNull PayloadOrBuilder sparkplugPayload, String topic) {
 		logger.debug(
-				"Check Req: NDATA, DDATA, NCMD, and DCMD messages MUST only include an alias and the metric name MUST be excluded.");
+				"Check Req: a metric is identified by its alias if the META assigned one, otherwise by its name.");
 
 		boolean isValid = false;
 		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA) || topic.contains(TOPIC_PATH_NCMD)

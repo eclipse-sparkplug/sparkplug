@@ -400,14 +400,16 @@ public class SessionEstablishmentTest extends TCKTest {
 			id = ID_PAYLOADS_ALIAS_UNIQUENESS)
 	public void checkPayloadsAliasAndNameRequirement(final @NotNull PayloadOrBuilder sparkplugPayload) {
 		logger.debug("Check Req: "
-				+ "if alias is included, NBIRTH and DBIRTH messages MUST include both a metric name and alias.");
+				+ "a metric is identified by its alias if the META assigned one, otherwise by its name.");
 
 		boolean isValid = true;
 		List<Metric> metrics = sparkplugPayload.getContent().getMetricsList();
 		ListIterator<Metric> metricIterator = metrics.listIterator();
 		while (metricIterator.hasNext()) {
 			Metric current = metricIterator.next();
-			if (current.hasAlias() && !current.hasName()) {
+			// Exactly one identifier: the alias when the META assigned one, otherwise the name.
+			// Carrying both, or neither, identifies the metric ambiguously.
+			if (current.hasAlias() == current.hasName()) {
 				isValid = false;
 				break;
 			}
