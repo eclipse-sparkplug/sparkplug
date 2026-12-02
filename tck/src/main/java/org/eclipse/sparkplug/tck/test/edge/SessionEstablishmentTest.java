@@ -677,7 +677,7 @@ public class SessionEstablishmentTest extends TCKTest {
 			// carrying one violates topics-nbirth-no-metadata.
 			logger.debug(
 					"Check req: The NBIRTH MUST NOT be used to convey metric datatype, properties, or metadata.");
-			Utils.setResultIfNotFail(testResults, countDataType(metrics) == 0, ID_TOPICS_NBIRTH_NO_METADATA,
+			Utils.setResultIfNotFail(testResults, countMetadata(metrics) == 0, ID_TOPICS_NBIRTH_NO_METADATA,
 					TOPICS_NBIRTH_NO_METADATA);
 			logger.debug("Check Req: NBIRTH bdSeq must match bdSeq provided in Will Message payload of connect packet");
 			testResults.put(ID_PAYLOADS_NBIRTH_BDSEQ, setResult(birthBdSeq != -1, PAYLOADS_NBIRTH_BDSEQ));
@@ -878,7 +878,7 @@ public class SessionEstablishmentTest extends TCKTest {
 			logger.debug(
 					"Check req: The DBIRTH MUST NOT be used to convey metric datatype, properties, or metadata.");
 			Utils.setResultIfNotFail(testResults,
-					countDataType(sparkplugPayload.getContent().getMetricsList()) == 0,
+					countMetadata(sparkplugPayload.getContent().getMetricsList()) == 0,
 					ID_TOPICS_DBIRTH_NO_METADATA, TOPICS_DBIRTH_NO_METADATA);
 
 			checkPayloadsNameInDataRequirement(sparkplugPayload);
@@ -935,15 +935,19 @@ public class SessionEstablishmentTest extends TCKTest {
 		}
 	}
 
-	private int countDataType(List<Metric> metrics) {
+	/**
+	 * Counts the metrics carrying metric structure, which a BIRTH must not convey. The rule names
+	 * datatype, properties and metadata, so all three are counted rather than the datatype alone.
+	 */
+	private int countMetadata(List<Metric> metrics) {
 		if (metrics != null) {
-			final AtomicInteger hasDataTypeCnt = new AtomicInteger();
+			final AtomicInteger metadataCnt = new AtomicInteger();
 			metrics.forEach(m -> {
-				if (m.hasDatatype()) {
-					hasDataTypeCnt.incrementAndGet();
+				if (m.hasDatatype() || m.hasProperties() || m.hasMetadata()) {
+					metadataCnt.incrementAndGet();
 				}
 			});
-			return hasDataTypeCnt.get();
+			return metadataCnt.get();
 		}
 		return 0;
 	}
