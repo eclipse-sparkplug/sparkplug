@@ -308,7 +308,6 @@ public class SendComplexDataTest extends TCKTest {
 		final PayloadOrBuilder sparkplugPayload = Utils.getSparkplugPayload(packet);
 		if (sparkplugPayload != null) {
 			checkAliasInData(sparkplugPayload, topic);
-			checkMetricsDataTypeNotRec(sparkplugPayload, topic);
 			checkPayloadsNameRequirement(sparkplugPayload);
 		} else {
 			logger.error("Skip Edge payload validation - no sparkplug payload.");
@@ -486,10 +485,11 @@ public class SendComplexDataTest extends TCKTest {
 			id = ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ)
 	public void checkMetricsDataTypeNotRec(final @NotNull PayloadOrBuilder sparkplugPayload, String topic) {
 		logger.debug(
-				"Check Req: The datatype SHOULD NOT be included with metric definitions in NDATA, NCMD, DDATA, and DCMD messages.");
+				"Check Req: The datatype MUST NOT be included with a metric in NDATA or DDATA messages.");
 		boolean isValid = true;
-		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA) || topic.contains(TOPIC_PATH_NCMD)
-				|| topic.contains(TOPIC_PATH_DCMD)) {
+		// The Metric's own datatype field, which is separate from the TypedValue's. NCMD and DCMD
+		// are not covered: a Command invocation is identified by a metric datatype of Command.
+		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA)) {
 			for (Metric m : sparkplugPayload.getContent().getMetricsList()) {
 				if (m.hasDatatype()) {
 					logger.info("On topic={} - Invalid payload: {}", topic, sparkplugPayload);
@@ -497,8 +497,8 @@ public class SendComplexDataTest extends TCKTest {
 					break;
 				}
 			}
-			testResults.put(ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ,
-					Utils.setShouldResult(isValid, PAYLOADS_METRIC_DATATYPE_NOT_REQ));
+			Utils.setResultIfNotFail(testResults, isValid, ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ,
+					PAYLOADS_METRIC_DATATYPE_NOT_REQ);
 		}
 	}
 
