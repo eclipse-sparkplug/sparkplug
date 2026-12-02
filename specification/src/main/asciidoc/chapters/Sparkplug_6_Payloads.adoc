@@ -245,8 +245,8 @@ message Payload {
     }
 
     message Command {
-        repeated Metric arguments      = 1;  // Input argument definitions (NBIRTH/DBIRTH) or supplied argument values (NCMD/DCMD) - omitted for commands that accept no inputs
-        repeated Metric results        = 2;  // Result/output argument definitions (NBIRTH/DBIRTH) or returned result values (NRESP/DRESP) - omitted for commands that return no outputs
+        repeated Metric arguments      = 1;  // Input argument definitions (NMETA/DMETA) or supplied argument values (NCMD/DCMD) - omitted for commands that accept no inputs
+        repeated Metric results        = 2;  // Result/output argument definitions (NMETA/DMETA) or returned result values (NRESP/DRESP) - omitted for commands that return no outputs
         string          correlation_id = 3;  // Set on an NCMD/DCMD request and echoed unchanged in the corresponding NRESP/DRESP response
         Status          status         = 4;  // Execution status - present in NRESP/DRESP responses, omitted in BIRTH definitions and CMD requests
     }
@@ -326,7 +326,7 @@ message Payload {
         MetaData        metadata        = 11;  // Metadata for the Metric
         PropertySet     properties      = 12;  // Properties of the Metric
         TypedValue      value           = 13;
-        Command         command         = 14;  // Command definition (BIRTH), invocation (CMD), or response (RESP) - present when datatype == Command instead of 'value'
+        Command         command         = 14;  // Command definition (META), invocation (CMD), or response (RESP) - present when datatype == Command instead of 'value'
         MetricOperation operation       = 15;  // Only in NMMETA/DMMETA: ADD, UPDATE, or DELETE
     }
 
@@ -1586,7 +1586,7 @@ which fields are populated:
 * *Command Definition*
 ** This is the declaration of a command's typed signature and is included in a META message,
 analogous to how a Template Definition supplies the structure of a complex datatype.
-*** [tck-testable tck-id-payloads-command-definition-birth]#[yellow-background]*[tck-id-payloads-command-definition-birth] A
+*** [tck-testable tck-id-payloads-command-definition-meta]#[yellow-background]*[tck-id-payloads-command-definition-meta] A
 Command Definition MUST only be included in NMETA, NMMETA, DMETA, or DMMETA messages, as the
 link:#payloads_desc_nmeta[Payload (NMETA)] and link:#payloads_desc_dmeta[Payload (DMETA)] sections
 require.*#
@@ -2728,7 +2728,7 @@ The NCMD payload tells the Edge Node to write true to the 'DIGITAL_OUT_1' metric
 DIGITAL_OUT_1 alue should turn true and result in a NDATA message back to the MQTT Server after the
 DIGITAL_OUT_1 is successfully set to true.
 
-An NCMD message MAY also invoke a strongly typed Command that was included in the NBIRTH. In this
+An NCMD message MAY also invoke a strongly typed Command that was included in the NMETA. In this
 case the metric datatype is Command and the metric carries a Command object with the supplied
 argument values and a correlation_id. See the link:#payloads_p_command[Command Section] for the
 full Command Request rules.
@@ -2828,7 +2828,7 @@ The DCMD payload tells the Edge Node to start the attached Filler's motor and se
 As a result, the Filler should begin running and result in a DDATA message back to the MQTT Server
 after the motor is successfully started.
 
-A DCMD message MAY also invoke a strongly typed Command that was supplied in the DBIRTH, following
+A DCMD message MAY also invoke a strongly typed Command that was supplied in the DMETA, following
 the same Command Request rules as NCMD. See the link:#payloads_p_command[Command Section].
 
 * [tck-testable tck-id-payloads-dcmd-command-correlation]#[yellow-background]*[tck-id-payloads-dcmd-command-correlation] A
