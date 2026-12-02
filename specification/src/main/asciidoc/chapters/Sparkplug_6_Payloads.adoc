@@ -817,8 +817,10 @@ link:#payloads_p_datatypes[valid Sparkplug Data Types].*#
 ** [tck-testable tck-id-payloads-metric-datatype-not-propertyset]#[yellow-background]*[tck-id-payloads-metric-datatype-not-propertyset] The
 datatype MUST NOT be PropertySet or PropertySetList, which are value types for a property rather
 than for a metric. A metric's properties are carried in its properties field.*#
-** [tck-testable tck-id-payloads-metric-datatype-req]#[yellow-background]*[tck-id-payloads-metric-datatype-req] The
-datatype MUST be included with each metric definition in NBIRTH and DBIRTH messages.*#
+** Non-normative comment: a metric's datatype is carried in the messages that convey metric
+definitions, which are the link:#payloads_desc_nmeta[NMETA] and
+link:#payloads_desc_nmmeta[NMMETA] for an Edge Node and the link:#payloads_desc_dmeta[DMETA]
+and link:#payloads_desc_dmmeta[DMMETA] for a Device.
 ** [tck-testable tck-id-payloads-metric-datatype-not-req]#[yellow-background]*[tck-id-payloads-metric-datatype-not-req] The
 Metric's own datatype field MUST NOT be included with a metric in NDATA or DDATA messages in the
 Google Protocol Buffers encoding. A metric's datatype is established by the message that defines
@@ -1963,9 +1965,8 @@ messages MUST include a payload timestamp that denotes the time at which the mes
 * [tck-testable tck-id-payloads-nmeta-defid]#[yellow-background]*[tck-id-payloads-nmeta-defid] NMETA
 messages MUST include a definition_id equal to the content hash of the metric definitions they
 contain.*#
-* [tck-testable tck-id-payloads-nmeta-metric-defs]#[yellow-background]*[tck-id-payloads-nmeta-metric-defs] For
-each metric a full NMETA MUST include the metric name and datatype. The metric alias, properties, and
-metadata MAY also be included. Aliases are optional.*#
+* Non-normative comment: the metric definitions a full NMETA carries are required by the
+link:#payloads_desc_nmeta[NMETA] section, which is normative for the NMETA message.
 * [tck-testable tck-id-payloads-nmeta-cmd-metrics]#[yellow-background]*[tck-id-payloads-nmeta-cmd-metrics] A
 full NMETA MUST include the definition of every Command-datatype metric the Edge Node exposes,
 including its command argument and result definitions, so that Host Applications can invoke it via
@@ -1990,9 +1991,8 @@ messages MUST include a payload timestamp that denotes the time at which the mes
 * [tck-testable tck-id-payloads-dmeta-defid]#[yellow-background]*[tck-id-payloads-dmeta-defid] DMETA
 messages MUST include a definition_id equal to the content hash of the metric definitions they
 contain.*#
-* [tck-testable tck-id-payloads-dmeta-metric-defs]#[yellow-background]*[tck-id-payloads-dmeta-metric-defs] For
-each metric a full DMETA MUST include the metric name and datatype. The metric alias, properties, and
-metadata MAY also be included. Aliases are optional.*#
+* Non-normative comment: the metric definitions a full DMETA carries are required by the
+link:#payloads_desc_dmeta[DMETA] section, which is normative for the DMETA message.
 * [tck-testable tck-id-payloads-dmeta-cmd-metrics]#[yellow-background]*[tck-id-payloads-dmeta-cmd-metrics] A
 full DMETA MUST include the definition of every Command-datatype metric the Device exposes, including
 its command argument and result definitions, so that Host Applications can invoke it via DCMD and
@@ -2059,10 +2059,9 @@ Edge Node Descriptor in any Sparkplug infrastructure MUST be unique in the syste
 * [tck-testable tck-id-payloads-nbirth-defid]#[yellow-background]*[tck-id-payloads-nbirth-defid] Every
 NBIRTH message MUST include a definition_id equal to the content hash of the NMETA that describes this
 Edge Node, and MUST report values only for metrics defined in that NMETA.*#
-* [tck-testable tck-id-payloads-nbirth-metrics]#[yellow-background]*[tck-id-payloads-nbirth-metrics] Each
-metric in the NBIRTH MUST include its current value and MUST be identified either by its alias, if an
-alias was assigned to it in the referenced NMETA, or otherwise by its metric name. The NBIRTH MUST
-NOT be used to convey metric datatype, properties, or metadata.*#
+* Non-normative comment: the metrics a NBIRTH carries, and how each one is identified, are
+required by the link:#payloads_desc_nbirth[NBIRTH] section, which is normative
+for the NBIRTH message.
 * [tck-testable tck-id-payloads-nbirth-seq]#[yellow-background]*[tck-id-payloads-nbirth-seq] Every
 NBIRTH message MUST include a sequence number. If no NMETA is published in the BIRTH sequence, the
 NBIRTH is the first message and its sequence number MUST be 0. If an NMETA is published (sequence
@@ -2177,10 +2176,9 @@ Edge Node Descriptor in any Sparkplug infrastructure MUST be unique in the syste
 * [tck-testable tck-id-payloads-nrebirth-defid]#[yellow-background]*[tck-id-payloads-nrebirth-defid] Every
 NREBIRTH message MUST include a definition_id equal to the content hash of the NMETA that describes this
 Edge Node, and MUST report values only for metrics defined in that NMETA.*#
-* [tck-testable tck-id-payloads-nrebirth-metrics]#[yellow-background]*[tck-id-payloads-nrebirth-metrics] Each
-metric in the NREBIRTH MUST include its current value and MUST be identified either by its alias, if an
-alias was assigned to it in the referenced NMETA, or otherwise by its metric name. The NREBIRTH MUST
-NOT be used to convey metric datatype, properties, or metadata.*#
+* Non-normative comment: the metrics a NREBIRTH carries, and how each one is identified, are
+required by the link:#payloads_desc_nrebirth[NREBIRTH] section, which is normative
+for the NREBIRTH message.
 * [tck-testable tck-id-payloads-nrebirth-seq-1]#[yellow-background]*[tck-id-payloads-nrebirth-seq-1] Every
 NREBIRTH message MUST include a sequence number and it MUST have a value between 0 and
 9223372036854775807 (inclusive).*#
@@ -2297,10 +2295,9 @@ published.*#
 * [tck-testable tck-id-payloads-dbirth-defid]#[yellow-background]*[tck-id-payloads-dbirth-defid] Every
 DBIRTH message MUST include a definition_id equal to the content hash of the DMETA that describes this
 Device, and MUST report values only for metrics defined in that DMETA.*#
-* [tck-testable tck-id-payloads-dbirth-metrics]#[yellow-background]*[tck-id-payloads-dbirth-metrics] Each
-metric in the DBIRTH MUST include its current value and MUST be identified either by its alias, if an
-alias was assigned to it in the referenced DMETA, or otherwise by its metric name. The DBIRTH MUST
-NOT be used to convey metric datatype, properties, or metadata.*#
+* Non-normative comment: the metrics a DBIRTH carries, and how each one is identified, are
+required by the link:#payloads_desc_dbirth[DBIRTH] section, which is normative
+for the DBIRTH message.
 * [tck-testable tck-id-payloads-dbirth-seq]#[yellow-background]*[tck-id-payloads-dbirth-seq] Every
 DBIRTH message MUST include a sequence number.*#
 * [tck-testable tck-id-payloads-dbirth-seq-inc]#[yellow-background]*[tck-id-payloads-dbirth-seq-inc] Every
@@ -2400,10 +2397,9 @@ published.*#
 * [tck-testable tck-id-payloads-drebirth-defid]#[yellow-background]*[tck-id-payloads-drebirth-defid] Every
 DREBIRTH message MUST include a definition_id equal to the content hash of the DMETA that describes this
 Device, and MUST report values only for metrics defined in that DMETA.*#
-* [tck-testable tck-id-payloads-drebirth-metrics]#[yellow-background]*[tck-id-payloads-drebirth-metrics] Each
-metric in the DREBIRTH MUST include its current value and MUST be identified either by its alias, if an
-alias was assigned to it in the referenced DMETA, or otherwise by its metric name. The DREBIRTH MUST
-NOT be used to convey metric datatype, properties, or metadata.*#
+* Non-normative comment: the metrics a DREBIRTH carries, and how each one is identified, are
+required by the link:#payloads_desc_drebirth[DREBIRTH] section, which is normative
+for the DREBIRTH message.
 * [tck-testable tck-id-payloads-drebirth-seq]#[yellow-background]*[tck-id-payloads-drebirth-seq] Every
 DREBIRTH message MUST include a sequence number.*#
 * [tck-testable tck-id-payloads-drebirth-seq-inc]#[yellow-background]*[tck-id-payloads-drebirth-seq-inc] Every
