@@ -1647,7 +1647,8 @@ chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-node-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-node-metric-datatype] For
 all metrics defined in an NMETA, the datatype of the value carried in subsequent NDATA messages
 MUST match the datatype declared for that metric in the NMETA. If it does not, the Host Application
-MUST send a rebirth request to the offending Edge Node.*#
+MUST send a rebirth request to the offending Edge Node, following the rules in the
+link:#operational_behavior_rebirth[Rebirth Requests] section.*#
 
 Rules for Device data (DBIRTH and DDATA) messages:
 
@@ -1673,7 +1674,13 @@ chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-device-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-device-metric-datatype] For
 all metrics defined in a DMETA, the datatype of the value carried in subsequent DDATA messages
 MUST match the datatype declared for that metric in the DMETA. If it does not, the Host Application
-MUST send a rebirth request to the offending Edge Node.*#
+MUST send a rebirth request to the offending Edge Node, following the rules in the
+link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
+which a rebirth does not change, so an Edge Node that keeps publishing the same mismatched value
+will keep mismatching after the rebirth it triggered. A Host Application is expected to apply the
+rate limiting described in the Rebirth Requests section rather than to request a rebirth for every
+offending message.
 
 [[operational_behavior_commands]]
 === Commands
@@ -1814,7 +1821,8 @@ NCMD or DCMD message.*#
 that each response can be unambiguously matched to its request.
 * [tck-testable tck-id-operational-behavior-command-request-arg-datatype]#[yellow-background]*[tck-id-operational-behavior-command-request-arg-datatype] A
 Host Application that invokes a command MUST supply argument values whose datatypes are compatible
-with the argument definitions supplied in the corresponding BIRTH Command Definition.*#
+with the argument definitions supplied in the corresponding Command Definition in the NMETA or
+DMETA.*#
 * [tck-testable tck-id-operational-behavior-command-response-verb]#[yellow-background]*[tck-id-operational-behavior-command-response-verb] On
 receiving a command, an Edge Node MUST publish a command response using the NRESP Sparkplug verb for
 Edge Node level commands and the DRESP Sparkplug verb for Device level commands.*#
@@ -1823,7 +1831,8 @@ command response MUST include the same correlation_id that was included in the c
 produced it.*#
 * [tck-testable tck-id-operational-behavior-command-response-results]#[yellow-background]*[tck-id-operational-behavior-command-response-results] On
 successful execution of a command that defines results, the command response MUST include a result
-value for every result that was included in the corresponding BIRTH Command Definition.*#
+value for every result that was included in the corresponding Command Definition in the NMETA or
+DMETA.*#
 * [tck-testable tck-id-operational-behavior-command-error-status]#[yellow-background]*[tck-id-operational-behavior-command-error-status] If
 a command cannot be executed because it is unknown, its arguments are incompatible, or its execution
 fails, the Edge Node MUST publish a command response with a non-zero status code rather than silently
