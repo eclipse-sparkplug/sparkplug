@@ -466,17 +466,21 @@ public class SendComplexDataTest extends TCKTest {
 		logger.debug(
 				"Check Req: a metric is identified by its alias if the META assigned one, otherwise by its name.");
 
-		boolean isValid = false;
+		boolean isValid = true;
 		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA) || topic.contains(TOPIC_PATH_NCMD)
 				|| topic.contains(TOPIC_PATH_DCMD)) {
+			// Every metric must carry exactly one identifier. Which one is correct depends on
+			// whether the META assigned an alias, which this test cannot see, so this is the
+			// closest check available until the TCK handles the META messages.
 			for (Metric m : sparkplugPayload.getContent().getMetricsList()) {
-				if (!m.getIsNull() && ((m.hasAlias() && (!m.hasName() || m.getName().length() == 0))
-						|| (!m.hasAlias() && (m.hasName() || m.getName().length() > 0))))
-					isValid = true;
-				break;
+				final boolean hasName = m.hasName() && m.getName().length() > 0;
+				if (hasName == m.hasAlias()) {
+					isValid = false;
+					break;
+				}
 			}
-			testResults.put(ID_PAYLOADS_ALIAS_NOT_ASSIGNED,
-					setResult(isValid, PAYLOADS_ALIAS_NOT_ASSIGNED));
+			Utils.setResultIfNotFail(testResults, isValid, ID_PAYLOADS_ALIAS_NOT_ASSIGNED,
+					PAYLOADS_ALIAS_NOT_ASSIGNED);
 		}
 	}
 

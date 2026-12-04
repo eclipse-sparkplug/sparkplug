@@ -248,7 +248,7 @@ message Payload {
         repeated Metric arguments      = 1;  // Input argument definitions (NMETA/DMETA) or supplied argument values (NCMD/DCMD) - omitted for commands that accept no inputs
         repeated Metric results        = 2;  // Result/output argument definitions (NMETA/DMETA) or returned result values (NRESP/DRESP) - omitted for commands that return no outputs
         string          correlation_id = 3;  // Set on an NCMD/DCMD request and echoed unchanged in the corresponding NRESP/DRESP response
-        Status          status         = 4;  // Execution status - present in NRESP/DRESP responses, omitted in BIRTH definitions and CMD requests
+        Status          status         = 4;  // Execution status - present in NRESP/DRESP responses, omitted in META definitions and CMD requests
     }
 
     // An array of scalar values of one type, used both by the array DataTypes and by
@@ -314,7 +314,7 @@ message Payload {
     message Metric {
 
         string          name            = 1;  // Metric name - Required wherever the metric is not identified by an alias assigned in the META
-        uint64          alias           = 2;  // Metric alias - tied to the name in the META and used in place of it in value-carrying messages
+        uint64          alias           = 2;  // Metric alias - tied to the name in the META and used in place of it wherever the metric is reported
         int64           timestamp       = 3;  // Metric value change time - the time this metric's value last changed - if omitted, the overall payload timestamp is assumed as the metric value change time
         DataType        datatype        = 4;  // DataType of the metric/tag value
         uint32          quality         = 5;  // Quality code of the metric/tag value - severity in bits 30-31
@@ -753,9 +753,9 @@ data structures. For example, ‘outputs/A’ would be a metric with a unique id
 ‘outputs’ folder. There is no limit to the number of folders. However, across the infrastructure of
 MQTT publishers a defined folder should always remain a folder.
 ** [tck-testable tck-id-payloads-name-requirement]#[yellow-background]*[tck-id-payloads-name-requirement] The
-name MUST be included with every metric in a message that conveys metric definitions. In a
-value-carrying message the name MUST be included unless an alias was assigned to that metric in the
-NMETA or DMETA.*#
+name MUST be included with every metric in a full NMETA or DMETA and with every ADD metric in an
+NMMETA or DMMETA. In any other message the name MUST be included unless an alias was assigned to
+that metric in the NMETA or DMETA.*#
 ** All UTF-8 characters are allowed in the metric name. However, special characters including but
 not limited to the following SHOULD NOT be used: . , \ @ # $ % ^ & * ( ) [ ] { } | ! ` ~ : ; ' " < > ?.
 Many Sparkplug Host Applications may have issues handling these characters. In addition, leading and
@@ -776,11 +776,12 @@ the metric friendly name, which reduces overall message size.
 **** Non-normative comment: In effect, this means a metric alias, when used, must be unique across
 the entire Edge Node and all of its Sparkplug Devices.
 *** [tck-testable tck-id-payloads-alias-assigned]#[yellow-background]*[tck-id-payloads-alias-assigned] If
-an alias was assigned to a metric in the NMETA or DMETA, a value-carrying message that reports
-that metric MUST identify it by its alias and MUST omit its metric name.*#
+an alias was assigned to a metric in the NMETA or DMETA, any message other than an NMETA, NMMETA,
+DMETA, or DMMETA that reports or targets that metric MUST identify it by its alias and MUST omit its
+metric name.*#
 *** [tck-testable tck-id-payloads-alias-not-assigned]#[yellow-background]*[tck-id-payloads-alias-not-assigned] If
-no alias was assigned to a metric in the NMETA or DMETA, a value-carrying message that reports
-that metric MUST identify it by its metric name.*#
+no alias was assigned to a metric in the NMETA or DMETA, any message other than an NMETA, NMMETA,
+DMETA, or DMMETA that reports or targets that metric MUST identify it by its metric name.*#
 * *timestamp*
 ** This is the timestamp in the form of a signed 64-bit integer representing the number of
 nanoseconds since epoch (Jan 1, 1970).

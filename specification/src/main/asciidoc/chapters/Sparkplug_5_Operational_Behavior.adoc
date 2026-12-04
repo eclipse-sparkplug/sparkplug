@@ -1645,10 +1645,10 @@ long as they have different timestamps.
 all metrics where is_historical=false, NBIRTH and NDATA messages MUST keep metric values in
 chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-node-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-node-metric-datatype] For
-all metrics defined in an NMETA, the datatype of the value carried in subsequent NDATA messages
-MUST match the datatype declared for that metric in the NMETA. If it does not, the Host Application
-MUST send a rebirth request to the offending Edge Node, following the rules in the
-link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+all metrics defined in an NMETA, the value carried in subsequent NDATA messages MUST use the
+TypedValue field that the datatype declared for that metric in the NMETA maps to. If it does not,
+the Host Application MUST send a rebirth request to the offending Edge Node, following the rules in
+the link:#operational_behavior_rebirth[Rebirth Requests] section.*#
 
 Rules for Device data (DBIRTH and DDATA) messages:
 
@@ -1672,15 +1672,15 @@ long as they have different timestamps.
 all metrics where is_historical=false, DBIRTH and DDATA messages MUST keep metric values in
 chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-device-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-device-metric-datatype] For
-all metrics defined in a DMETA, the datatype of the value carried in subsequent DDATA messages
-MUST match the datatype declared for that metric in the DMETA. If it does not, the Host Application
-MUST send a rebirth request to the offending Edge Node, following the rules in the
-link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+all metrics defined in a DMETA, the value carried in subsequent DDATA messages MUST use the
+TypedValue field that the datatype declared for that metric in the DMETA maps to. If it does not,
+the Host Application MUST send a rebirth request to the offending Edge Node, following the rules in
+the link:#operational_behavior_rebirth[Rebirth Requests] section.*#
 ** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
 which a rebirth does not change, so an Edge Node that keeps publishing the same mismatched value
-will keep mismatching after the rebirth it triggered. A Host Application is expected to apply the
-rate limiting described in the Rebirth Requests section rather than to request a rebirth for every
-offending message.
+will keep mismatching after the rebirth it triggered. A Host Application is expected to limit the
+rate at which it requests rebirths for this condition rather than to request one for every offending
+message.
 
 [[operational_behavior_commands]]
 === Commands
@@ -1775,10 +1775,10 @@ For Edge Node level commands, the following rules must be followed.
 * [tck-testable tck-id-operational-behavior-commands-ncmd-verb]#[yellow-background]*[tck-id-operational-behavior-commands-ncmd-verb] An
 Edge Node level command MUST use the NCMD Sparkplug verb.*#
 * [tck-testable tck-id-operational-behavior-commands-ncmd-metric-name]#[yellow-background]*[tck-id-operational-behavior-commands-ncmd-metric-name] An
-NCMD message SHOULD include a metric name that was included in the associated NBIRTH message for the
-Edge Node.*#
-** Sparkplug Edge Node Applications should be resilient to receiving metrics names that were not
-included in the NBIRTH message.
+NCMD message SHOULD identify a metric that was defined in the associated NMETA for the Edge
+Node.*#
+** Sparkplug Edge Node Applications should be resilient to receiving metrics that were not defined
+in the NMETA.
 * [tck-testable tck-id-operational-behavior-commands-ncmd-metric-value]#[yellow-background]*[tck-id-operational-behavior-commands-ncmd-metric-value] An
 NCMD message MUST include a compatible metric value for the metric name that it is writing to.*#
 ** In other words, if the metric has a datatype of a boolean the value must be true or false.
@@ -1788,10 +1788,9 @@ For Device level commands, the following rules must be followed.
 * [tck-testable tck-id-operational-behavior-commands-dcmd-verb]#[yellow-background]*[tck-id-operational-behavior-commands-dcmd-verb] A
 Device level command MUST use the DCMD Sparkplug verb.*#
 * [tck-testable tck-id-operational-behavior-commands-dcmd-metric-name]#[yellow-background]*[tck-id-operational-behavior-commands-dcmd-metric-name] A
-DCMD message SHOULD include a metric name that was included in the associated DBIRTH message for the
-Device.*#
-** Sparkplug Edge Node Applications should be resilient to receiving metrics names that were not
-included in the DBIRTH message.
+DCMD message SHOULD identify a metric that was defined in the associated DMETA for the Device.*#
+** Sparkplug Edge Node Applications should be resilient to receiving metrics that were not defined
+in the DMETA.
 * [tck-testable tck-id-operational-behavior-commands-dcmd-metric-value]#[yellow-background]*[tck-id-operational-behavior-commands-dcmd-metric-value] A
 DCMD message MUST include a compatible metric value for the metric name that it is writing to.*#
 ** In other words, if the metric has a datatype of a boolean the value must be true or false.

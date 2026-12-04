@@ -650,7 +650,9 @@ public class SessionEstablishmentTest extends TCKTest {
 					metric_names.add(name);
 				}
 
-				if (!m.hasName() || !Utils.hasValue(m)) {
+				// Identified by alias when the META assigned one, otherwise by name, so either
+				// identifier satisfies this; requiring the name would fail every aliased Edge Node.
+				if (!(m.hasAlias() || m.hasName()) || !Utils.hasValue(m)) {
 					testResults.put(ID_TOPICS_NBIRTH_METRICS, setResult(false, TOPICS_NBIRTH_METRICS));
 				} else if (testResults.get(ID_TOPICS_NBIRTH_METRICS) == null) {
 					testResults.put(ID_TOPICS_NBIRTH_METRICS, setResult(true, TOPICS_NBIRTH_METRICS));
@@ -889,7 +891,9 @@ public class SessionEstablishmentTest extends TCKTest {
 			Set<String> metric_names = new HashSet<String>();
 			List<Metric> metrics = sparkplugPayload.getContent().getMetricsList();
 			for (Metric m : metrics) {
-				if (!m.hasName() || !Utils.hasValue(m)) {
+				// Identified by alias when the META assigned one, otherwise by name, so either
+				// identifier satisfies this; requiring the name would fail every aliased Edge Node.
+				if (!(m.hasAlias() || m.hasName()) || !Utils.hasValue(m)) {
 					testResults.put(ID_TOPICS_DBIRTH_METRICS, setResult(false, TOPICS_DBIRTH_METRICS));
 				} else if (testResults.get(ID_TOPICS_DBIRTH_METRICS) == null) {
 					testResults.put(ID_TOPICS_DBIRTH_METRICS, setResult(true, TOPICS_DBIRTH_METRICS));
