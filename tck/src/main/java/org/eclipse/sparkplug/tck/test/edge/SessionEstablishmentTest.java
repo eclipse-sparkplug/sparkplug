@@ -108,7 +108,7 @@ public class SessionEstablishmentTest extends TCKTest {
 			ID_MESSAGE_FLOW_DEVICE_BIRTH_PUBLISH_DBIRTH_MATCH_EDGE_NODE_TOPIC, ID_PAYLOADS_NBIRTH_BDSEQ_REPEAT,
 			ID_PAYLOADS_NDATA_ORDER, ID_PAYLOADS_DDATA_ORDER, ID_PAYLOADS_ALIAS_UNIQUENESS, ID_TOPICS_NBIRTH_TOPIC,
 			ID_TOPICS_DBIRTH_TOPIC, ID_CASE_SENSITIVITY_METRIC_NAMES, ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT,
-			ID_PAYLOADS_ALIAS_BIRTH_REQUIREMENT, ID_PAYLOADS_METRIC_DATATYPE_REQ);
+			ID_PAYLOADS_ALIAS_ASSIGNED, ID_TOPICS_NBIRTH_NO_METADATA, ID_TOPICS_DBIRTH_NO_METADATA);
 
 	private final @NotNull TCK theTCK;
 	private @NotNull Utilities utilities = null;
@@ -394,20 +394,22 @@ public class SessionEstablishmentTest extends TCKTest {
 
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_METRIC,
-			id = ID_PAYLOADS_ALIAS_BIRTH_REQUIREMENT)
+			id = ID_PAYLOADS_ALIAS_ASSIGNED)
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_METRIC,
 			id = ID_PAYLOADS_ALIAS_UNIQUENESS)
 	public void checkPayloadsAliasAndNameRequirement(final @NotNull PayloadOrBuilder sparkplugPayload) {
 		logger.debug("Check Req: "
-				+ "if alias is included, NBIRTH and DBIRTH messages MUST include both a metric name and alias.");
+				+ "a metric is identified by its alias if the META assigned one, otherwise by its name.");
 
 		boolean isValid = true;
 		List<Metric> metrics = sparkplugPayload.getContent().getMetricsList();
 		ListIterator<Metric> metricIterator = metrics.listIterator();
 		while (metricIterator.hasNext()) {
 			Metric current = metricIterator.next();
-			if (current.hasAlias() && !current.hasName()) {
+			// Exactly one identifier: the alias when the META assigned one, otherwise the name.
+			// Carrying both, or neither, identifies the metric ambiguously.
+			if (current.hasAlias() == current.hasName()) {
 				isValid = false;
 				break;
 			}
@@ -418,7 +420,7 @@ public class SessionEstablishmentTest extends TCKTest {
 				aliases.add(alias);
 			}
 		}
-		testResults.put(ID_PAYLOADS_ALIAS_BIRTH_REQUIREMENT, setResult(isValid, PAYLOADS_ALIAS_BIRTH_REQUIREMENT));
+		testResults.put(ID_PAYLOADS_ALIAS_ASSIGNED, setResult(isValid, PAYLOADS_ALIAS_ASSIGNED));
 	}
 
 	@SpecAssertion(
@@ -537,8 +539,8 @@ public class SessionEstablishmentTest extends TCKTest {
 			section = Sections.PAYLOADS_P_NDEATH,
 			id = ID_PAYLOADS_NDEATH_BDSEQ)
 	@SpecAssertion(
-			section = Sections.PAYLOADS_P_METRIC,
-			id = ID_PAYLOADS_METRIC_DATATYPE_REQ)
+			section = Sections.PAYLOADS_DESC_NBIRTH,
+			id = ID_TOPICS_NBIRTH_NO_METADATA)
 	@SpecAssertion(
 			section = Sections.OPERATIONAL_BEHAVIOR_DATA_PUBLISH,
 			id = ID_OPERATIONAL_BEHAVIOR_DATA_PUBLISH_NBIRTH_VALUES)
@@ -648,7 +650,9 @@ public class SessionEstablishmentTest extends TCKTest {
 					metric_names.add(name);
 				}
 
-				if (!m.hasName() || !Utils.hasValue(m) || !m.hasDatatype()) {
+				// Identified by alias when the META assigned one, otherwise by name, so either
+				// identifier satisfies this; requiring the name would fail every aliased Edge Node.
+				if (!(m.hasAlias() || m.hasName()) || !Utils.hasValue(m)) {
 					testResults.put(ID_TOPICS_NBIRTH_METRICS, setResult(false, TOPICS_NBIRTH_METRICS));
 				} else if (testResults.get(ID_TOPICS_NBIRTH_METRICS) == null) {
 					testResults.put(ID_TOPICS_NBIRTH_METRICS, setResult(true, TOPICS_NBIRTH_METRICS));
@@ -673,14 +677,12 @@ public class SessionEstablishmentTest extends TCKTest {
 			testResults.put(ID_PAYLOADS_NBIRTH_BDSEQ_REPEAT,
 					setResult(birthBdSeq == deathBdSeq, PAYLOADS_NBIRTH_BDSEQ_REPEAT));
 
-			if (testResults.get(ID_PAYLOADS_METRIC_DATATYPE_REQ) == null
-					|| testResults.get(ID_PAYLOADS_METRIC_DATATYPE_REQ).contains(Constants.PASS)) {
-				logger.debug(
-						"Check req: The datatype MUST be included with each metric definition in NBIRTH and DBIRTH messages.");
-				int hasDataTypeCnt = countDataType(metrics);
-				testResults.put(ID_PAYLOADS_METRIC_DATATYPE_REQ,
-						setResult(hasDataTypeCnt == metrics.size(), PAYLOADS_METRIC_DATATYPE_REQ));
-			}
+			// A metric's datatype is conveyed in the NMETA and NMMETA, not the NBIRTH, so an NBIRTH
+			// carrying one violates topics-nbirth-no-metadata.
+			logger.debug(
+					"Check req: The NBIRTH MUST NOT be used to convey metric datatype, properties, or metadata.");
+			Utils.setResultIfNotFail(testResults, countMetadata(metrics) == 0, ID_TOPICS_NBIRTH_NO_METADATA,
+					TOPICS_NBIRTH_NO_METADATA);
 			logger.debug("Check Req: NBIRTH bdSeq must match bdSeq provided in Will Message payload of connect packet");
 			testResults.put(ID_PAYLOADS_NBIRTH_BDSEQ, setResult(birthBdSeq != -1, PAYLOADS_NBIRTH_BDSEQ));
 			testResults.put(ID_TOPICS_NBIRTH_BDSEQ_INCLUDED, setResult(birthBdSeq != -1, TOPICS_NBIRTH_BDSEQ_INCLUDED));
@@ -725,6 +727,9 @@ public class SessionEstablishmentTest extends TCKTest {
 	@SpecAssertion(
 			section = Sections.PAYLOADS_DESC_DBIRTH,
 			id = ID_TOPICS_DBIRTH_METRICS)
+	@SpecAssertion(
+			section = Sections.PAYLOADS_DESC_DBIRTH,
+			id = ID_TOPICS_DBIRTH_NO_METADATA)
 	@SpecAssertion(
 			section = Sections.OPERATIONAL_BEHAVIOR_DATA_PUBLISH,
 			id = ID_OPERATIONAL_BEHAVIOR_DATA_PUBLISH_DBIRTH_VALUES)
@@ -872,15 +877,13 @@ public class SessionEstablishmentTest extends TCKTest {
 				}
 			}
 
-			if (testResults.get(ID_PAYLOADS_METRIC_DATATYPE_REQ) == null
-					|| testResults.get(ID_PAYLOADS_METRIC_DATATYPE_REQ).contains(PASS)) {
-				logger.debug(
-						"Check req: The datatype MUST be included with each metric definition in NBIRTH and DBIRTH messages.");
-				List<Metric> metrics = sparkplugPayload.getContent().getMetricsList();
-				int hasDataTypeCnt = countDataType(metrics);
-				testResults.put(ID_PAYLOADS_METRIC_DATATYPE_REQ,
-						setResult(hasDataTypeCnt == metrics.size(), PAYLOADS_METRIC_DATATYPE_REQ));
-			}
+			// A metric's datatype is conveyed in the DMETA and DMMETA, not the DBIRTH, so a DBIRTH
+			// carrying one violates topics-dbirth-no-metadata.
+			logger.debug(
+					"Check req: The DBIRTH MUST NOT be used to convey metric datatype, properties, or metadata.");
+			Utils.setResultIfNotFail(testResults,
+					countMetadata(sparkplugPayload.getContent().getMetricsList()) == 0,
+					ID_TOPICS_DBIRTH_NO_METADATA, TOPICS_DBIRTH_NO_METADATA);
 
 			checkPayloadsNameInDataRequirement(sparkplugPayload);
 			checkPayloadsAliasAndNameRequirement(sparkplugPayload);
@@ -888,7 +891,9 @@ public class SessionEstablishmentTest extends TCKTest {
 			Set<String> metric_names = new HashSet<String>();
 			List<Metric> metrics = sparkplugPayload.getContent().getMetricsList();
 			for (Metric m : metrics) {
-				if (!m.hasName() || !Utils.hasValue(m) || !m.hasDatatype()) {
+				// Identified by alias when the META assigned one, otherwise by name, so either
+				// identifier satisfies this; requiring the name would fail every aliased Edge Node.
+				if (!(m.hasAlias() || m.hasName()) || !Utils.hasValue(m)) {
 					testResults.put(ID_TOPICS_DBIRTH_METRICS, setResult(false, TOPICS_DBIRTH_METRICS));
 				} else if (testResults.get(ID_TOPICS_DBIRTH_METRICS) == null) {
 					testResults.put(ID_TOPICS_DBIRTH_METRICS, setResult(true, TOPICS_DBIRTH_METRICS));
@@ -936,15 +941,19 @@ public class SessionEstablishmentTest extends TCKTest {
 		}
 	}
 
-	private int countDataType(List<Metric> metrics) {
+	/**
+	 * Counts the metrics carrying metric structure, which a BIRTH must not convey. The rule names
+	 * datatype, properties and metadata, so all three are counted rather than the datatype alone.
+	 */
+	private int countMetadata(List<Metric> metrics) {
 		if (metrics != null) {
-			final AtomicInteger hasDataTypeCnt = new AtomicInteger();
+			final AtomicInteger metadataCnt = new AtomicInteger();
 			metrics.forEach(m -> {
-				if (m.hasDatatype()) {
-					hasDataTypeCnt.incrementAndGet();
+				if (m.hasDatatype() || m.hasProperties() || m.hasMetadata()) {
+					metadataCnt.incrementAndGet();
 				}
 			});
-			return hasDataTypeCnt.get();
+			return metadataCnt.get();
 		}
 		return 0;
 	}

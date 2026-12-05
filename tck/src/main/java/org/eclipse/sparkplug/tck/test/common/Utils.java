@@ -293,9 +293,14 @@ public class Utils {
 			// A null value is valid
 			return true;
 		}
+		if (m.hasCommand()) {
+			// A Command metric's payload is the command field. The Metric datatype is not consulted,
+			// because a message that conveys no metric structure carries no Metric datatype to read.
+			return true;
+		}
 		if (m.hasDatatype() && m.getDatatype() == DataType.Command) {
-			// A Command metric's payload is the command field
-			return m.hasCommand();
+			// Declared a Command but carries no command field
+			return false;
 		}
 		return m.hasValue()
 				&& m.getValue().getValueCase() != Payload.TypedValue.ValueCase.VALUE_NOT_SET;
