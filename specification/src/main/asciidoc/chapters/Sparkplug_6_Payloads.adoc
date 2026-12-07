@@ -515,7 +515,8 @@ nanoseconds since epoch (Jan 1, 1970).
 *** [tck-testable tck-id-payloads-timestamp-in-UTC]#[yellow-background]*[tck-id-payloads-timestamp-in-UTC] This
 timestamp MUST be in UTC.*#
 *** This timestamp represents the time at which the message was published.
-*** [tck-not-testable]#[yellow-background]*In an NBIRTH, NREBIRTH, DBIRTH, or DREBIRTH message, the
+*** [tck-not-testable tck-id-payloads-timestamp-birth-published]#[yellow-background]*[tck-id-payloads-timestamp-birth-published] In
+an NBIRTH, NREBIRTH, DBIRTH, or DREBIRTH message, the
 payload timestamp MUST represent the time at which the message was published, and the values of all
 Metrics the message carries MUST be current as of that time.*#
 **** Non-normative comment: a BIRTH message therefore carries two distinct times. The payload
@@ -844,7 +845,7 @@ from the underlying device, nor the time at which the message carrying it was pu
 *** Non-normative comment: an Edge Node that knows when a metric's value last changed reports that
 time, including in a BIRTH message. This is what allows a single BIRTH to convey both the current
 values of an Edge Node's metrics and how long each of those values has been in effect.
-** [tck-testable tck-id-payloads-name-birth-data-requirement]#[yellow-background]*[tck-id-payloads-name-birth-data-requirement] The
+** [tck-testable tck-id-payloads-timestamp-birth-data-requirement]#[yellow-background]*[tck-id-payloads-timestamp-birth-data-requirement] The
 timestamp MAY be included with every metric in all NBIRTH, DBIRTH, NDATA, and DDATA messages.*#
 *** If the timestamp is omitted from the Metric definition, the overall payload timestamp MUST be
 assumed as the metric value change time.
@@ -858,7 +859,7 @@ timestamp.
 this timestamp represents the time at which the value of the metric last changed, which is not
 necessarily the time at which it was read from the underlying device or the time at which the
 message carrying it was published.
-** [tck-testable tck-id-payloads-name-cmd-requirement]#[yellow-background]*[tck-id-payloads-name-cmd-requirement] The
+** [tck-testable tck-id-payloads-timestamp-cmd-requirement]#[yellow-background]*[tck-id-payloads-timestamp-cmd-requirement] The
 timestamp MAY be included with metrics in NCMD and DCMD messages.*#
 *** If the timestamp is omitted from the Metric definition, the overall payload timestamp MUST be
 assumed as the write time.
@@ -1131,7 +1132,10 @@ link:#payloads_p_datatype_basic[Sparkplug Basic Data Types]
 or the
 link:#payloads_p_datatype_propertyvalue[Sparkplug Property Value Data Types].*#
 ** [tck-testable tck-id-payloads-metric-propertyvalue-type-req]#[yellow-background]*[tck-id-payloads-metric-propertyvalue-type-req] This
-MUST be included in Property Value Definitions in NBIRTH and DBIRTH messages.*#
+MUST be included in Property Value Definitions in NMETA, DMETA, NMMETA, and DMMETA messages.*#
+*** Non-normative comment: a metric's properties are a definition component, which the
+link:#payloads_p_metric[Metric] section confines to the messages that convey metric definitions. A
+BIRTH carries no properties for a type to be required in.
 * *is_null*
 ** This is a Boolean flag which denotes whether this property has a null value. This is Sparkplug
 B’s mechanism of explicitly denoting a property’s value is actually null.

@@ -30,7 +30,7 @@ import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_MET
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_TYPE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_VALUE;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_NAME_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_PROPERTYSET_KEYS_ARRAY_SIZE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_PROPERTYSET_VALUES_ARRAY_SIZE;
@@ -57,7 +57,7 @@ import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_PROPERTYVALUE_TYPE_TYPE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_PROPERTYVALUE_TYPE_VALUE;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_NAME_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_PROPERTYSET_KEYS_ARRAY_SIZE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_PROPERTYSET_VALUES_ARRAY_SIZE;
@@ -127,7 +127,8 @@ public class SendComplexDataTest extends TCKTest {
 			ID_PAYLOADS_PROPERTYSET_KEYS_ARRAY_SIZE, ID_PAYLOADS_PROPERTYSET_VALUES_ARRAY_SIZE,
 			ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_TYPE, ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_VALUE,
 			ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ, ID_PAYLOADS_ALIAS_NOT_ASSIGNED,
-			ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ, ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT, ID_PAYLOADS_NAME_REQUIREMENT,
+			ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ, ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT,
+			ID_PAYLOADS_NAME_REQUIREMENT,
 			ID_PAYLOADS_TEMPLATE_IS_DEFINITION, ID_PAYLOADS_TEMPLATE_DEFINITION_IS_DEFINITION,
 			ID_PAYLOADS_TEMPLATE_INSTANCE_IS_DEFINITION, ID_PAYLOADS_TEMPLATE_DEFINITION_REF,
 			ID_PAYLOADS_TEMPLATE_INSTANCE_REF, ID_PAYLOADS_TEMPLATE_REF_DEFINITION,
@@ -528,7 +529,7 @@ public class SendComplexDataTest extends TCKTest {
 
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_METRIC,
-			id = ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT)
+			id = ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT)
 	public void checkPayloadsNameInDataRequirement(final @NotNull PayloadOrBuilder sparkplugPayload) {
 		logger.debug(
 				"Check Req: The timestamp MUST be included with every metric in all NBIRTH, DBIRTH, NDATA, and DDATA messages.");
@@ -539,8 +540,8 @@ public class SendComplexDataTest extends TCKTest {
 				break;
 			}
 		}
-		testResults.put(ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT,
-				setResult(isValid, PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT));
+		testResults.put(ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT,
+				setResult(isValid, PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT));
 	}
 
 	@SpecAssertion(

@@ -203,7 +203,8 @@ monitored and reflected in the MQTT Client metrics in the Host Application.
 online=true state of the Server is immediately reflected in the MQTT Client metrics in the Host
 Application.
 +
-[tck-not-testable]#[yellow-background]*All metric data associated with any Sparkplug Edge Node that
+[tck-not-testable tck-id-operational-behavior-host-stale-on-disconnect]#[yellow-background]*[tck-id-operational-behavior-host-stale-on-disconnect] All
+metric data associated with any Sparkplug Edge Node that
 was connected to that MQTT Server and known by the Host Application MUST be updated to a STALE data
 quality if the Host Application loses connection to the MQTT Server.*#
 
