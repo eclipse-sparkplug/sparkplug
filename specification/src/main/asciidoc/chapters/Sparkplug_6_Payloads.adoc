@@ -752,15 +752,18 @@ its group.
 component of a Metric belongs to one of the following groups, in the role it is playing. The
 'identity' components are name and alias. The 'definition' components are datatype, is_transient,
 properties, the metadata a metric carries to describe itself, the Command Definition carried in the
-command field, and the Template Definition carried in the value field. The 'value' components are
-value, is_null, quality, quality_context, timestamp, is_historical, and the MetaData a metric
-carries for a file publish. The 'role' components are source, operation, and the Command Request and
-Command Response carried in the command field.*#
+command field, and the Template Definition or Template Instance declaration carried in the value
+field of a metric in an NMETA or DMETA. The 'value' components are value, is_null, quality,
+quality_context, timestamp, is_historical, and the MetaData a metric carries for a file publish. The
+'role' components are source, operation, and the Command Request and Command Response carried in the
+command field.*#
 ** Non-normative comment: three fields appear in two groups because the schema reuses them for two
 purposes. The command field carries a Command Definition in a META and a Command Request or Response
-elsewhere; the value field carries a Template Definition in an NMETA and a value elsewhere; and the
-metadata field describes the metric in a META and describes one transfer in a file publish. Which
-group applies follows from the role, which the message type and the surrounding rules determine.
+elsewhere; the value field carries Template structure in a META, where a Definition declares a type
+and an Instance declares a metric of that type with no member values, and carries a value elsewhere;
+and the metadata field describes the metric in a META and describes one transfer in a file publish.
+Which group applies follows from the role, which the message type and the surrounding rules
+determine.
 * [tck-testable tck-id-payloads-metric-definition-components]#[yellow-background]*[tck-id-payloads-metric-definition-components] A
 definition component MUST NOT be included with a metric of the payload's content in any message
 other than an NMETA, DMETA, NMMETA, or DMMETA, in the Google Protocol Buffers encoding. A metric's
@@ -777,10 +780,11 @@ key which is the TypedValue's.*#
 value component MAY be included with a metric in any message that reports or targets that metric,
 and MUST NOT be included with a metric in an NMETA, DMETA, NMMETA, or DMMETA message. Those messages
 describe metrics rather than report them, so they carry nothing for a value component to qualify.*#
-** Non-normative comment: a Template Definition occupies the value field of the metric that declares
-it, but it is metric structure rather than a metric value, so it is a definition component and the
-link:#payloads_p_template[Template] section governs where it may appear. A Template Instance is a
-value and is a value component like any other.
+** Non-normative comment: Template structure occupies the value field of the metric that declares
+it, but it is structure rather than a metric value, so it is a definition component and the
+link:#payloads_p_template[Template] section governs where it may appear. That covers both a
+Definition and the declaration of an Instance in an NMETA or DMETA, which carries no member values.
+The member values an Instance carries in a value-carrying message are value components.
 * [tck-not-testable tck-id-payloads-metric-components-closed]#[yellow-background]*[tck-id-payloads-metric-components-closed] A
 component MUST NOT be included with a metric in a message type that no requirement permits it in.*#
 ** Non-normative comment: the identity components are governed by the name and alias rules below,
@@ -915,9 +919,9 @@ used if the Sparkplug Host Application is forwarding writes on behalf of another
 source MAY be included if the source for this metric value differs from the overall payload source
 value.*#
 ** [tck-testable tck-id-payloads-source-metric-scope]#[yellow-background]*[tck-id-payloads-source-metric-scope] A
-source MUST NOT be included with a metric in any message other than an NCMD, DCMD, or REBIRTH
-message. Those are the messages a Host Application publishes, and the field names the Host
-Application the metric came from.*#
+source MUST NOT be included with a metric in any message other than an NCMD or DCMD. Those are the
+messages a Host Application publishes that carry metrics, and the field names the Host Application
+the metric came from.*#
 * *is_historical*
 ** This is a Boolean flag which denotes whether this metric represents a historical value. In some
 cases, it may be desirable to send metrics after they were acquired from a device or Edge Node. This

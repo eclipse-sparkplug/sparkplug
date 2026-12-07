@@ -331,8 +331,8 @@ full NMETA MUST include every metric the Edge Node will report on.*#
 full NMETA MUST include the definition of every Command-datatype metric the Edge Node exposes,
 including its command argument and result definitions.*#
 * [tck-testable tck-id-topics-nmeta-metrics]#[yellow-background]*[tck-id-topics-nmeta-metrics] For each
-metric a full NMETA MUST include the metric name and datatype. The metric alias, properties, and
-metadata MAY also be included. Aliases are optional.*#
+metric a full NMETA MUST include the metric name and datatype. The metric alias, is_transient
+flag, properties, and metadata MAY also be included. Aliases are optional.*#
 * [tck-testable tck-id-topics-nmeta-no-value]#[yellow-background]*[tck-id-topics-nmeta-no-value] The
 NMETA MUST NOT be used to convey current metric values.*#
 * [tck-testable tck-id-topics-nmeta-templates]#[yellow-background]*[tck-id-topics-nmeta-templates] If
@@ -764,8 +764,8 @@ contains.*#
 full DMETA MUST include the definition of every Command-datatype metric the Device exposes, including
 its command argument and result definitions.*#
 * [tck-testable tck-id-topics-dmeta-metrics]#[yellow-background]*[tck-id-topics-dmeta-metrics] For each
-metric a full DMETA MUST include the metric name and datatype. The metric alias, properties, and
-metadata MAY also be included. Aliases are optional.*#
+metric a full DMETA MUST include the metric name and datatype. The metric alias, is_transient
+flag, properties, and metadata MAY also be included. Aliases are optional.*#
 * [tck-testable tck-id-topics-dmeta-no-value]#[yellow-background]*[tck-id-topics-dmeta-no-value] The
 DMETA MUST NOT be used to convey current metric values.*#
 * [tck-testable tck-id-topics-dmeta-seq]#[yellow-background]*[tck-id-topics-dmeta-seq] The DMETA MUST
