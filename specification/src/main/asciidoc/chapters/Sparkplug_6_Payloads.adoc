@@ -744,7 +744,35 @@ scalar values says so in its own section, without repeating this list.
 
 A Sparkplug B metric is a core component of data in the payload. It represents a key, value,
 timestamp, and datatype along with metadata used to describe the information it contains. These also
-represent 'tags' in classic SCADA systems. It includes the following components.
+represent 'tags' in classic SCADA systems. It includes the components below, and every one of them
+belongs to exactly one of four groups. Which message types a component may appear in follows from
+its group.
+
+* [tck-not-testable tck-id-payloads-metric-component-groups]#[yellow-background]*[tck-id-payloads-metric-component-groups] Every
+component of a Metric belongs to exactly one of the following groups. The 'identity' components are
+name and alias. The 'definition' components are datatype, is_transient, properties, metadata, and
+the Command Definition carried in the command field. The 'value' components are value, is_null,
+quality, quality_context, timestamp, and is_historical. The 'role' components are source, operation,
+and the Command Request and Command Response carried in the command field.*#
+* [tck-testable tck-id-payloads-metric-definition-components]#[yellow-background]*[tck-id-payloads-metric-definition-components] A
+definition component MUST NOT be included with a metric in any message other than an NMETA, DMETA,
+NMMETA, or DMMETA. A metric's definition is conveyed by those messages, and a change to it is
+published by amending that definition rather than alongside a value.*#
+* [tck-testable tck-id-payloads-metric-value-components]#[yellow-background]*[tck-id-payloads-metric-value-components] A
+value component MUST NOT be included with a metric in an NMETA, DMETA, NMMETA, or DMMETA message.
+Those messages describe metrics rather than report them, so they carry nothing for a value component
+to qualify.*#
+* [tck-testable tck-id-payloads-metric-components-closed]#[yellow-background]*[tck-id-payloads-metric-components-closed] A
+component MUST NOT be included with a metric in a message type that no requirement permits it in.*#
+** Non-normative comment: the identity components are governed by the name and alias rules below,
+which apply to every message type, so they are not restricted by group. The role components are each
+restricted individually where they are described. This grouping is the same partition the
+link:#payloads_p_definition_identifier[Definition Identifier] section applies when it projects the
+definition fields for hashing, so a component that changes the definition identifier is a definition
+component and a component that does not is not.
+** Non-normative comment: the per-message instances of these rules that a conformance test is most
+likely to exercise are stated for each message type in the link:#topics[Topics] chapter, which is
+where the requirements for a given message type are collected.
 
 * *name*
 ** This is the friendly name of a metric. It should be represented as a forward-slash delimited
@@ -785,7 +813,8 @@ DMETA, or DMMETA that reports or targets that metric MUST identify it by its met
 * *timestamp*
 ** This is the timestamp in the form of a signed 64-bit integer representing the number of
 nanoseconds since epoch (Jan 1, 1970).
-** [tck-not-testable]#[yellow-background]*In an NBIRTH, NREBIRTH, DBIRTH, DREBIRTH, NDATA, or DDATA
+** [tck-not-testable tck-id-payloads-timestamp-value-change-time]#[yellow-background]*[tck-id-payloads-timestamp-value-change-time] In
+an NBIRTH, NREBIRTH, DBIRTH, DREBIRTH, NDATA, or DDATA
 message, the timestamp of a Metric MUST represent the metric value change time, meaning the time at
 which that metric's value last changed. It MUST NOT represent the time at which the value was read
 from the underlying device, nor the time at which the message carrying it was published.*#
@@ -812,6 +841,10 @@ timestamp MAY be included with metrics in NCMD and DCMD messages.*#
 assumed as the write time.
 *** Non-normative comment: This timestamp represents the time at which the value of a metric was
 written to on the Host Application for NCMD and DCMD messages.
+** [tck-testable tck-id-payloads-timestamp-resp-requirement]#[yellow-background]*[tck-id-payloads-timestamp-resp-requirement] The
+timestamp MAY be included with metrics in NRESP and DRESP messages, where it is the time at which
+the command finished executing. If it is omitted, the overall payload timestamp MUST be assumed as
+that time.*#
 ** [tck-testable tck-id-payloads-metric-timestamp-in-UTC]#[yellow-background]*[tck-id-payloads-metric-timestamp-in-UTC] The
 timestamp MUST be in UTC if it is included.*#
 * *datatype*
@@ -862,6 +895,10 @@ used if the Sparkplug Host Application is forwarding writes on behalf of another
 ** [tck-testable tck-id-payloads-source-metric-included]#[yellow-background]*[tck-id-payloads-source-metric-included] A
 source MAY be included if the source for this metric value differs from the overall payload source
 value.*#
+** [tck-testable tck-id-payloads-source-metric-scope]#[yellow-background]*[tck-id-payloads-source-metric-scope] A
+source MUST NOT be included with a metric in any message other than an NCMD, DCMD, or REBIRTH
+message. Those are the messages a Host Application publishes, and the field names the Host
+Application the metric came from.*#
 * *is_historical*
 ** This is a Boolean flag which denotes whether this metric represents a historical value. In some
 cases, it may be desirable to send metrics after they were acquired from a device or Edge Node. This
@@ -891,9 +928,21 @@ metric's datatype, and the value may be omitted altogether if the is_null flag i
 Command datatype. It defines a command's typed signature in a META message, invokes that command in
 an NCMD or DCMD message, and returns its outcome in an NRESP or DRESP message. It is covered in the
 link:#payloads_p_command[Command section].
+** [tck-testable tck-id-payloads-command-scope]#[yellow-background]*[tck-id-payloads-command-scope] A
+command MUST NOT be included with a metric in any message other than an NMETA, DMETA, NMMETA,
+DMMETA, NCMD, DCMD, NRESP, or DRESP. A BIRTH or DATA message reports a metric's value, and a command
+is not a value.*#
+** [tck-testable tck-id-payloads-command-value-exclusive]#[yellow-background]*[tck-id-payloads-command-value-exclusive] A
+metric MUST NOT carry both a command and a value. In an NCMD or DCMD a metric carries a value if it
+is a write to that metric and a command if it is a Command Request, and the two are distinct
+operations.*#
 * *operation*
 ** This is the MetricOperation that an NMMETA or DMMETA applies to a metric definition: ADD, UPDATE,
 or DELETE. It is covered in the link:#payloads_p_nmmeta[NMMETA and DMMETA section].
+** [tck-testable tck-id-payloads-operation-scope]#[yellow-background]*[tck-id-payloads-operation-scope] An
+operation MUST NOT be included with a metric in any message other than an NMMETA or DMMETA. Those
+are the messages that change a metric definition, and the operation names the change being
+applied.*#
 
 [[payloads_p_quality]]
 ==== Quality
@@ -1959,11 +2008,14 @@ The definition identifier MUST be computed as follows so that any implementation
 value from the same metric definitions:
 
 [arabic]
-. *Metadata projection.* Build a structure containing only definition fields: for every metric its
-name, alias, datatype, the is_transient flag, all properties, metadata, and (for Command-datatype
-metrics) the command argument and result definitions, plus every Template (UDT) definition. Current
-values, quality, quality_context, timestamps, sequence numbers, bd_seq, source, definition_id, and
-previous_definition_id MUST be excluded.
+. *Metadata projection.* Build a structure containing only the identity and definition components of
+each metric, as the link:#payloads_p_metric[Metric] section groups them: its name, alias, datatype,
+the is_transient flag, all properties, metadata, and (for Command-datatype metrics) the command
+argument and result definitions, plus every Template (UDT) definition. Every other component MUST be
+excluded. Those are the value components (value, is_null, quality, quality_context, timestamp, and
+is_historical), the role components (source, operation, and a Command Request or Command Response
+carried in the command field), and the header fields, including the sequence number, bd_seq,
+definition_id, and previous_definition_id.
 . *Stable ordering.* The metrics MUST be ordered by metric name, each property set by key, Template
 members by name, and command argument and result definitions by name.
 . *String normalization.* All strings MUST be normalized to Unicode Normalization Form C (NFC).
