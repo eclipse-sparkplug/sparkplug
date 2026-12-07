@@ -893,8 +893,7 @@ an NCMD or DCMD message, and returns its outcome in an NRESP or DRESP message. I
 link:#payloads_p_command[Command section].
 * *operation*
 ** This is the MetricOperation that an NMMETA or DMMETA applies to a metric definition: ADD, UPDATE,
-or DELETE. It appears in no other message type. It is covered in the
-link:#payloads_p_nmmeta[NMMETA and DMMETA section].
+or DELETE. It is covered in the link:#payloads_p_nmmeta[NMMETA and DMMETA section].
 
 [[payloads_p_quality]]
 ==== Quality
