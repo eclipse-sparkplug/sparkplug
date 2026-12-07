@@ -19,6 +19,8 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_DDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NCMD;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_DRESP;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NRESP;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_ALIAS_NOT_ASSIGNED;
@@ -489,11 +491,14 @@ public class SendComplexDataTest extends TCKTest {
 			id = ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ)
 	public void checkMetricsDataTypeNotRec(final @NotNull PayloadOrBuilder sparkplugPayload, String topic) {
 		logger.debug(
-				"Check Req: The datatype MUST NOT be included with a metric in NDATA or DDATA messages.");
+				"Check Req: The datatype MUST NOT be included with a metric in NDATA, DDATA, NCMD, DCMD, NRESP or DRESP messages.");
 		boolean isValid = true;
-		// The Metric's own datatype field, which is separate from the TypedValue's. NCMD and DCMD
-		// are not covered: a Command invocation is identified by a metric datatype of Command.
-		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA)) {
+		// The Metric's own datatype field, which is separate from the TypedValue's. A Command
+		// Request or Response is identified by the presence of its command field, not by a
+		// declared datatype, so the command messages are covered too.
+		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA)
+				|| topic.contains(TOPIC_PATH_NCMD) || topic.contains(TOPIC_PATH_DCMD)
+				|| topic.contains(TOPIC_PATH_NRESP) || topic.contains(TOPIC_PATH_DRESP)) {
 			for (Metric m : sparkplugPayload.getContent().getMetricsList()) {
 				if (m.hasDatatype()) {
 					logger.info("On topic={} - Invalid payload: {}", topic, sparkplugPayload);

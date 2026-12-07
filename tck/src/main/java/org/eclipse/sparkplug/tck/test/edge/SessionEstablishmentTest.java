@@ -943,21 +943,30 @@ public class SessionEstablishmentTest extends TCKTest {
 
 	/**
 	 * Counts the metrics carrying a definition component, which a BIRTH must not convey. The
-	 * definition components are datatype, is_transient, properties, metadata and the Command
-	 * Definition, so all five are counted rather than the datatype alone.
+	 * definition components are datatype, is_transient, properties, metadata, the Command
+	 * Definition and the Template Definition, so all six are counted rather than the datatype
+	 * alone.
 	 */
 	private int countMetadata(List<Metric> metrics) {
 		if (metrics != null) {
 			final AtomicInteger metadataCnt = new AtomicInteger();
 			metrics.forEach(m -> {
 				if (m.hasDatatype() || m.hasIsTransient() || m.hasProperties() || m.hasMetadata()
-						|| m.hasCommand()) {
+						|| m.hasCommand() || isTemplateDefinition(m)) {
 					metadataCnt.incrementAndGet();
 				}
 			});
 			return metadataCnt.get();
 		}
 		return 0;
+	}
+
+	/**
+	 * A Template Definition rides in the metric value field but is a definition component, so it is
+	 * counted alongside the others. A Template Instance is a value and is not.
+	 */
+	private boolean isTemplateDefinition(Metric m) {
+		return m.hasValue() && m.getValue().hasTemplateValue() && m.getValue().getTemplateValue().getIsDefinition();
 	}
 
 	@SpecAssertion(
