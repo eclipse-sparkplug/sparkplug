@@ -759,6 +759,10 @@ Response carried in the command field.*#
 definition component MUST NOT be included with a metric in any message other than an NMETA, DMETA,
 NMMETA, or DMMETA. A metric's definition is conveyed by those messages, and a change to it is
 published by amending that definition rather than alongside a value.*#
+** [tck-testable tck-id-payloads-metric-definition-components-file]#[yellow-background]*[tck-id-payloads-metric-definition-components-file] The
+MetaData a metric carries for a file publish describes that transfer rather than the metric, so it
+is not a definition component and MUST be included where the
+link:#payloads_p_file_publishing[File Publishing] section requires it.*#
 * [tck-testable tck-id-payloads-metric-value-components]#[yellow-background]*[tck-id-payloads-metric-value-components] A
 value component MAY be included with a metric in any message that reports or targets that metric,
 and MUST NOT be included with a metric in an NMETA, DMETA, NMMETA, or DMMETA message. Those messages
@@ -3392,8 +3396,10 @@ alias MUST be null even if aliasing is being utilized for other metrics.*#
 timestamp MUST be the timestamp associated with the time the file is being published from the Edge Node
 or Device.*#
 * [tck-testable tck-id-payloads-file-single-datatype]#[yellow-background]*[tck-id-payloads-file-single-datatype] The
-DataType MUST be set to 'File'.*#
-// FIXME - what about is_historical and is_transient?
+TypedValue datatype MUST be set to 'File'. The Metric's own datatype field is omitted, as it is in
+any NDATA or DDATA message.*#
+** Non-normative comment: is_transient is a definition component, so it is not included here; is_historical is a value component and MAY be, as the link:#payloads_p_metric[Metric] section
+describes.
 * [tck-testable tck-id-payloads-file-single-metadata-multi-part]#[yellow-background]*[tck-id-payloads-file-single-metadata-multi-part] The
 Metric MetaData is_multi_part MUST be included and set to the Boolean value of false.*#
 * [tck-testable tck-id-payloads-file-single-metadata-content-type]#[yellow-background]*[tck-id-payloads-file-single-metadata-content-type] The
@@ -3426,8 +3432,10 @@ utilized for other metrics.*#
 metric timestamp MUST be the timestamp associated with the time the file is being published from the Edge
 Node or Device.*#
 * [tck-testable tck-id-payloads-file-multi-datatype]#[yellow-background]*[tck-id-payloads-file-multi-datatype] The
-metric DataType MUST be set to 'File'.*#
-// FIXME - what about is_historical and is_transient - do these even need to be addressed explicitly?
+TypedValue datatype MUST be set to 'File'. The Metric's own datatype field is omitted, as it is in
+any NDATA or DDATA message.*#
+** Non-normative comment: is_transient is a definition component, so it is not included here; is_historical is a value component and MAY be, as the link:#payloads_p_metric[Metric] section
+describes.
 * [tck-testable tck-id-payloads-file-multi-metadata-multi-part]#[yellow-background]*[tck-id-payloads-file-multi-metadata-multi-part] The
 metric MetaData is_multi_part MUST be included and set to the Boolean value of true.*#
 * [tck-testable tck-id-payloads-file-multi-metadata-content-type]#[yellow-background]*[tck-id-payloads-file-multi-metadata-content-type] The
