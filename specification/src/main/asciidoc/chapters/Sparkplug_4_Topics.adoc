@@ -444,8 +444,8 @@ alias was assigned to it in the referenced NMETA, or otherwise by its metric nam
 metric reported in an NBIRTH MUST be described by the NMETA referenced by the shared definition
 identifier.*#
 * [tck-testable tck-id-topics-nbirth-no-metadata]#[yellow-background]*[tck-id-topics-nbirth-no-metadata] The
-NBIRTH MUST NOT be used to convey metric datatype, properties, or metadata. These are conveyed only
-in the NMETA and NMMETA.*#
+NBIRTH MUST NOT be used to convey a definition component of a metric. These are conveyed only
+in the NMETA and NMMETA, as the link:#payloads_p_metric[Metric] section describes.*#
 * [tck-testable tck-id-topics-nbirth-bdseq-included]#[yellow-background]*[tck-id-topics-nbirth-bdseq-included] A
 bd_seq number MUST be included in the payload, and it MUST match the bd_seq number included in the
 immediately prior MQTT CONNECT packet's Will Message.*#
@@ -530,8 +530,8 @@ alias was assigned to it in the referenced NMETA, or otherwise by its metric nam
 metric reported in an NREBIRTH MUST be described by the NMETA referenced by the shared definition
 identifier.*#
 * [tck-testable tck-id-topics-nrebirth-no-metadata]#[yellow-background]*[tck-id-topics-nrebirth-no-metadata] The
-NREBIRTH MUST NOT be used to convey metric datatype, properties, or metadata. These are conveyed only
-in the NMETA and NMMETA.*#
+NREBIRTH MUST NOT be used to convey a definition component of a metric. These are conveyed only
+in the NMETA and NMMETA, as the link:#payloads_p_metric[Metric] section describes.*#
 * [tck-testable tck-id-topics-nrebirth-templates-in-nmeta]#[yellow-background]*[tck-id-topics-nrebirth-templates-in-nmeta] An
 NREBIRTH MUST NOT include Template definitions. The Template definitions that apply to this Edge Node
 and to its Sparkplug Devices are carried in the Edge Node's NMETA, as required in the
@@ -877,8 +877,8 @@ alias was assigned to it in the referenced DMETA, or otherwise by its metric nam
 metric reported in a DBIRTH MUST be described by the DMETA referenced by the shared definition
 identifier.*#
 * [tck-testable tck-id-topics-dbirth-no-metadata]#[yellow-background]*[tck-id-topics-dbirth-no-metadata] The
-DBIRTH MUST NOT be used to convey metric datatype, properties, or metadata. These are conveyed only
-in the DMETA and DMMETA.*#
+DBIRTH MUST NOT be used to convey a definition component of a metric. These are conveyed only
+in the DMETA and DMMETA, as the link:#payloads_p_metric[Metric] section describes.*#
 * [tck-testable tck-id-topics-dbirth-bdseq]#[yellow-background]*[tck-id-topics-dbirth-bdseq] The
 DBIRTH MUST include a bd_seq number matching the bd_seq of the current MQTT session.*#
 
@@ -965,8 +965,8 @@ alias was assigned to it in the referenced DMETA, or otherwise by its metric nam
 metric reported in a DREBIRTH MUST be described by the DMETA referenced by the shared definition
 identifier.*#
 * [tck-testable tck-id-topics-drebirth-no-metadata]#[yellow-background]*[tck-id-topics-drebirth-no-metadata] The
-DREBIRTH MUST NOT be used to convey metric datatype, properties, or metadata. These are conveyed only
-in the DMETA and DMMETA.*#
+DREBIRTH MUST NOT be used to convey a definition component of a metric. These are conveyed only
+in the DMETA and DMMETA, as the link:#payloads_p_metric[Metric] section describes.*#
 * [tck-testable tck-id-topics-drebirth-bdseq]#[yellow-background]*[tck-id-topics-drebirth-bdseq] The
 DREBIRTH MUST include a bd_seq number matching the bd_seq of the current MQTT session.*#
 

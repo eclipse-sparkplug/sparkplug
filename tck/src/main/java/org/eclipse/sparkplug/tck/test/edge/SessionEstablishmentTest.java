@@ -677,10 +677,10 @@ public class SessionEstablishmentTest extends TCKTest {
 			testResults.put(ID_PAYLOADS_NBIRTH_BDSEQ_REPEAT,
 					setResult(birthBdSeq == deathBdSeq, PAYLOADS_NBIRTH_BDSEQ_REPEAT));
 
-			// A metric's datatype is conveyed in the NMETA and NMMETA, not the NBIRTH, so an NBIRTH
-			// carrying one violates topics-nbirth-no-metadata.
+			// A metric's definition is conveyed in the NMETA and NMMETA, not the NBIRTH, so an
+			// NBIRTH carrying a definition component violates topics-nbirth-no-metadata.
 			logger.debug(
-					"Check req: The NBIRTH MUST NOT be used to convey metric datatype, properties, or metadata.");
+					"Check req: The NBIRTH MUST NOT be used to convey a definition component of a metric.");
 			Utils.setResultIfNotFail(testResults, countMetadata(metrics) == 0, ID_TOPICS_NBIRTH_NO_METADATA,
 					TOPICS_NBIRTH_NO_METADATA);
 			logger.debug("Check Req: NBIRTH bdSeq must match bdSeq provided in Will Message payload of connect packet");
@@ -877,10 +877,10 @@ public class SessionEstablishmentTest extends TCKTest {
 				}
 			}
 
-			// A metric's datatype is conveyed in the DMETA and DMMETA, not the DBIRTH, so a DBIRTH
-			// carrying one violates topics-dbirth-no-metadata.
+			// A metric's definition is conveyed in the DMETA and DMMETA, not the DBIRTH, so a
+			// DBIRTH carrying a definition component violates topics-dbirth-no-metadata.
 			logger.debug(
-					"Check req: The DBIRTH MUST NOT be used to convey metric datatype, properties, or metadata.");
+					"Check req: The DBIRTH MUST NOT be used to convey a definition component of a metric.");
 			Utils.setResultIfNotFail(testResults,
 					countMetadata(sparkplugPayload.getContent().getMetricsList()) == 0,
 					ID_TOPICS_DBIRTH_NO_METADATA, TOPICS_DBIRTH_NO_METADATA);
@@ -942,14 +942,16 @@ public class SessionEstablishmentTest extends TCKTest {
 	}
 
 	/**
-	 * Counts the metrics carrying metric structure, which a BIRTH must not convey. The rule names
-	 * datatype, properties and metadata, so all three are counted rather than the datatype alone.
+	 * Counts the metrics carrying a definition component, which a BIRTH must not convey. The
+	 * definition components are datatype, is_transient, properties, metadata and the Command
+	 * Definition, so all five are counted rather than the datatype alone.
 	 */
 	private int countMetadata(List<Metric> metrics) {
 		if (metrics != null) {
 			final AtomicInteger metadataCnt = new AtomicInteger();
 			metrics.forEach(m -> {
-				if (m.hasDatatype() || m.hasProperties() || m.hasMetadata()) {
+				if (m.hasDatatype() || m.hasIsTransient() || m.hasProperties() || m.hasMetadata()
+						|| m.hasCommand()) {
 					metadataCnt.incrementAndGet();
 				}
 			});
