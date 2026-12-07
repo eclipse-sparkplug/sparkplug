@@ -750,18 +750,23 @@ its group.
 
 * [tck-not-testable tck-id-payloads-metric-component-groups]#[yellow-background]*[tck-id-payloads-metric-component-groups] Every
 component of a Metric belongs to exactly one of the following groups. The 'identity' components are
-name and alias. The 'definition' components are datatype, is_transient, properties, metadata, and
-the Command Definition carried in the command field. The 'value' components are value, is_null,
-quality, quality_context, timestamp, and is_historical. The 'role' components are source, operation,
-and the Command Request and Command Response carried in the command field.*#
+name and alias. The 'definition' components are datatype, is_transient, properties, metadata, the
+Command Definition carried in the command field, and the Template Definition carried in the value
+field. The 'value' components are value, is_null, quality, quality_context, timestamp, and
+is_historical. The 'role' components are source, operation, and the Command Request and Command
+Response carried in the command field.*#
 * [tck-testable tck-id-payloads-metric-definition-components]#[yellow-background]*[tck-id-payloads-metric-definition-components] A
 definition component MUST NOT be included with a metric in any message other than an NMETA, DMETA,
 NMMETA, or DMMETA. A metric's definition is conveyed by those messages, and a change to it is
 published by amending that definition rather than alongside a value.*#
 * [tck-testable tck-id-payloads-metric-value-components]#[yellow-background]*[tck-id-payloads-metric-value-components] A
-value component MUST NOT be included with a metric in an NMETA, DMETA, NMMETA, or DMMETA message.
-Those messages describe metrics rather than report them, so they carry nothing for a value component
-to qualify.*#
+value component MAY be included with a metric in any message that reports or targets that metric,
+and MUST NOT be included with a metric in an NMETA, DMETA, NMMETA, or DMMETA message. Those messages
+describe metrics rather than report them, so they carry nothing for a value component to qualify.*#
+** Non-normative comment: a Template Definition occupies the value field of the metric that declares
+it, but it is metric structure rather than a metric value, so it is a definition component and the
+link:#payloads_p_template[Template] section governs where it may appear. A Template Instance is a
+value and is a value component like any other.
 * [tck-testable tck-id-payloads-metric-components-closed]#[yellow-background]*[tck-id-payloads-metric-components-closed] A
 component MUST NOT be included with a metric in a message type that no requirement permits it in.*#
 ** Non-normative comment: the identity components are governed by the name and alias rules below,
