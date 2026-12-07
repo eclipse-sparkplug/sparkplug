@@ -830,10 +830,14 @@ section for an Edge Node and the link:#payloads_desc_dmeta[Payload (DMETA)] sect
 Device; for an incremental change it is the link:#payloads_p_nmmeta[NMMETA and DMMETA] section
 in this chapter.
 ** [tck-testable tck-id-payloads-metric-datatype-not-req]#[yellow-background]*[tck-id-payloads-metric-datatype-not-req] The
-Metric's own datatype field MUST NOT be included with a metric in NDATA or DDATA messages in the
-Google Protocol Buffers encoding. A metric's datatype is established by the message that defines
-it, and a change of datatype is published by amending that definition rather than alongside a
-value.*#
+Metric's own datatype field MUST NOT be included with a metric in NDATA, DDATA, NCMD, DCMD, NRESP,
+or DRESP messages in the Google Protocol Buffers encoding. A metric's datatype is established by the
+message that defines it, and a change of datatype is published by amending that definition rather
+than alongside a value.*#
+*** [tck-testable tck-id-payloads-metric-datatype-not-req-scope]#[yellow-background]*[tck-id-payloads-metric-datatype-not-req-scope] This
+rule governs the metrics of the payload's content. It does not govern the argument and result
+metrics carried inside a Command object, whose datatypes are part of the Command Definition and are
+required where the link:#payloads_p_command[Command] section requires them.*#
 *** Non-normative comment: a Metric's own datatype field and the datatype of the TypedValue that
 carries the value are separate fields in that encoding, and only the Metric's is omitted. The
 TypedValue's selects the field the value occupies and is therefore structural rather than metadata.
@@ -841,8 +845,9 @@ The JSON encoding flattens a Metric's TypedValue into the enclosing Metric, as t
 link:#payloads_json_typed_values[Typed Values] section requires, so a metric carrying a value has a
 single 'datatype' key which is the TypedValue's. There is no separate Metric datatype field there
 for this rule to govern, which is why it names the Protocol Buffers encoding.
-*** Non-normative comment: NCMD and DCMD are not covered, because a Command invocation is
-identified by a metric datatype of Command.
+*** Non-normative comment: a metric that invokes or responds to a Command carries no value, so it
+has no TypedValue datatype either. It is recognised by the presence of its command field, as the
+link:#payloads_p_command[Command] section requires, rather than by a declared datatype.
 * *quality*
 ** This defines the quality of the value associated with the metric. It is defined in the
 link:#payloads_p_quality[Quality] section. This property is optional and is only required if the
@@ -881,6 +886,15 @@ link:#payloads_p_propertyset[property set section].
 ** This is a TypedValue carrying the metric's value, as described in the
 link:#payloads_p_typedvalue[TypedValue section]. Which field carries the value is determined by the
 metric's datatype, and the value may be omitted altogether if the is_null flag is set to true.
+* *command*
+** This is a Command object carried in place of a value by a metric whose definition gives it the
+Command datatype. It defines a command's typed signature in a META message, invokes that command in
+an NCMD or DCMD message, and returns its outcome in an NRESP or DRESP message. It is covered in the
+link:#payloads_p_command[Command section].
+* *operation*
+** This is the MetricOperation that an NMMETA or DMMETA applies to a metric definition: ADD, UPDATE,
+or DELETE. It appears in no other message type. It is covered in the
+link:#payloads_p_nmmeta[NMMETA and DMMETA section].
 
 [[payloads_p_quality]]
 ==== Quality
@@ -1598,7 +1612,11 @@ Command Definition MUST only be included in NMETA, NMMETA, DMETA, or DMMETA mess
 link:#payloads_desc_nmeta[Payload (NMETA)] and link:#payloads_desc_dmeta[Payload (DMETA)] sections
 require.*#
 *** [tck-testable tck-id-payloads-command-definition-datatype]#[yellow-background]*[tck-id-payloads-command-definition-datatype] A
-Metric representing a Command MUST have its datatype set to Command.*#
+Metric carrying a Command Definition MUST have its datatype set to Command.*#
+**** Non-normative comment: this is a property of the definition, which a META message conveys. A
+Command Request and a Command Response omit the Metric datatype, as the
+link:#payloads_p_metric[Metric] section requires, and are recognised by the presence of the command
+field instead.
 *** [tck-testable tck-id-payloads-command-definition-arguments]#[yellow-background]*[tck-id-payloads-command-definition-arguments] If
 a command accepts inputs, the Command Definition MUST include an argument definition for every
 argument that can be supplied when the command is invoked.*#
@@ -1612,6 +1630,11 @@ Command Definition MUST omit the correlation_id and status fields.*#
 
 * *Command Request*
 ** This is an invocation of a previously defined command and is carried in an NCMD or DCMD message.
+*** [tck-testable tck-id-payloads-command-request-identified]#[yellow-background]*[tck-id-payloads-command-request-identified] A
+metric in an NCMD or DCMD message that carries a command field MUST be treated as a Command Request
+for the command of that name, or of that alias, in the NMETA or DMETA the Edge Node or Device
+currently references. A metric that carries no command field MUST NOT be treated as a Command
+Request.*#
 *** [tck-testable tck-id-payloads-command-request-arguments]#[yellow-background]*[tck-id-payloads-command-request-arguments] A
 Command Request MUST supply argument values that are datatype compatible with the corresponding
 Command Definition carried in the NMETA or DMETA that the Edge Node or Device currently
@@ -1623,6 +1646,11 @@ Command Request MUST omit the status field.*#
 
 * *Command Response*
 ** This is the result of executing a command and is carried in an NRESP or DRESP message.
+*** [tck-testable tck-id-payloads-command-response-identified]#[yellow-background]*[tck-id-payloads-command-response-identified] A
+metric in an NRESP or DRESP message that carries a command field MUST be treated as a Command
+Response for the command of that name, or of that alias, in the NMETA or DMETA the Edge Node or
+Device currently references. A metric that carries no command field MUST NOT be treated as a Command
+Response.*#
 *** [tck-testable tck-id-payloads-command-response-correlation]#[yellow-background]*[tck-id-payloads-command-response-correlation] A
 Command Response MUST include the same correlation_id that was included in the Command Request that
 produced it.*#
@@ -2736,9 +2764,10 @@ DIGITAL_OUT_1 alue should turn true and result in a NDATA message back to the MQ
 DIGITAL_OUT_1 is successfully set to true.
 
 An NCMD message MAY also invoke a strongly typed Command that was included in the NMETA. In this
-case the metric datatype is Command and the metric carries a Command object with the supplied
-argument values and a correlation_id. See the link:#payloads_p_command[Command Section] for the
-full Command Request rules.
+case the metric carries a Command object with the supplied argument values and a correlation_id, and
+it is that command field which identifies the metric as a Command Request. The metric omits its own
+datatype, which the NMETA already declares. See the link:#payloads_p_command[Command Section] for
+the full Command Request rules.
 
 * [tck-testable tck-id-payloads-ncmd-command-correlation]#[yellow-background]*[tck-id-payloads-ncmd-command-correlation] An
 NCMD message that invokes a Command MUST include a correlation_id in the Command object.*#
@@ -2755,7 +2784,6 @@ The following is a representation of an NCMD payload that invokes the 'Calibrate
                 "metrics": [{
                         "name": "Calibrate",
                         "timestamp": 1486144502122000000,
-                        "datatype": "Command",
                         "command": {
                                 "correlation_id": "5d7c1f6e-9c2a-4f1b-8f3a-1c9d2e6b4a01",
                                 "arguments": [{
@@ -2883,7 +2911,6 @@ Consider the following Sparkplug B payload in the NRESP message shown above:
                 "metrics": [{
                         "name": "Calibrate",
                         "timestamp": 1486144502122000000,
-                        "datatype": "Command",
                         "command": {
                                 "correlation_id": "5d7c1f6e-9c2a-4f1b-8f3a-1c9d2e6b4a01",
                                 "status": {
@@ -2947,7 +2974,6 @@ Consider the following Sparkplug B payload in the DRESP message shown above:
                 "metrics": [{
                         "name": "Reset",
                         "timestamp": 1486144502122000000,
-                        "datatype": "Command",
                         "command": {
                                 "correlation_id": "a1b2c3d4-0001",
                                 "status": {
