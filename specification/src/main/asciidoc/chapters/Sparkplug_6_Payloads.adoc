@@ -886,23 +886,18 @@ definitions. For a full definition set that is the link:#payloads_desc_nmeta[Pay
 section for an Edge Node and the link:#payloads_desc_dmeta[Payload (DMETA)] section for a
 Device; for an incremental change it is the link:#payloads_p_nmmeta[NMMETA and DMMETA] section
 in this chapter.
-** [tck-testable tck-id-payloads-metric-datatype-not-req]#[yellow-background]*[tck-id-payloads-metric-datatype-not-req] The
-Metric's own datatype field MUST NOT be included with a metric in NDATA, DDATA, NCMD, DCMD, NRESP,
-or DRESP messages in the Google Protocol Buffers encoding. A metric's datatype is established by the
+** Non-normative comment: the datatype is a definition component, so where it may appear is stated
+once by the group rules at the head of this section. A metric's datatype is established by the
 message that defines it, and a change of datatype is published by amending that definition rather
-than alongside a value.*#
-*** [tck-not-testable tck-id-payloads-metric-datatype-not-req-scope]#[yellow-background]*[tck-id-payloads-metric-datatype-not-req-scope] This
-rule governs the metrics of the payload's content. It does not govern the argument and result
-metrics carried inside a Command object, whose datatypes are part of the Command Definition and are
-required where the link:#payloads_p_command[Command] section requires them.*#
-*** Non-normative comment: a Metric's own datatype field and the datatype of the TypedValue that
-carries the value are separate fields in that encoding, and only the Metric's is omitted. The
-TypedValue's selects the field the value occupies and is therefore structural rather than metadata.
-The JSON encoding flattens a Metric's TypedValue into the enclosing Metric, as the
+than alongside a value.
+** Non-normative comment: a Metric's own datatype field and the datatype of the TypedValue that
+carries the value are separate fields in the Google Protocol Buffers encoding, and only the Metric's
+is omitted. The TypedValue's selects the field the value occupies and is therefore structural rather
+than metadata. The JSON encoding flattens a Metric's TypedValue into the enclosing Metric, as the
 link:#payloads_json_typed_values[Typed Values] section requires, so a metric carrying a value has a
-single 'datatype' key which is the TypedValue's. There is no separate Metric datatype field there
-for this rule to govern, which is why it names the Protocol Buffers encoding.
-*** Non-normative comment: a metric that invokes or responds to a Command carries no value, so it
+single 'datatype' key which is the TypedValue's. There is no separate Metric datatype field there to
+omit, which is why the group rule names the Protocol Buffers encoding.
+** Non-normative comment: a metric that invokes or responds to a Command carries no value, so it
 has no TypedValue datatype either. It is recognised by the presence of its command field, as the
 link:#payloads_p_command[Command] section requires, rather than by a declared datatype.
 * *quality*

@@ -24,7 +24,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NRESP;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_ALIAS_NOT_ASSIGNED;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DATATYPE_VALUE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DATATYPE_VALUE_TYPE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ;
@@ -51,7 +51,7 @@ import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TEM
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TEMPLATE_REF_INSTANCE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TEMPLATE_VERSION;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_ALIAS_NOT_ASSIGNED;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_DATATYPE_NOT_REQ;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_DEFINITION_COMPONENTS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_DATATYPE_VALUE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_DATATYPE_VALUE_TYPE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ;
@@ -127,7 +127,7 @@ public class SendComplexDataTest extends TCKTest {
 			ID_PAYLOADS_PROPERTYSET_KEYS_ARRAY_SIZE, ID_PAYLOADS_PROPERTYSET_VALUES_ARRAY_SIZE,
 			ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_TYPE, ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_VALUE,
 			ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ, ID_PAYLOADS_ALIAS_NOT_ASSIGNED,
-			ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ, ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT,
+			ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS, ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT,
 			ID_PAYLOADS_NAME_REQUIREMENT,
 			ID_PAYLOADS_TEMPLATE_IS_DEFINITION, ID_PAYLOADS_TEMPLATE_DEFINITION_IS_DEFINITION,
 			ID_PAYLOADS_TEMPLATE_INSTANCE_IS_DEFINITION, ID_PAYLOADS_TEMPLATE_DEFINITION_REF,
@@ -299,7 +299,7 @@ public class SendComplexDataTest extends TCKTest {
 		if (sparkplugPayload != null) {
 			checkPayloadsNameRequirement(sparkplugPayload);
 			checkAliasInData(sparkplugPayload, topic);
-			checkMetricsDataTypeNotRec(sparkplugPayload, topic);
+			checkMetricsDefinitionComponents(sparkplugPayload, topic);
 			checkPayloadsNameInDataRequirement(sparkplugPayload);
 		} else {
 			logger.error("Skip Edge payload validation - no sparkplug payload.");
@@ -489,26 +489,34 @@ public class SendComplexDataTest extends TCKTest {
 
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_METRIC,
-			id = ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ)
-	public void checkMetricsDataTypeNotRec(final @NotNull PayloadOrBuilder sparkplugPayload, String topic) {
+			id = ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS)
+	public void checkMetricsDefinitionComponents(final @NotNull PayloadOrBuilder sparkplugPayload,
+			String topic) {
 		logger.debug(
-				"Check Req: The datatype MUST NOT be included with a metric in NDATA, DDATA, NCMD, DCMD, NRESP or DRESP messages.");
+				"Check Req: A definition component MUST NOT be included with a metric outside a META message.");
 		boolean isValid = true;
-		// The Metric's own datatype field, which is separate from the TypedValue's. A Command
-		// Request or Response is identified by the presence of its command field, not by a
-		// declared datatype, so the command messages are covered too.
+		// Checks the four definition components forbidden unconditionally in these message types.
+		// The other two are conditional and are left to their own assertions: MetaData is required
+		// for a file publish in an NDATA or DDATA, and a command field carries a Command Request or
+		// Response here, which is a role component rather than a Command Definition.
+		//
+		// The Metric datatype checked here is the Metric's own, which is separate from the
+		// TypedValue's. A Command Request or Response is identified by the presence of its command
+		// field, not by a declared datatype, so the command messages are covered too.
 		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA)
 				|| topic.contains(TOPIC_PATH_NCMD) || topic.contains(TOPIC_PATH_DCMD)
 				|| topic.contains(TOPIC_PATH_NRESP) || topic.contains(TOPIC_PATH_DRESP)) {
 			for (Metric m : sparkplugPayload.getContent().getMetricsList()) {
-				if (m.hasDatatype()) {
+				if (m.hasDatatype() || m.hasIsTransient() || m.hasProperties()
+						|| (m.hasValue() && m.getValue().hasTemplateValue()
+								&& m.getValue().getTemplateValue().getIsDefinition())) {
 					logger.info("On topic={} - Invalid payload: {}", topic, sparkplugPayload);
 					isValid = false;
 					break;
 				}
 			}
-			Utils.setResultIfNotFail(testResults, isValid, ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ,
-					PAYLOADS_METRIC_DATATYPE_NOT_REQ);
+			Utils.setResultIfNotFail(testResults, isValid, ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS,
+					PAYLOADS_METRIC_DEFINITION_COMPONENTS);
 		}
 	}
 
