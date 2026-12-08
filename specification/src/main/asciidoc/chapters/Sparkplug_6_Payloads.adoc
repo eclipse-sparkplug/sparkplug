@@ -326,7 +326,7 @@ message Payload {
         MetaData        metadata        = 11;  // Metadata for the Metric
         PropertySet     properties      = 12;  // Properties of the Metric
         TypedValue      value           = 13;
-        Command         command         = 14;  // Command definition (META), invocation (CMD), or response (RESP) - present when datatype == Command instead of 'value'
+        Command         command         = 14;  // Command definition (META), invocation (CMD) or response (RESP) - carried instead of 'value'
         MetricOperation operation       = 15;  // Only in NMMETA/DMMETA: ADD, UPDATE, or DELETE
     }
 
@@ -515,7 +515,8 @@ nanoseconds since epoch (Jan 1, 1970).
 *** [tck-testable tck-id-payloads-timestamp-in-UTC]#[yellow-background]*[tck-id-payloads-timestamp-in-UTC] This
 timestamp MUST be in UTC.*#
 *** This timestamp represents the time at which the message was published.
-*** [tck-not-testable]#[yellow-background]*In an NBIRTH, NREBIRTH, DBIRTH, or DREBIRTH message, the
+*** [tck-not-testable tck-id-payloads-timestamp-birth-published]#[yellow-background]*[tck-id-payloads-timestamp-birth-published] In
+an NBIRTH, NREBIRTH, DBIRTH, or DREBIRTH message, the
 payload timestamp MUST represent the time at which the message was published, and the values of all
 Metrics the message carries MUST be current as of that time.*#
 **** Non-normative comment: a BIRTH message therefore carries two distinct times. The payload
@@ -744,7 +745,66 @@ scalar values says so in its own section, without repeating this list.
 
 A Sparkplug B metric is a core component of data in the payload. It represents a key, value,
 timestamp, and datatype along with metadata used to describe the information it contains. These also
-represent 'tags' in classic SCADA systems. It includes the following components.
+represent 'tags' in classic SCADA systems. It includes the components below, and every one of them
+belongs to exactly one of four groups. Which message types a component may appear in follows from
+its group.
+
+* [tck-not-testable tck-id-payloads-metric-component-groups]#[yellow-background]*[tck-id-payloads-metric-component-groups] Every
+component of a Metric belongs to one of the following groups, in the role it is playing. The
+'identity' components are name and alias. The 'definition' components are datatype, is_transient,
+properties, the metadata a metric carries to describe itself, the Command Definition carried in the
+command field, and the Template Definition or Template Instance declaration carried in the value
+field of a metric in an NMETA or DMETA, together with the Template Parameters either one carries.
+The 'value' components are value, is_null, quality, quality_context, timestamp, is_historical, and
+the MetaData a metric carries for a file publish. The 'role' components are source, operation, and
+the Command Request and Command Response carried in the command field.*#
+** Non-normative comment: three fields appear in two groups because the schema reuses them for two
+purposes. The command field carries a Command Definition in a META and a Command Request or Response
+elsewhere; the value field carries Template structure in a META, where a Definition declares a type
+and an Instance declares a metric of that type with no member values, and carries a value elsewhere;
+and the metadata field describes the metric in a META and describes one transfer in a file publish.
+Which group applies follows from the role, which the message type and the surrounding rules
+determine.
+** Non-normative comment: a Template Parameter is a definition component wherever it appears. A
+Definition's parameters carry the defaults for the type, and an Instance declaration's parameters
+carry that Instance's overrides. Both describe the Instance rather than report a value for it, so
+both are part of the definition that the definition_id identifies, and a change to a parameter is
+published by amending the definition as for any other definition component.
+* [tck-testable tck-id-payloads-metric-definition-components]#[yellow-background]*[tck-id-payloads-metric-definition-components] A
+definition component MUST NOT be included with a metric of the payload's content in any message
+other than an NMETA, DMETA, NMMETA, or DMMETA. A metric's definition is conveyed by those messages,
+and a change to it is published by amending that definition rather than alongside a value.*#
+** [tck-not-testable tck-id-payloads-metric-definition-components-scope]#[yellow-background]*[tck-id-payloads-metric-definition-components-scope] This
+rule governs the metrics of the payload's content in both encodings. It does not govern the member
+metrics of a Template Instance, or the argument and result metrics of a Command, whose datatypes are
+part of the definition that describes them. The datatype alone is exempt in the JSON encoding, for
+the reason given in the link:#payloads_p_metric[Metric] section: that encoding flattens a Metric's
+TypedValue into the enclosing Metric, so a metric carrying a value has a single 'datatype' key which
+is the TypedValue's rather than the Metric's own. Every other definition component is governed in
+both encodings.*#
+** Non-normative comment: this narrows Sparkplug 3, where nothing forbade properties or an
+is_transient flag alongside a value and implementations commonly published properties in an NDATA or
+DDATA. In this version a change to either is published by an NMMETA or DMMETA UPDATE instead.
+* [tck-testable tck-id-payloads-metric-value-components]#[yellow-background]*[tck-id-payloads-metric-value-components] A
+value component MAY be included with a metric in any message that reports or targets that metric,
+and MUST NOT be included with a metric in an NMETA, DMETA, NMMETA, or DMMETA message. Those messages
+describe metrics rather than report them, so they carry nothing for a value component to qualify.*#
+** Non-normative comment: Template structure occupies the value field of the metric that declares
+it, but it is structure rather than a metric value, so it is a definition component and the
+link:#payloads_p_template[Template] section governs where it may appear. That covers both a
+Definition and the declaration of an Instance in an NMETA or DMETA, which carries no member values.
+The member values an Instance carries in a value-carrying message are value components.
+* [tck-not-testable tck-id-payloads-metric-components-closed]#[yellow-background]*[tck-id-payloads-metric-components-closed] A
+component MUST NOT be included with a metric in a message type that no requirement permits it in.*#
+** Non-normative comment: the identity components are governed by the name and alias rules below,
+which apply to every message type, so they are not restricted by group. The role components are each
+restricted individually where they are described. The
+link:#payloads_p_definition_identifier[Definition Identifier] section projects exactly the identity
+and definition components when it hashes, so a component outside those two groups does not affect
+the definition identifier.
+** Non-normative comment: the per-message instances of these rules that a conformance test is most
+likely to exercise are stated for each message type in the link:#topics[Topics] chapter, which is
+where the requirements for a given message type are collected.
 
 * *name*
 ** This is the friendly name of a metric. It should be represented as a forward-slash delimited
@@ -785,14 +845,15 @@ DMETA, or DMMETA that reports or targets that metric MUST identify it by its met
 * *timestamp*
 ** This is the timestamp in the form of a signed 64-bit integer representing the number of
 nanoseconds since epoch (Jan 1, 1970).
-** [tck-not-testable]#[yellow-background]*In an NBIRTH, NREBIRTH, DBIRTH, DREBIRTH, NDATA, or DDATA
+** [tck-not-testable tck-id-payloads-timestamp-value-change-time]#[yellow-background]*[tck-id-payloads-timestamp-value-change-time] In
+an NBIRTH, NREBIRTH, DBIRTH, DREBIRTH, NDATA, or DDATA
 message, the timestamp of a Metric MUST represent the metric value change time, meaning the time at
 which that metric's value last changed. It MUST NOT represent the time at which the value was read
 from the underlying device, nor the time at which the message carrying it was published.*#
 *** Non-normative comment: an Edge Node that knows when a metric's value last changed reports that
 time, including in a BIRTH message. This is what allows a single BIRTH to convey both the current
 values of an Edge Node's metrics and how long each of those values has been in effect.
-** [tck-testable tck-id-payloads-name-birth-data-requirement]#[yellow-background]*[tck-id-payloads-name-birth-data-requirement] The
+** [tck-testable tck-id-payloads-timestamp-birth-data-requirement]#[yellow-background]*[tck-id-payloads-timestamp-birth-data-requirement] The
 timestamp MAY be included with every metric in all NBIRTH, DBIRTH, NDATA, and DDATA messages.*#
 *** If the timestamp is omitted from the Metric definition, the overall payload timestamp MUST be
 assumed as the metric value change time.
@@ -806,12 +867,16 @@ timestamp.
 this timestamp represents the time at which the value of the metric last changed, which is not
 necessarily the time at which it was read from the underlying device or the time at which the
 message carrying it was published.
-** [tck-testable tck-id-payloads-name-cmd-requirement]#[yellow-background]*[tck-id-payloads-name-cmd-requirement] The
+** [tck-testable tck-id-payloads-timestamp-cmd-requirement]#[yellow-background]*[tck-id-payloads-timestamp-cmd-requirement] The
 timestamp MAY be included with metrics in NCMD and DCMD messages.*#
 *** If the timestamp is omitted from the Metric definition, the overall payload timestamp MUST be
 assumed as the write time.
 *** Non-normative comment: This timestamp represents the time at which the value of a metric was
 written to on the Host Application for NCMD and DCMD messages.
+** [tck-testable tck-id-payloads-timestamp-resp-requirement]#[yellow-background]*[tck-id-payloads-timestamp-resp-requirement] The
+timestamp MAY be included with metrics in NRESP and DRESP messages, where it is the time at which
+the command finished executing. If it is omitted, the overall payload timestamp MUST be assumed as
+that time.*#
 ** [tck-testable tck-id-payloads-metric-timestamp-in-UTC]#[yellow-background]*[tck-id-payloads-metric-timestamp-in-UTC] The
 timestamp MUST be in UTC if it is included.*#
 * *datatype*
@@ -829,20 +894,20 @@ definitions. For a full definition set that is the link:#payloads_desc_nmeta[Pay
 section for an Edge Node and the link:#payloads_desc_dmeta[Payload (DMETA)] section for a
 Device; for an incremental change it is the link:#payloads_p_nmmeta[NMMETA and DMMETA] section
 in this chapter.
-** [tck-testable tck-id-payloads-metric-datatype-not-req]#[yellow-background]*[tck-id-payloads-metric-datatype-not-req] The
-Metric's own datatype field MUST NOT be included with a metric in NDATA or DDATA messages in the
-Google Protocol Buffers encoding. A metric's datatype is established by the message that defines
-it, and a change of datatype is published by amending that definition rather than alongside a
-value.*#
-*** Non-normative comment: a Metric's own datatype field and the datatype of the TypedValue that
-carries the value are separate fields in that encoding, and only the Metric's is omitted. The
-TypedValue's selects the field the value occupies and is therefore structural rather than metadata.
-The JSON encoding flattens a Metric's TypedValue into the enclosing Metric, as the
+** Non-normative comment: the datatype is a definition component, so where it may appear is stated
+once by the group rules at the head of this section. A metric's datatype is established by the
+message that defines it, and a change of datatype is published by amending that definition rather
+than alongside a value.
+** Non-normative comment: a Metric's own datatype field and the datatype of the TypedValue that
+carries the value are separate fields in the Google Protocol Buffers encoding, and only the Metric's
+is omitted. The TypedValue's selects the field the value occupies and is therefore structural rather
+than metadata. The JSON encoding flattens a Metric's TypedValue into the enclosing Metric, as the
 link:#payloads_json_typed_values[Typed Values] section requires, so a metric carrying a value has a
-single 'datatype' key which is the TypedValue's. There is no separate Metric datatype field there
-for this rule to govern, which is why it names the Protocol Buffers encoding.
-*** Non-normative comment: NCMD and DCMD are not covered, because a Command invocation is
-identified by a metric datatype of Command.
+single 'datatype' key which is the TypedValue's. There is no separate Metric datatype field there to
+omit, which is why the group rule names the Protocol Buffers encoding.
+** Non-normative comment: a metric that invokes or responds to a Command carries no value, so it
+has no TypedValue datatype either. It is recognised by the presence of its command field, as the
+link:#payloads_p_command[Command] section requires, rather than by a declared datatype.
 * *quality*
 ** This defines the quality of the value associated with the metric. It is defined in the
 link:#payloads_p_quality[Quality] section. This property is optional and is only required if the
@@ -857,6 +922,10 @@ used if the Sparkplug Host Application is forwarding writes on behalf of another
 ** [tck-testable tck-id-payloads-source-metric-included]#[yellow-background]*[tck-id-payloads-source-metric-included] A
 source MAY be included if the source for this metric value differs from the overall payload source
 value.*#
+** [tck-testable tck-id-payloads-source-metric-scope]#[yellow-background]*[tck-id-payloads-source-metric-scope] A
+source MUST NOT be included with a metric in any message other than an NCMD or DCMD. Those are the
+messages a Host Application publishes that carry metrics, and the field names the Host Application
+the metric came from.*#
 * *is_historical*
 ** This is a Boolean flag which denotes whether this metric represents a historical value. In some
 cases, it may be desirable to send metrics after they were acquired from a device or Edge Node. This
@@ -881,6 +950,29 @@ link:#payloads_p_propertyset[property set section].
 ** This is a TypedValue carrying the metric's value, as described in the
 link:#payloads_p_typedvalue[TypedValue section]. Which field carries the value is determined by the
 metric's datatype, and the value may be omitted altogether if the is_null flag is set to true.
+* *command*
+** This is a Command object carried in place of a value by a metric whose definition gives it the
+Command datatype. It defines a command's typed signature in a META message, invokes that command in
+an NCMD or DCMD message, and returns its outcome in an NRESP or DRESP message. It is covered in the
+link:#payloads_p_command[Command section].
+** [tck-testable tck-id-payloads-command-scope]#[yellow-background]*[tck-id-payloads-command-scope] A
+command MUST NOT be included with a metric in any message other than an NMETA, DMETA, NMMETA,
+DMMETA, NCMD, DCMD, NRESP, or DRESP. A BIRTH or DATA message reports a metric's value, and a command
+is not a value.*#
+** [tck-testable tck-id-payloads-command-value-exclusive]#[yellow-background]*[tck-id-payloads-command-value-exclusive] A
+metric MUST NOT carry both a command and a value. In an NCMD or DCMD a metric carries a value if it
+is a write to that metric and a command if it is a Command Request, and the two are distinct
+operations.*#
+** [tck-testable tck-id-payloads-command-value-exclusive-receiver]#[yellow-background]*[tck-id-payloads-command-value-exclusive-receiver] A
+receiving application MUST NOT act on a metric that carries both a command and a value, and MUST
+discard that metric.*#
+* *operation*
+** This is the MetricOperation that an NMMETA or DMMETA applies to a metric definition: ADD, UPDATE,
+or DELETE. It is covered in the link:#payloads_p_nmmeta[NMMETA and DMMETA section].
+** [tck-testable tck-id-payloads-operation-scope]#[yellow-background]*[tck-id-payloads-operation-scope] An
+operation MUST NOT be included with a metric in any message other than an NMMETA or DMMETA. Those
+are the messages that change a metric definition, and the operation names the change being
+applied.*#
 
 [[payloads_p_quality]]
 ==== Quality
@@ -1043,7 +1135,10 @@ link:#payloads_p_datatype_basic[Sparkplug Basic Data Types]
 or the
 link:#payloads_p_datatype_propertyvalue[Sparkplug Property Value Data Types].*#
 ** [tck-testable tck-id-payloads-metric-propertyvalue-type-req]#[yellow-background]*[tck-id-payloads-metric-propertyvalue-type-req] This
-MUST be included in Property Value Definitions in NBIRTH and DBIRTH messages.*#
+MUST be included in Property Value Definitions in NMETA, DMETA, NMMETA, and DMMETA messages.*#
+*** Non-normative comment: a metric's properties are a definition component, which the
+link:#payloads_p_metric[Metric] section confines to the messages that convey metric definitions. A
+BIRTH carries no properties for a type to be required in.
 * *is_null*
 ** This is a Boolean flag which denotes whether this property has a null value. This is Sparkplug
 B’s mechanism of explicitly denoting a property’s value is actually null.
@@ -1357,7 +1452,9 @@ Acme/Dublin/Packaging/spPv4.0/NMETA/EdgeNode1
 
 A Sparkplug Device then declares two motors as Instances of that type in its DMETA. As with any
 metric, the DMETA carries structure only: each Instance sets is_definition to false and names
-'MotorType' in its template_ref, and no values appear.
+'MotorType' in its template_ref, and no values appear. The first Instance overrides the
+Manufacturer parameter, which is a definition component and so belongs here; the second omits it
+and takes the default of 'Acme' from the Definition.
 
 ----
 Acme/Dublin/Packaging/spPv4.0/DMETA/EdgeNode1/Line3
@@ -1379,7 +1476,12 @@ Acme/Dublin/Packaging/spPv4.0/DMETA/EdgeNode1/Line3
                         "value": {
                                 "version": "1.0",
                                 "is_definition": false,
-                                "template_ref": "MotorType"
+                                "template_ref": "MotorType",
+                                "parameters": [{
+                                        "name": "Manufacturer",
+                                        "type": "String",
+                                        "value": "Globex"
+                                }]
                         }
                 }, {
                         "name": "Motors/Filler",
@@ -1395,8 +1497,8 @@ Acme/Dublin/Packaging/spPv4.0/DMETA/EdgeNode1/Line3
 ----
 
 The Device's DBIRTH then reports a value for every metric of each Instance, referencing that DMETA
-through its definition_id. The first Instance overrides the Manufacturer parameter; the second omits
-it and so takes the default of 'Acme' from the Definition.
+through its definition_id. Neither Instance repeats its parameters, which the DMETA has already
+declared.
 
 ----
 Acme/Dublin/Packaging/spPv4.0/DBIRTH/EdgeNode1/Line3
@@ -1419,11 +1521,6 @@ Acme/Dublin/Packaging/spPv4.0/DBIRTH/EdgeNode1/Line3
                                 "version": "1.0",
                                 "is_definition": false,
                                 "template_ref": "MotorType",
-                                "parameters": [{
-                                        "name": "Manufacturer",
-                                        "type": "String",
-                                        "value": "Globex"
-                                }],
                                 "metrics": [{
                                         "name": "RPM",
                                         "datatype": "Int32",
@@ -1586,9 +1683,11 @@ requirement on a single payload.
 ==== Command
 
 A Sparkplug P Command object is used to define and invoke a strongly typed, callable command (also
-referred to as a function or method) on an Edge Node or Device. It is carried by a Metric whose
-datatype is _Command_. The same Command object is used in three roles which are distinguished by
-which fields are populated:
+referred to as a function or method) on an Edge Node or Device. It is carried in the command field
+of a Metric. A Command Definition is carried by a Metric whose datatype is _Command_; a Command
+Request and a Command Response omit the Metric datatype, as the link:#payloads_p_metric[Metric]
+section requires, and are identified by the presence of the command field. The same Command object
+is used in three roles which are distinguished by which fields are populated:
 
 * *Command Definition*
 ** This is the declaration of a command's typed signature and is included in a META message,
@@ -1598,7 +1697,11 @@ Command Definition MUST only be included in NMETA, NMMETA, DMETA, or DMMETA mess
 link:#payloads_desc_nmeta[Payload (NMETA)] and link:#payloads_desc_dmeta[Payload (DMETA)] sections
 require.*#
 *** [tck-testable tck-id-payloads-command-definition-datatype]#[yellow-background]*[tck-id-payloads-command-definition-datatype] A
-Metric representing a Command MUST have its datatype set to Command.*#
+Metric carrying a Command Definition MUST have its datatype set to Command.*#
+**** Non-normative comment: this is a property of the definition, which a META message conveys. A
+Command Request and a Command Response omit the Metric datatype, as the
+link:#payloads_p_metric[Metric] section requires, and are recognised by the presence of the command
+field instead.
 *** [tck-testable tck-id-payloads-command-definition-arguments]#[yellow-background]*[tck-id-payloads-command-definition-arguments] If
 a command accepts inputs, the Command Definition MUST include an argument definition for every
 argument that can be supplied when the command is invoked.*#
@@ -1612,6 +1715,15 @@ Command Definition MUST omit the correlation_id and status fields.*#
 
 * *Command Request*
 ** This is an invocation of a previously defined command and is carried in an NCMD or DCMD message.
+*** [tck-testable tck-id-payloads-command-request-identified]#[yellow-background]*[tck-id-payloads-command-request-identified] A
+metric in an NCMD or DCMD message that carries a command field MUST be treated as a Command Request
+for the command of that name, or of that alias, in the NMETA or DMETA the Edge Node or Device
+currently references, if and only if that name or alias resolves to a metric whose Command
+Definition that NMETA or DMETA carries. A metric that carries no command field MUST NOT be treated
+as a Command Request.*#
+*** [tck-testable tck-id-payloads-command-request-unresolved]#[yellow-background]*[tck-id-payloads-command-request-unresolved] An
+Edge Node or Device MUST NOT execute a Command Request that does not so resolve, and SHOULD
+publish a Command Response carrying a non-zero status code instead.*#
 *** [tck-testable tck-id-payloads-command-request-arguments]#[yellow-background]*[tck-id-payloads-command-request-arguments] A
 Command Request MUST supply argument values that are datatype compatible with the corresponding
 Command Definition carried in the NMETA or DMETA that the Edge Node or Device currently
@@ -1623,6 +1735,15 @@ Command Request MUST omit the status field.*#
 
 * *Command Response*
 ** This is the result of executing a command and is carried in an NRESP or DRESP message.
+*** [tck-testable tck-id-payloads-command-response-identified]#[yellow-background]*[tck-id-payloads-command-response-identified] A
+metric in an NRESP or DRESP message that carries a command field MUST be treated as a Command
+Response for the command of that name, or of that alias, in the NMETA or DMETA the Edge Node or
+Device currently references. A metric that carries no command field MUST NOT be treated as a Command
+Response.*#
+*** [tck-testable tck-id-payloads-command-response-unmatched]#[yellow-background]*[tck-id-payloads-command-response-unmatched] A
+Host Application MUST match the correlation_id of a Command Response against a Command Request it
+has outstanding for that Edge Node or Device, and MUST ignore a Command Response whose
+correlation_id does not match one.*#
 *** [tck-testable tck-id-payloads-command-response-correlation]#[yellow-background]*[tck-id-payloads-command-response-correlation] A
 Command Response MUST include the same correlation_id that was included in the Command Request that
 produced it.*#
@@ -1932,11 +2053,14 @@ The definition identifier MUST be computed as follows so that any implementation
 value from the same metric definitions:
 
 [arabic]
-. *Metadata projection.* Build a structure containing only definition fields: for every metric its
-name, alias, datatype, the is_transient flag, all properties, metadata, and (for Command-datatype
-metrics) the command argument and result definitions, plus every Template (UDT) definition. Current
-values, quality, quality_context, timestamps, sequence numbers, bd_seq, source, definition_id, and
-previous_definition_id MUST be excluded.
+. *Metadata projection.* Build a structure containing only the identity and definition components of
+each metric, as the link:#payloads_p_metric[Metric] section groups them: its name, alias, datatype,
+the is_transient flag, all properties, metadata, and (for Command-datatype metrics) the command
+argument and result definitions, plus every Template (UDT) definition. Every other component MUST be
+excluded. Those are the value components (value, is_null, quality, quality_context, timestamp, and
+is_historical), the role components (source, operation, and a Command Request or Command Response
+carried in the command field), and the header fields, including the sequence number, bd_seq,
+definition_id, and previous_definition_id.
 . *Stable ordering.* The metrics MUST be ordered by metric name, each property set by key, Template
 members by name, and command argument and result definitions by name.
 . *String normalization.* All strings MUST be normalized to Unicode Normalization Form C (NFC).
@@ -1947,8 +2071,8 @@ document, rendered as a lowercase hexadecimal string.
 
 * [tck-testable tck-id-payloads-defid-hash]#[yellow-background]*[tck-id-payloads-defid-hash] The
 definition identifier MUST be the lowercase-hex SHA-256 of the RFC 8785 canonicalization of the
-metadata projection defined in this section, and MUST exclude values, quality, timestamps, sequence
-numbers, bd_seq, source, definition_id, and previous_definition_id.*#
+metadata projection defined in this section, and MUST exclude every component that projection
+excludes.*#
 * [tck-testable tck-id-payloads-defid-hash-order]#[yellow-background]*[tck-id-payloads-defid-hash-order] Before
 canonicalization the metrics MUST be ordered by metric name, each property set by key, Template
 members by name, and command arguments and results by name, and all strings MUST be normalized to
@@ -2736,9 +2860,10 @@ DIGITAL_OUT_1 alue should turn true and result in a NDATA message back to the MQ
 DIGITAL_OUT_1 is successfully set to true.
 
 An NCMD message MAY also invoke a strongly typed Command that was included in the NMETA. In this
-case the metric datatype is Command and the metric carries a Command object with the supplied
-argument values and a correlation_id. See the link:#payloads_p_command[Command Section] for the
-full Command Request rules.
+case the metric carries a Command object with the supplied argument values and a correlation_id, and
+it is that command field which identifies the metric as a Command Request. The metric omits its own
+datatype, which the NMETA already declares. See the link:#payloads_p_command[Command Section] for
+the full Command Request rules.
 
 * [tck-testable tck-id-payloads-ncmd-command-correlation]#[yellow-background]*[tck-id-payloads-ncmd-command-correlation] An
 NCMD message that invokes a Command MUST include a correlation_id in the Command object.*#
@@ -2755,7 +2880,6 @@ The following is a representation of an NCMD payload that invokes the 'Calibrate
                 "metrics": [{
                         "name": "Calibrate",
                         "timestamp": 1486144502122000000,
-                        "datatype": "Command",
                         "command": {
                                 "correlation_id": "5d7c1f6e-9c2a-4f1b-8f3a-1c9d2e6b4a01",
                                 "arguments": [{
@@ -2883,7 +3007,6 @@ Consider the following Sparkplug B payload in the NRESP message shown above:
                 "metrics": [{
                         "name": "Calibrate",
                         "timestamp": 1486144502122000000,
-                        "datatype": "Command",
                         "command": {
                                 "correlation_id": "5d7c1f6e-9c2a-4f1b-8f3a-1c9d2e6b4a01",
                                 "status": {
@@ -2947,7 +3070,6 @@ Consider the following Sparkplug B payload in the DRESP message shown above:
                 "metrics": [{
                         "name": "Reset",
                         "timestamp": 1486144502122000000,
-                        "datatype": "Command",
                         "command": {
                                 "correlation_id": "a1b2c3d4-0001",
                                 "status": {
@@ -3310,8 +3432,11 @@ alias MUST be null even if aliasing is being utilized for other metrics.*#
 timestamp MUST be the timestamp associated with the time the file is being published from the Edge Node
 or Device.*#
 * [tck-testable tck-id-payloads-file-single-datatype]#[yellow-background]*[tck-id-payloads-file-single-datatype] The
-DataType MUST be set to 'File'.*#
-// FIXME - what about is_historical and is_transient?
+TypedValue datatype MUST be set to 'File'. The Metric's own datatype field is omitted, as it is in
+any NDATA or DDATA message.*#
+** Non-normative comment: is_transient is a definition component, so it is not included here.
+is_historical is a value component and MAY be, as the link:#payloads_p_metric[Metric] section
+describes.
 * [tck-testable tck-id-payloads-file-single-metadata-multi-part]#[yellow-background]*[tck-id-payloads-file-single-metadata-multi-part] The
 Metric MetaData is_multi_part MUST be included and set to the Boolean value of false.*#
 * [tck-testable tck-id-payloads-file-single-metadata-content-type]#[yellow-background]*[tck-id-payloads-file-single-metadata-content-type] The
@@ -3344,8 +3469,11 @@ utilized for other metrics.*#
 metric timestamp MUST be the timestamp associated with the time the file is being published from the Edge
 Node or Device.*#
 * [tck-testable tck-id-payloads-file-multi-datatype]#[yellow-background]*[tck-id-payloads-file-multi-datatype] The
-metric DataType MUST be set to 'File'.*#
-// FIXME - what about is_historical and is_transient - do these even need to be addressed explicitly?
+TypedValue datatype MUST be set to 'File'. The Metric's own datatype field is omitted, as it is in
+any NDATA or DDATA message.*#
+** Non-normative comment: is_transient is a definition component, so it is not included here.
+is_historical is a value component and MAY be, as the link:#payloads_p_metric[Metric] section
+describes.
 * [tck-testable tck-id-payloads-file-multi-metadata-multi-part]#[yellow-background]*[tck-id-payloads-file-multi-metadata-multi-part] The
 metric MetaData is_multi_part MUST be included and set to the Boolean value of true.*#
 * [tck-testable tck-id-payloads-file-multi-metadata-content-type]#[yellow-background]*[tck-id-payloads-file-multi-metadata-content-type] The

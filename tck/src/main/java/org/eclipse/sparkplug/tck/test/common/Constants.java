@@ -31,6 +31,8 @@ public class Constants {
 	public static final @NotNull String TOPIC_PATH_DDEATH = "DDEATH";
 	public static final @NotNull String TOPIC_PATH_NDATA = "NDATA";
 	public static final @NotNull String TOPIC_PATH_DDATA = "DDATA";
+	public static final @NotNull String TOPIC_PATH_NRESP = "NRESP";
+	public static final @NotNull String TOPIC_PATH_DRESP = "DRESP";
 
 	public static final @NotNull String PASS = "PASS";
 	public static final @NotNull String FAIL = "FAIL";

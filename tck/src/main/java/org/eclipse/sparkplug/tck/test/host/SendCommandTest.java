@@ -32,7 +32,7 @@ import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_DCM
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_DCMD_RETAIN;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_DCMD_SEQ;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_DCMD_TIMESTAMP;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_NAME_CMD_REQUIREMENT;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TIMESTAMP_CMD_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_NCMD_QOS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_NCMD_RETAIN;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_NCMD_SEQ;
@@ -57,7 +57,7 @@ import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_DCMD_Q
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_DCMD_RETAIN;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_DCMD_SEQ;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_DCMD_TIMESTAMP;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_NAME_CMD_REQUIREMENT;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_TIMESTAMP_CMD_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_NCMD_QOS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_NCMD_RETAIN;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_NCMD_SEQ;
@@ -147,7 +147,7 @@ public class SendCommandTest extends TCKTest {
 					ID_OPERATIONAL_BEHAVIOR_COMMANDS_NCMD_METRIC_VALUE,
 					ID_OPERATIONAL_BEHAVIOR_COMMANDS_DCMD_METRIC_NAME,
 					ID_OPERATIONAL_BEHAVIOR_COMMANDS_DCMD_METRIC_VALUE, ID_TOPICS_NCMD_TOPIC, ID_TOPICS_DCMD_TOPIC,
-					ID_PAYLOADS_NAME_CMD_REQUIREMENT, ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_WILL_MESSAGE_TOPIC);
+					ID_PAYLOADS_TIMESTAMP_CMD_REQUIREMENT, ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_WILL_MESSAGE_TOPIC);
 	private @NotNull String deviceId;
 	private @NotNull String groupId;
 	private @NotNull String edgeNodeId;
@@ -578,7 +578,7 @@ public class SendCommandTest extends TCKTest {
 
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_METRIC,
-			id = ID_PAYLOADS_NAME_CMD_REQUIREMENT)
+			id = ID_PAYLOADS_TIMESTAMP_CMD_REQUIREMENT)
 	public void checkPayloadsTimestampCommand(final @NotNull PayloadOrBuilder sparkplugPayload, String topic) {
 		logger.debug("Check Req: The timestamp MAY be included with metrics in NCMD and DCMD messages.");
 		boolean hasTimestamp = false;
@@ -596,6 +596,6 @@ public class SendCommandTest extends TCKTest {
 		} else {
 			log(getName() + " timestamp IS NOT included in command message " + topic);
 		}
-		testResults.put(ID_PAYLOADS_NAME_CMD_REQUIREMENT, setResult(true, PAYLOADS_NAME_CMD_REQUIREMENT));
+		testResults.put(ID_PAYLOADS_TIMESTAMP_CMD_REQUIREMENT, setResult(true, PAYLOADS_TIMESTAMP_CMD_REQUIREMENT));
 	}
 }

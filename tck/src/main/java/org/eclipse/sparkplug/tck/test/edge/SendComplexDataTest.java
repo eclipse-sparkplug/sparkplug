@@ -22,13 +22,13 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_ALIAS_NOT_ASSIGNED;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DATATYPE_VALUE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DATATYPE_VALUE_TYPE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_TYPE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_VALUE;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_NAME_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_PROPERTYSET_KEYS_ARRAY_SIZE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_PROPERTYSET_VALUES_ARRAY_SIZE;
@@ -49,13 +49,13 @@ import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TEM
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TEMPLATE_REF_INSTANCE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_TEMPLATE_VERSION;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_ALIAS_NOT_ASSIGNED;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_DATATYPE_NOT_REQ;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_DEFINITION_COMPONENTS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_DATATYPE_VALUE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_DATATYPE_VALUE_TYPE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_PROPERTYVALUE_TYPE_TYPE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_METRIC_PROPERTYVALUE_TYPE_VALUE;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_NAME_REQUIREMENT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_PROPERTYSET_KEYS_ARRAY_SIZE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.PAYLOADS_PROPERTYSET_VALUES_ARRAY_SIZE;
@@ -125,7 +125,8 @@ public class SendComplexDataTest extends TCKTest {
 			ID_PAYLOADS_PROPERTYSET_KEYS_ARRAY_SIZE, ID_PAYLOADS_PROPERTYSET_VALUES_ARRAY_SIZE,
 			ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_TYPE, ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_VALUE,
 			ID_PAYLOADS_METRIC_PROPERTYVALUE_TYPE_REQ, ID_PAYLOADS_ALIAS_NOT_ASSIGNED,
-			ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ, ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT, ID_PAYLOADS_NAME_REQUIREMENT,
+			ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS, ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT,
+			ID_PAYLOADS_NAME_REQUIREMENT,
 			ID_PAYLOADS_TEMPLATE_IS_DEFINITION, ID_PAYLOADS_TEMPLATE_DEFINITION_IS_DEFINITION,
 			ID_PAYLOADS_TEMPLATE_INSTANCE_IS_DEFINITION, ID_PAYLOADS_TEMPLATE_DEFINITION_REF,
 			ID_PAYLOADS_TEMPLATE_INSTANCE_REF, ID_PAYLOADS_TEMPLATE_REF_DEFINITION,
@@ -296,7 +297,7 @@ public class SendComplexDataTest extends TCKTest {
 		if (sparkplugPayload != null) {
 			checkPayloadsNameRequirement(sparkplugPayload);
 			checkAliasInData(sparkplugPayload, topic);
-			checkMetricsDataTypeNotRec(sparkplugPayload, topic);
+			checkMetricsDefinitionComponents(sparkplugPayload, topic);
 			checkPayloadsNameInDataRequirement(sparkplugPayload);
 		} else {
 			logger.error("Skip Edge payload validation - no sparkplug payload.");
@@ -486,24 +487,49 @@ public class SendComplexDataTest extends TCKTest {
 
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_METRIC,
-			id = ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ)
-	public void checkMetricsDataTypeNotRec(final @NotNull PayloadOrBuilder sparkplugPayload, String topic) {
+			id = ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS)
+	public void checkMetricsDefinitionComponents(final @NotNull PayloadOrBuilder sparkplugPayload,
+			String topic) {
 		logger.debug(
-				"Check Req: The datatype MUST NOT be included with a metric in NDATA or DDATA messages.");
+				"Check Req: A definition component MUST NOT be included with a metric outside a META message.");
 		boolean isValid = true;
-		// The Metric's own datatype field, which is separate from the TypedValue's. NCMD and DCMD
-		// are not covered: a Command invocation is identified by a metric datatype of Command.
+		// Only NDATA and DDATA reach this check, because it is reached from the data topic path.
+		// The command and response messages are left to the TCK work tracked by #669.
+		//
+		// Checks the definition components forbidden unconditionally in a DATA message: the
+		// Metric's own datatype, which is separate from the TypedValue's, the is_transient flag,
+		// the properties, and the Template structure a metric carries. MetaData and the command
+		// field are conditional and are left to their own assertions: MetaData is required for a
+		// file publish here, and a command field carries a Command Request or Response, which is a
+		// role component rather than a Command Definition.
 		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA)) {
 			for (Metric m : sparkplugPayload.getContent().getMetricsList()) {
-				if (m.hasDatatype()) {
+				if (m.hasDatatype() || m.hasIsTransient() || m.hasProperties()
+						|| carriesTemplateDefinitionComponent(m)) {
 					logger.info("On topic={} - Invalid payload: {}", topic, sparkplugPayload);
 					isValid = false;
 					break;
 				}
 			}
-			Utils.setResultIfNotFail(testResults, isValid, ID_PAYLOADS_METRIC_DATATYPE_NOT_REQ,
-					PAYLOADS_METRIC_DATATYPE_NOT_REQ);
+			Utils.setResultIfNotFail(testResults, isValid, ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS,
+					PAYLOADS_METRIC_DEFINITION_COMPONENTS);
 		}
+	}
+
+	/**
+	 * Returns whether the metric carries Template structure that belongs to a META message: a Template Definition, or
+	 * the Parameters of a Template Instance, both of which are definition components. An Instance's member metrics are
+	 * values and are not checked here.
+	 *
+	 * @param m the {@link Metric} to check
+	 * @return true if the metric carries Template structure that a DATA message must not convey
+	 */
+	private boolean carriesTemplateDefinitionComponent(final @NotNull Metric m) {
+		if (!m.hasValue() || !m.getValue().hasTemplateValue()) {
+			return false;
+		}
+		return m.getValue().getTemplateValue().getIsDefinition()
+				|| m.getValue().getTemplateValue().getParametersCount() > 0;
 	}
 
 	@SpecAssertion(
@@ -523,7 +549,7 @@ public class SendComplexDataTest extends TCKTest {
 
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_METRIC,
-			id = ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT)
+			id = ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT)
 	public void checkPayloadsNameInDataRequirement(final @NotNull PayloadOrBuilder sparkplugPayload) {
 		logger.debug(
 				"Check Req: The timestamp MUST be included with every metric in all NBIRTH, DBIRTH, NDATA, and DDATA messages.");
@@ -534,8 +560,8 @@ public class SendComplexDataTest extends TCKTest {
 				break;
 			}
 		}
-		testResults.put(ID_PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT,
-				setResult(isValid, PAYLOADS_NAME_BIRTH_DATA_REQUIREMENT));
+		testResults.put(ID_PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT,
+				setResult(isValid, PAYLOADS_TIMESTAMP_BIRTH_DATA_REQUIREMENT));
 	}
 
 	@SpecAssertion(
