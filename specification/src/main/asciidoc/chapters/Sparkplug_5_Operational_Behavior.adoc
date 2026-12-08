@@ -1648,8 +1648,13 @@ chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-node-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-node-metric-datatype] For
 all metrics defined in an NMETA, the value carried in subsequent NDATA messages MUST use the
 TypedValue field that the datatype declared for that metric in the NMETA maps to. If it does not,
-the Host Application MUST send a rebirth request to the offending Edge Node, following the rules in
-the link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+the Host Application MUST NOT apply any metric value from that message, and MUST send a rebirth
+request to the offending Edge Node, following the rules in the
+link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+** Non-normative comment: the message is discarded whole rather than metric by metric, because a
+payload that misdescribes one of its own values gives no basis for trusting the others. Little is
+lost by doing so: the rebirth the Host Application is required to send re-reports a current value
+for every metric.
 
 Rules for Device data (DBIRTH and DDATA) messages:
 
@@ -1675,8 +1680,9 @@ chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-device-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-device-metric-datatype] For
 all metrics defined in a DMETA, the value carried in subsequent DDATA messages MUST use the
 TypedValue field that the datatype declared for that metric in the DMETA maps to. If it does not,
-the Host Application MUST send a rebirth request to the offending Edge Node, following the rules in
-the link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+the Host Application MUST NOT apply any metric value from that message, and MUST send a rebirth
+request to the offending Edge Node, following the rules in the
+link:#operational_behavior_rebirth[Rebirth Requests] section.*#
 ** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
 which a rebirth does not change, so an Edge Node that keeps publishing the same mismatched value
 will keep mismatching after the rebirth it triggered. A Host Application is expected to limit the
