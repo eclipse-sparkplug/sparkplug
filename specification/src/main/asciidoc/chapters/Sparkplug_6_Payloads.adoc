@@ -785,6 +785,18 @@ both encodings.*#
 ** Non-normative comment: this narrows Sparkplug 3, where nothing forbade properties or an
 is_transient flag alongside a value and implementations commonly published properties in an NDATA or
 DDATA. In this version a change to either is published by an NMMETA or DMMETA UPDATE instead.
+* [tck-testable tck-id-payloads-metric-definition-components-receiver]#[yellow-background]*[tck-id-payloads-metric-definition-components-receiver] A
+consuming application MUST ignore a definition component carried with a metric in a message that
+does not permit it, and MUST NOT apply it to that metric's definition. A metric's definition is
+established by the NMETA, DMETA, NMMETA, or DMMETA that conveys it, so a component arriving
+elsewhere carries no authority to change it.*#
+** Non-normative comment: this binds the consuming application where the rule above binds the
+publisher, so a non-conforming publisher cannot change a definition by attaching a component to a
+value. It also settles the datatype case: a Metric datatype arriving in a message that does not
+permit it is ignored whatever it says, so it cannot disagree with the definition. A disagreement
+that remains observable is governed by the rules on publishing data, which require a reported value
+to use the TypedValue field that the declared datatype maps to; see the
+link:#operational_behavior_data_publish[Data Publish] section.
 * [tck-testable tck-id-payloads-metric-value-components]#[yellow-background]*[tck-id-payloads-metric-value-components] A
 value component MAY be included with a metric in any message that reports or targets that metric,
 and MUST NOT be included with a metric in an NMETA, DMETA, NMMETA, or DMMETA message. Those messages

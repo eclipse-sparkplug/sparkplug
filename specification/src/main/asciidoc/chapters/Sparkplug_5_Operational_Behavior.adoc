@@ -1646,10 +1646,20 @@ long as they have different timestamps.
 all metrics where is_historical=false, NBIRTH and NDATA messages MUST keep metric values in
 chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-node-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-node-metric-datatype] For
-all metrics defined in an NMETA, the value carried in subsequent NDATA messages MUST use the
-TypedValue field that the datatype declared for that metric in the NMETA maps to. If it does not,
-the Host Application MUST send a rebirth request to the offending Edge Node, following the rules in
-the link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+all metrics defined in an NMETA, the value carried in subsequent NBIRTH, NREBIRTH, and NDATA
+messages MUST use the TypedValue field that the datatype declared for that metric in the NMETA maps
+to. If it does not, the Host Application MUST NOT apply any metric value from that message, and MUST
+send a rebirth request to the offending Edge Node, following the rules in the
+link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+** Non-normative comment: the message is discarded whole rather than metric by metric. A payload
+that misdescribes one of its own values gives no basis for trusting the others, and applying the
+rest would mask the fault rather than surface it.
+** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
+which a rebirth does not itself change. Whether a rebirth resolves the condition depends on the Edge
+Node: one that rebuilds its metric structure in order to serve the rebirth may correct itself, while
+one that reports from the same misdescribed source will keep mismatching. A Host Application is
+expected to limit the rate at which it requests rebirths for this condition rather than to request
+one for every offending message.
 
 Rules for Device data (DBIRTH and DDATA) messages:
 
@@ -1673,15 +1683,20 @@ long as they have different timestamps.
 all metrics where is_historical=false, DBIRTH and DDATA messages MUST keep metric values in
 chronological order in the list of metrics in the payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-device-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-device-metric-datatype] For
-all metrics defined in a DMETA, the value carried in subsequent DDATA messages MUST use the
-TypedValue field that the datatype declared for that metric in the DMETA maps to. If it does not,
-the Host Application MUST send a rebirth request to the offending Edge Node, following the rules in
-the link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+all metrics defined in a DMETA, the value carried in subsequent DBIRTH, DREBIRTH, and DDATA
+messages MUST use the TypedValue field that the datatype declared for that metric in the DMETA maps
+to. If it does not, the Host Application MUST NOT apply any metric value from that message, and MUST
+send a rebirth request to the offending Edge Node, following the rules in the
+link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+** Non-normative comment: the message is discarded whole rather than metric by metric. A payload
+that misdescribes one of its own values gives no basis for trusting the others, and applying the
+rest would mask the fault rather than surface it.
 ** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
-which a rebirth does not change, so an Edge Node that keeps publishing the same mismatched value
-will keep mismatching after the rebirth it triggered. A Host Application is expected to limit the
-rate at which it requests rebirths for this condition rather than to request one for every offending
-message.
+which a rebirth does not itself change. Whether a rebirth resolves the condition depends on the Edge
+Node: one that rebuilds its metric structure in order to serve the rebirth may correct itself, while
+one that reports from the same misdescribed source will keep mismatching. A Host Application is
+expected to limit the rate at which it requests rebirths for this condition rather than to request
+one for every offending message.
 
 [[operational_behavior_commands]]
 === Commands
