@@ -19,8 +19,6 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_DDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NCMD;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_DRESP;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NRESP;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_ALIAS_NOT_ASSIGNED;
@@ -495,21 +493,19 @@ public class SendComplexDataTest extends TCKTest {
 		logger.debug(
 				"Check Req: A definition component MUST NOT be included with a metric outside a META message.");
 		boolean isValid = true;
-		// Checks the four definition components forbidden unconditionally in these message types.
-		// The other two are conditional and are left to their own assertions: MetaData is required
-		// for a file publish in an NDATA or DDATA, and a command field carries a Command Request or
-		// Response here, which is a role component rather than a Command Definition.
+		// Only NDATA and DDATA reach this check, because it is reached from the data topic path.
+		// The command and response messages are left to the TCK work tracked by #669.
 		//
-		// The Metric datatype checked here is the Metric's own, which is separate from the
-		// TypedValue's. A Command Request or Response is identified by the presence of its command
-		// field, not by a declared datatype, so the command messages are covered too.
-		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA)
-				|| topic.contains(TOPIC_PATH_NCMD) || topic.contains(TOPIC_PATH_DCMD)
-				|| topic.contains(TOPIC_PATH_NRESP) || topic.contains(TOPIC_PATH_DRESP)) {
+		// Checks the definition components forbidden unconditionally in a DATA message: the
+		// Metric's own datatype, which is separate from the TypedValue's, the is_transient flag,
+		// the properties, and the Template structure a metric carries. MetaData and the command
+		// field are conditional and are left to their own assertions: MetaData is required for a
+		// file publish here, and a command field carries a Command Request or Response, which is a
+		// role component rather than a Command Definition.
+		if (topic.contains(TOPIC_PATH_NDATA) || topic.contains(TOPIC_PATH_DDATA)) {
 			for (Metric m : sparkplugPayload.getContent().getMetricsList()) {
 				if (m.hasDatatype() || m.hasIsTransient() || m.hasProperties()
-						|| (m.hasValue() && m.getValue().hasTemplateValue()
-								&& m.getValue().getTemplateValue().getIsDefinition())) {
+						|| carriesTemplateDefinitionComponent(m)) {
 					logger.info("On topic={} - Invalid payload: {}", topic, sparkplugPayload);
 					isValid = false;
 					break;
@@ -518,6 +514,22 @@ public class SendComplexDataTest extends TCKTest {
 			Utils.setResultIfNotFail(testResults, isValid, ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS,
 					PAYLOADS_METRIC_DEFINITION_COMPONENTS);
 		}
+	}
+
+	/**
+	 * Returns whether the metric carries Template structure that belongs to a META message: a Template Definition, or
+	 * the Parameters of a Template Instance, both of which are definition components. An Instance's member metrics are
+	 * values and are not checked here.
+	 *
+	 * @param m the {@link Metric} to check
+	 * @return true if the metric carries Template structure that a DATA message must not convey
+	 */
+	private boolean carriesTemplateDefinitionComponent(final @NotNull Metric m) {
+		if (!m.hasValue() || !m.getValue().hasTemplateValue()) {
+			return false;
+		}
+		return m.getValue().getTemplateValue().getIsDefinition()
+				|| m.getValue().getTemplateValue().getParametersCount() > 0;
 	}
 
 	@SpecAssertion(

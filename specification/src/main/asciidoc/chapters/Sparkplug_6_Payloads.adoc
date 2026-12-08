@@ -754,10 +754,10 @@ component of a Metric belongs to one of the following groups, in the role it is 
 'identity' components are name and alias. The 'definition' components are datatype, is_transient,
 properties, the metadata a metric carries to describe itself, the Command Definition carried in the
 command field, and the Template Definition or Template Instance declaration carried in the value
-field of a metric in an NMETA or DMETA. The 'value' components are value, is_null, quality,
-quality_context, timestamp, is_historical, and the MetaData a metric carries for a file publish. The
-'role' components are source, operation, and the Command Request and Command Response carried in the
-command field.*#
+field of a metric in an NMETA or DMETA, together with the Template Parameters either one carries.
+The 'value' components are value, is_null, quality, quality_context, timestamp, is_historical, and
+the MetaData a metric carries for a file publish. The 'role' components are source, operation, and
+the Command Request and Command Response carried in the command field.*#
 ** Non-normative comment: three fields appear in two groups because the schema reuses them for two
 purposes. The command field carries a Command Definition in a META and a Command Request or Response
 elsewhere; the value field carries Template structure in a META, where a Definition declares a type
@@ -765,18 +765,26 @@ and an Instance declares a metric of that type with no member values, and carrie
 and the metadata field describes the metric in a META and describes one transfer in a file publish.
 Which group applies follows from the role, which the message type and the surrounding rules
 determine.
+** Non-normative comment: a Template Parameter is a definition component wherever it appears. A
+Definition's parameters carry the defaults for the type, and an Instance declaration's parameters
+carry that Instance's overrides. Both describe the Instance rather than report a value for it, so
+both are part of the definition that the definition_id identifies, and a change to a parameter is
+published by amending the definition as for any other definition component.
 * [tck-testable tck-id-payloads-metric-definition-components]#[yellow-background]*[tck-id-payloads-metric-definition-components] A
 definition component MUST NOT be included with a metric of the payload's content in any message
-other than an NMETA, DMETA, NMMETA, or DMMETA, in the Google Protocol Buffers encoding. A metric's
-definition is conveyed by those messages, and a change to it is published by amending that
-definition rather than alongside a value.*#
+other than an NMETA, DMETA, NMMETA, or DMMETA. A metric's definition is conveyed by those messages,
+and a change to it is published by amending that definition rather than alongside a value.*#
 ** [tck-not-testable tck-id-payloads-metric-definition-components-scope]#[yellow-background]*[tck-id-payloads-metric-definition-components-scope] This
-rule governs the metrics of the payload's content. It does not govern the member metrics of a
-Template Instance, or the argument and result metrics of a Command, whose datatypes are part of the
-definition that describes them. It names the Google Protocol Buffers encoding for the reason given
-for the datatype in the link:#payloads_p_metric[Metric] section: the JSON encoding flattens a
-Metric's TypedValue into the enclosing Metric, so a metric carrying a value has a single 'datatype'
-key which is the TypedValue's.*#
+rule governs the metrics of the payload's content in both encodings. It does not govern the member
+metrics of a Template Instance, or the argument and result metrics of a Command, whose datatypes are
+part of the definition that describes them. The datatype alone is exempt in the JSON encoding, for
+the reason given in the link:#payloads_p_metric[Metric] section: that encoding flattens a Metric's
+TypedValue into the enclosing Metric, so a metric carrying a value has a single 'datatype' key which
+is the TypedValue's rather than the Metric's own. Every other definition component is governed in
+both encodings.*#
+** Non-normative comment: this narrows Sparkplug 3, where nothing forbade properties or an
+is_transient flag alongside a value and implementations commonly published properties in an NDATA or
+DDATA. In this version a change to either is published by an NMMETA or DMMETA UPDATE instead.
 * [tck-testable tck-id-payloads-metric-value-components]#[yellow-background]*[tck-id-payloads-metric-value-components] A
 value component MAY be included with a metric in any message that reports or targets that metric,
 and MUST NOT be included with a metric in an NMETA, DMETA, NMMETA, or DMMETA message. Those messages
@@ -1444,7 +1452,9 @@ Acme/Dublin/Packaging/spPv4.0/NMETA/EdgeNode1
 
 A Sparkplug Device then declares two motors as Instances of that type in its DMETA. As with any
 metric, the DMETA carries structure only: each Instance sets is_definition to false and names
-'MotorType' in its template_ref, and no values appear.
+'MotorType' in its template_ref, and no values appear. The first Instance overrides the
+Manufacturer parameter, which is a definition component and so belongs here; the second omits it
+and takes the default of 'Acme' from the Definition.
 
 ----
 Acme/Dublin/Packaging/spPv4.0/DMETA/EdgeNode1/Line3
@@ -1466,7 +1476,12 @@ Acme/Dublin/Packaging/spPv4.0/DMETA/EdgeNode1/Line3
                         "value": {
                                 "version": "1.0",
                                 "is_definition": false,
-                                "template_ref": "MotorType"
+                                "template_ref": "MotorType",
+                                "parameters": [{
+                                        "name": "Manufacturer",
+                                        "type": "String",
+                                        "value": "Globex"
+                                }]
                         }
                 }, {
                         "name": "Motors/Filler",
@@ -1482,8 +1497,8 @@ Acme/Dublin/Packaging/spPv4.0/DMETA/EdgeNode1/Line3
 ----
 
 The Device's DBIRTH then reports a value for every metric of each Instance, referencing that DMETA
-through its definition_id. The first Instance overrides the Manufacturer parameter; the second omits
-it and so takes the default of 'Acme' from the Definition.
+through its definition_id. Neither Instance repeats its parameters, which the DMETA has already
+declared.
 
 ----
 Acme/Dublin/Packaging/spPv4.0/DBIRTH/EdgeNode1/Line3
@@ -1506,11 +1521,6 @@ Acme/Dublin/Packaging/spPv4.0/DBIRTH/EdgeNode1/Line3
                                 "version": "1.0",
                                 "is_definition": false,
                                 "template_ref": "MotorType",
-                                "parameters": [{
-                                        "name": "Manufacturer",
-                                        "type": "String",
-                                        "value": "Globex"
-                                }],
                                 "metrics": [{
                                         "name": "RPM",
                                         "datatype": "Int32",
