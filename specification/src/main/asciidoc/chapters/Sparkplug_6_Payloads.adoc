@@ -36,6 +36,21 @@ using poll/response protocols. This means we must take in account register based
 that talk protocols like Modbus. The existing legacy equipment needs to work in concert with
 emerging IIoT equipment that is able to leverage message transports like MQTT natively.
 
+[[payloads_example_convention]]
+==== A Note on the Examples
+
+The non-normative examples throughout this section are written in JSON, whatever namespace heads
+them. An example on a spJv4.0 topic is a payload in the JSON encoding and is read literally. An
+example on a spPv4.0 topic is a structural illustration of a Google Protocol Buffers message, not a
+payload that would be published: it is shown in JSON so that it can be read, and a reader should
+take its keys as the fields of the Protocol Buffers message they name.
+
+One consequence is worth stating once rather than beside each example. Where such an illustration
+shows a 'datatype' alongside a value, that datatype is the TypedValue's. The Metric carries a
+datatype field of its own in that encoding, which the link:#payloads_p_metric[Metric] section
+permits only in an NMETA, DMETA, NMMETA, or DMMETA, and which the illustrations of other message
+types therefore do not show.
+
 [[payloads_google_protocol_buffers]]
 === Google Protocol Buffers
 
