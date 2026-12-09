@@ -17,7 +17,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.FAIL;
 import static org.eclipse.sparkplug.tck.test.common.Constants.MAYBE;
 import static org.eclipse.sparkplug.tck.test.common.Constants.NOT_EXECUTED;
 import static org.eclipse.sparkplug.tck.test.common.Constants.PASS;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -160,7 +160,7 @@ public class Utils {
 
 	public static PayloadOrBuilder getSparkplugPayload(PublishPacket packet) {
 		final ByteBuffer payload = packet.getPayload().orElseGet(null);
-		if (payload != null && packet.getTopic().startsWith(TOPIC_ROOT_SP_BV_1_0)) {
+		if (payload != null && packet.getTopic().startsWith(TOPIC_ROOT_SP_PV_4_0)) {
 			return decode(payload);
 		}
 		return null;

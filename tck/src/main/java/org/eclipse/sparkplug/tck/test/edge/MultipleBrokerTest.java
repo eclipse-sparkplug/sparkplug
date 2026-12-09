@@ -29,7 +29,7 @@ package org.eclipse.sparkplug.tck.test.edge;
 
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_STATE;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_PRIMARY_APPLICATION_STATE_WITH_MULTIPLE_SERVERS_SINGLE_SERVER;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_PRIMARY_APPLICATION_STATE_WITH_MULTIPLE_SERVERS_STATE_SUBS;
@@ -297,7 +297,7 @@ public class MultipleBrokerTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
 				edgeNodeTestClientId = clientId;
 				logger.info("{} - connect - client id is {}", getName(), clientId);
 			}
@@ -326,7 +326,7 @@ public class MultipleBrokerTest extends TCKTest {
 
 			logger.debug(">>>> subscription to " + s.getTopicFilter());
 
-			if (levels[0].equals(TOPIC_ROOT_SP_BV_1_0) && levels[1].equals(TOPIC_PATH_STATE)
+			if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(TOPIC_PATH_STATE)
 					&& levels[2].equals(hostApplicationId)) {
 
 				if (state == TestStatus.HOST_ONLINE) {
@@ -349,12 +349,12 @@ public class MultipleBrokerTest extends TCKTest {
 		final String topic = packet.getTopic();
 		logger.info("{} test - PUBLISH - topic: {}, state: {} ", getName(), topic, state);
 
-		if (!topic.startsWith(TOPIC_ROOT_SP_BV_1_0)) {
+		if (!topic.startsWith(TOPIC_ROOT_SP_PV_4_0)) {
 			// ignore non Sparkplug messages
 			return;
 		}
 
-		if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
+		if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
 				+ edgeNodeId)) {
 			// found the edge NBIRTH
 			nbirthReceived = true;
@@ -398,7 +398,7 @@ public class MultipleBrokerTest extends TCKTest {
 				Utils.setResult(testResults, false, ID_OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT,
 						OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT);
 			}
-		} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH + "/"
+		} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH + "/"
 				+ edgeNodeId + "/" + deviceId)) {
 			// found the device DBIRTH
 			dbirthReceived = true;
@@ -438,7 +438,7 @@ public class MultipleBrokerTest extends TCKTest {
 				Utils.setResult(testResults, false, ID_OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT,
 						OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT);
 			}
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NDEATH + "/"
+		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NDEATH + "/"
 				+ edgeNodeId)) {
 
 			if (state == TestStatus.ENDING) {
@@ -453,7 +453,7 @@ public class MultipleBrokerTest extends TCKTest {
 						ID_OPERATIONAL_BEHAVIOR_PRIMARY_APPLICATION_STATE_WITH_MULTIPLE_SERVERS_WALK,
 						OPERATIONAL_BEHAVIOR_PRIMARY_APPLICATION_STATE_WITH_MULTIPLE_SERVERS_WALK);
 			}
-		} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DDEATH + "/"
+		} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DDEATH + "/"
 				+ edgeNodeId + "/" + deviceId)) {
 
 			if (state == TestStatus.ENDING) {
@@ -482,10 +482,10 @@ public class MultipleBrokerTest extends TCKTest {
 		while (msg != null) {
 			logger.info("Message found {}", msg.getTopic()); // , new String(msg.getMqttMessage().getPayload()));
 			String topic = msg.getTopic();
-			if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
+			if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
 					+ edgeNodeId)) {
 				nbirth_found = true;
-			} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH
+			} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH
 					+ "/" + edgeNodeId + "/" + deviceId)) {
 				dbirth_found = true;
 			}

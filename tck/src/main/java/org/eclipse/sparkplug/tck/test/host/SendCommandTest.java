@@ -19,7 +19,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_DCMD;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NCMD;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_WILL_MESSAGE_TOPIC;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_COMMANDS_DCMD_METRIC_NAME;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_COMMANDS_DCMD_METRIC_VALUE;
@@ -256,7 +256,7 @@ public class SendCommandTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
 				edgeNodeTestClientId = clientId;
 				logger.info("Host Application send command test - connect - client id is " + clientId);
 				testResults.put(ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_WILL_MESSAGE_TOPIC,
@@ -293,12 +293,12 @@ public class SendCommandTest extends TCKTest {
 			logger.debug("Host send command test - publish -  to topic: {} ", packet.getTopic());
 			String[] topicLevels = topic.split("/");
 
-			if (!(topicLevels[0].equals(TOPIC_ROOT_SP_BV_1_0) && topicLevels[1].equals(groupId))) {
+			if (!(topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0) && topicLevels[1].equals(groupId))) {
 				logger.info("Skip - Edge session establishment test for this topic");
 				return;
 			}
 
-			// Example: spBv1.0/Group0/NBIRTH/Edge0
+			// Example: spPv4.0/Group0/NBIRTH/Edge0
 			if (topicLevels[2].equals(TOPIC_PATH_NBIRTH)) {
 				if (topicLevels[3].equals(edgeNodeId)) {
 					PayloadOrBuilder sparkplugPayload = Utils.getSparkplugPayload(packet);
@@ -319,7 +319,7 @@ public class SendCommandTest extends TCKTest {
 			}
 		}
 
-		if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NCMD + "/" + edgeNodeId)) {
+		if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NCMD + "/" + edgeNodeId)) {
 			if (state == TestStatus.EXPECT_NODE_REBIRTH) {
 				checkNodeCommand(clientId, packet);
 				publishToTckConsolePrompt(
@@ -331,7 +331,7 @@ public class SendCommandTest extends TCKTest {
 						"Send a device rebirth command to device " + deviceId + " at edge node " + edgeNodeId);
 				state = TestStatus.EXPECT_DEVICE_REBIRTH;
 			}
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_DCMD + "/"
+		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DCMD + "/"
 				+ edgeNodeId + "/" + deviceId)) {
 			if (state == TestStatus.EXPECT_DEVICE_REBIRTH) {
 				checkDeviceCommand(clientId, packet);
@@ -410,7 +410,7 @@ public class SendCommandTest extends TCKTest {
 		// Topic check
 		String topic = packet.getTopic();
 		boolean goodTopic =
-				topic.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NCMD + "/" + edgeNodeId);
+				topic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NCMD + "/" + edgeNodeId);
 		testResults.put(ID_TOPICS_NCMD_TOPIC, setResult(goodTopic, TOPICS_NCMD_TOPIC));
 
 		checkPayloadsTimestampCommand(inboundPayload, topic);
@@ -481,7 +481,7 @@ public class SendCommandTest extends TCKTest {
 		// Topic check
 		String topic = packet.getTopic();
 		boolean goodTopic = topic.equals(
-				TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_DCMD + "/" + edgeNodeId + "/" + deviceId);
+				TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DCMD + "/" + edgeNodeId + "/" + deviceId);
 		testResults.put(ID_TOPICS_DCMD_TOPIC, setResult(goodTopic, TOPICS_DCMD_TOPIC));
 
 		checkPayloadsTimestampCommand(inboundPayload, topic);

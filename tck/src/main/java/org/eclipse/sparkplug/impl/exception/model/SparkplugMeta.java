@@ -15,10 +15,10 @@ package org.eclipse.sparkplug.impl.exception.model;
 
 public class SparkplugMeta {
 
-	public static final String SPARKPLUG_B_TOPIC_PREFIX = "spBv1.0";
+	public static final String SPARKPLUG_TOPIC_PREFIX = "spPv4.0";
 	public static final String SPARKPLUG_TOPIC_HOST_STATE_TOKEN = "STATE";
 	public static final String SPARKPLUG_TOPIC_HOST_STATE_PREFIX =
-			SPARKPLUG_B_TOPIC_PREFIX + "/" + SPARKPLUG_TOPIC_HOST_STATE_TOKEN;
+			SPARKPLUG_TOPIC_PREFIX + "/" + SPARKPLUG_TOPIC_HOST_STATE_TOKEN;
 	public static final String SPARKPLUG_SEQUENCE_NUMBER_KEY = "seq";
 	public static final String SPARKPLUG_BD_SEQUENCE_NUMBER_KEY = "bdSeq";
 

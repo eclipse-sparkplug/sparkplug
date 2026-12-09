@@ -24,7 +24,7 @@
 
 package org.eclipse.sparkplug.tck.test.host;
 
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_HOST_APPLICATION_MULTI_SERVER_TIMESTAMP;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_PRIMARY_APPLICATION_STATE_WITH_MULTIPLE_SERVERS_STATE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_PRIMARY_APPLICATION_STATE_WITH_MULTIPLE_SERVERS_STATE_SUBS;
@@ -251,7 +251,7 @@ public class MultipleBrokerTest extends TCKTest {
 		final String topic = packet.getTopic();
 		logger.info("{} test - PUBLISH - topic: {}, state: {} ", getName(), topic, state);
 
-		if (!topic.startsWith(TOPIC_ROOT_SP_BV_1_0)) {
+		if (!topic.startsWith(TOPIC_ROOT_SP_PV_4_0)) {
 			// ignore non Sparkplug messages
 			return;
 		}
