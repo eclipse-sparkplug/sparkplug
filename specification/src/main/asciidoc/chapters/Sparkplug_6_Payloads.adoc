@@ -2073,9 +2073,8 @@ A TemplateArray carries a variable number of Template Instances of a single type
 can report a collection whose size is not known when its metrics are defined, such as the assets
 presently detected on a line, as one metric rather than as a metric per element.
 
-It is an array type and behaves as one: the rules above govern it, and the value a message carries
-is the whole array rather than a change to it. The requirements below are the ones specific to
-Template elements.
+It is an array type and behaves as one: the rules above govern it. The requirements below are the
+ones specific to Template elements.
 
 ** [tck-testable tck-id-payloads-template-array-instances]#[yellow-background]*[tck-id-payloads-template-array-instances] Every
 element of a TemplateArray MUST be a Template Instance, carrying is_definition set to false.*#
@@ -2084,17 +2083,59 @@ element of a TemplateArray MUST carry the same template_ref.*#
 *** Non-normative comment: an array of one type is what lets a consuming application present every
 element the same way. A collection of differing types is expressed as separate metrics, one per
 type.
+** [tck-testable tck-id-payloads-template-array-declaration]#[yellow-background]*[tck-id-payloads-template-array-declaration] The
+declaration of a metric of datatype TemplateArray in an NMETA or DMETA MUST carry exactly one
+Template, with is_definition set to false, template_ref set to the type of its elements, and no
+member metrics. That Template declares the element type and is not an element of the array.*#
+*** Non-normative comment: this is what names the element type for an array that is empty, and what
+a consuming application compares every later element against. Without it the type of an empty
+TemplateArray could not be known, and nothing would stop the elements of one metric changing type
+from one message to the next.
+** [tck-testable tck-id-payloads-template-array-declared-ref]#[yellow-background]*[tck-id-payloads-template-array-declared-ref] The
+template_ref carried by every element of a TemplateArray, in every message, MUST be the one carried
+by that metric's declaration.*#
 ** [tck-testable tck-id-payloads-template-array-definition]#[yellow-background]*[tck-id-payloads-template-array-definition] The
-Template Definition named by that template_ref MUST be conveyed by an NMETA or DMETA, as for any
+Template Definition named by that template_ref MUST be conveyed by the Edge Node's NMETA, as for any
 Template Instance.*#
+** [tck-testable tck-id-payloads-template-array-element-parameters]#[yellow-background]*[tck-id-payloads-template-array-element-parameters] An
+element of a TemplateArray MAY carry parameter values in an NBIRTH, NREBIRTH, DBIRTH, or DREBIRTH
+message, and those values MAY differ from one element to another. An element MUST NOT carry
+parameter values in an NDATA or DDATA message.*#
+*** Non-normative comment: parameters specialise an element rather than report on it, so a BIRTH
+states them and the data that follows does not repeat them. A consuming application takes an
+element's parameters from the position it occupied in the most recent BIRTH, and where an element
+states none, from the defaults the Template Definition carries.
+** [tck-testable tck-id-payloads-template-array-data-membership]#[yellow-background]*[tck-id-payloads-template-array-data-membership] A
+TemplateArray carried in an NDATA or DDATA message MUST have the same number of elements, in the
+same order, as the one the most recent NBIRTH, NREBIRTH, DBIRTH, or DREBIRTH carried for that
+metric. A change of membership MUST be reported by one of those messages.*#
+*** Non-normative comment: an element is identified only by its position, and its parameters are
+bound to that position by the last BIRTH, so a message that reordered or resized the array in flight
+would leave every later element bound to the wrong parameters. Membership remains part of the value;
+what this requires is that a change to it is reported by a message that restates the whole value.
+** [tck-testable tck-id-payloads-template-array-data-members]#[yellow-background]*[tck-id-payloads-template-array-data-members] An
+element of a TemplateArray carried in an NDATA or DDATA message MAY include only a subset of the
+members that the Template Definition includes. A member an element does not carry retains the value
+last reported at that element's position.*#
+*** Non-normative comment: this is the partial member reporting a Template Instance is already
+allowed in data, applied to an element whose position the rule above fixes between BIRTHs. An Edge
+Node that reports one member of one element sends that member alone rather than restating a
+collection that may be large. The members a BIRTH carries are governed as for any Template Instance,
+which is to say all of them.
+** [tck-testable tck-id-payloads-template-array-null-element]#[yellow-background]*[tck-id-payloads-template-array-null-element] The
+Template carried at an index named by null_indexes MUST carry the declared template_ref, no member
+metrics, and no parameter values.*#
+*** Non-normative comment: an array type states a value at every position and marks the absent ones
+in null_indexes, so a TemplateArray states a Template there too. It carries the type and nothing
+else, because there is no element at that position to report on.
 ** [tck-testable tck-id-payloads-template-array-not-column]#[yellow-background]*[tck-id-payloads-template-array-not-column] A
 DataSet.Column MUST NOT have a datatype of TemplateArray.*#
 *** Non-normative comment: a DataSet is a table of scalar cells, and a column of arrays of
 structures is not one. A collection of Template Instances is carried by a metric of its own.
 ** Non-normative comment: a TemplateArray's membership is part of its value, not its definition, so
 adding or removing an element changes neither the metric's definition nor the definition_id that
-identifies it. The definition names the element type once, through the template_ref its elements
-share, and says nothing about how many elements there are.
+identifies it. The declaration names the element type once and says nothing about how many elements
+there are.
 ** Non-normative comment: an element that needs an identity a consuming application can follow from
 one message to the next carries it as a member of the Template Definition, such as a serial number
 or an asset tag, in the same way as any other data the element reports. The array itself gives an
