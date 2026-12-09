@@ -263,7 +263,7 @@ public class HostApplication {
 
 			try {
 				// subscribe to Sparkplug namespace
-				host.subscribe(Constants.TOPIC_ROOT_SP_BV_1_0 + "/#");
+				host.subscribe(Constants.TOPIC_ROOT_SP_PV_4_0 + "/#");
 			} catch (Exception e) {
 				e.printStackTrace();
 			}

@@ -16,13 +16,17 @@ import com.hivemq.extension.sdk.api.annotations.NotNull;
 
 public class Constants {
 
-	public static final @NotNull String TOPIC_ROOT_SP_BV_1_0 = "spBv1.0";
+	// Sparkplug 4 defines two topic namespaces, differing only in payload encoding: spPv4.0 for the
+	// Google Protocol Buffers encoding and spJv4.0 for the JSON encoding. The TCK currently exercises
+	// the Protocol Buffers namespace only; see issue #641 for the dual encoding work.
+	public static final @NotNull String TOPIC_ROOT_SP_PV_4_0 = "spPv4.0";
+	public static final @NotNull String TOPIC_ROOT_SP_JV_4_0 = "spJv4.0";
 
 	// Sparkplug 4 sequence numbers are capped at this value and roll over to zero, replacing the
 	// 0-255 range of Sparkplug 3.
 	public static final long MAX_SEQ = Long.MAX_VALUE;
 	public static final @NotNull String TOPIC_PATH_STATE = "STATE";
-	public static final @NotNull String TOPIC_ROOT_STATE = TOPIC_ROOT_SP_BV_1_0 + "/" + TOPIC_PATH_STATE;
+	public static final @NotNull String TOPIC_ROOT_STATE = TOPIC_ROOT_SP_PV_4_0 + "/" + TOPIC_PATH_STATE;
 	public static final @NotNull String TOPIC_PATH_NBIRTH = "NBIRTH";
 	public static final @NotNull String TOPIC_PATH_NDEATH = "NDEATH";
 	public static final @NotNull String TOPIC_PATH_NCMD = "NCMD";

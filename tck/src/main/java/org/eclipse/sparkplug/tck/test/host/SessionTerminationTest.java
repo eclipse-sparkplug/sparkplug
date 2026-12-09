@@ -308,7 +308,7 @@ public class SessionTerminationTest extends TCKTest {
 				packet.getTopic(), state);
 		boolean overallResult = true;
 
-		// Topic is spBv1.0/STATE/{host_application_id}
+		// Topic is spPv4.0/STATE/{host_application_id}
 		final boolean isStateTopic = (packet.getTopic().equals(Constants.TOPIC_ROOT_STATE + "/" + hostApplicationId));
 		overallResult &= isStateTopic;
 		logger.debug("Check Req: {}:{}.", ID_OPERATIONAL_BEHAVIOR_HOST_APPLICATION_DEATH_TOPIC,

@@ -166,36 +166,36 @@ public class Topic {
 	public static Topic parseTopic(String topicString) throws SparkplugException {
 		try {
 			if (topicString == null || topicString.isEmpty()
-					|| !topicString.startsWith(SparkplugMeta.SPARKPLUG_B_TOPIC_PREFIX) || !topicString.contains("/")) {
+					|| !topicString.startsWith(SparkplugMeta.SPARKPLUG_TOPIC_PREFIX) || !topicString.contains("/")) {
 				throw new SparkplugException(SparkplugErrorCode.INVALID_ARGUMENT,
 						"Invalid Sparkplug topic String: ''" + topicString);
 			}
 
 			String[] splitTopic = topicString.split("/");
 			if (splitTopic.length == 3) {
-				if (SparkplugMeta.SPARKPLUG_B_TOPIC_PREFIX.equals(splitTopic[0])
+				if (SparkplugMeta.SPARKPLUG_TOPIC_PREFIX.equals(splitTopic[0])
 						&& SparkplugMeta.SPARKPLUG_TOPIC_HOST_STATE_TOKEN.equals(splitTopic[1])) {
-					return new Topic(SparkplugMeta.SPARKPLUG_B_TOPIC_PREFIX, splitTopic[2], MessageType.STATE);
+					return new Topic(SparkplugMeta.SPARKPLUG_TOPIC_PREFIX, splitTopic[2], MessageType.STATE);
 				} else {
 					throw new SparkplugException(SparkplugErrorCode.INVALID_ARGUMENT,
 							"Invalid Sparkplug STATE topic String: ''" + topicString);
 				}
 			} else if (splitTopic.length == 4) {
 				MessageType messageType = MessageType.parseMessageType(splitTopic[2]);
-				if (SparkplugMeta.SPARKPLUG_B_TOPIC_PREFIX.equals(splitTopic[0]) && (messageType == MessageType.NBIRTH
+				if (SparkplugMeta.SPARKPLUG_TOPIC_PREFIX.equals(splitTopic[0]) && (messageType == MessageType.NBIRTH
 						|| messageType == MessageType.NCMD || messageType == MessageType.NDATA
 						|| messageType == MessageType.NDEATH || messageType == MessageType.NRECORD)) {
-					return new Topic(SparkplugMeta.SPARKPLUG_B_TOPIC_PREFIX, splitTopic[1], splitTopic[3], messageType);
+					return new Topic(SparkplugMeta.SPARKPLUG_TOPIC_PREFIX, splitTopic[1], splitTopic[3], messageType);
 				} else {
 					throw new SparkplugException(SparkplugErrorCode.INVALID_ARGUMENT,
 							"Invalid Sparkplug Edge Node topic String: ''" + topicString);
 				}
 			} else if (splitTopic.length == 5) {
 				MessageType messageType = MessageType.parseMessageType(splitTopic[2]);
-				if (SparkplugMeta.SPARKPLUG_B_TOPIC_PREFIX.equals(splitTopic[0]) && (messageType == MessageType.DBIRTH
+				if (SparkplugMeta.SPARKPLUG_TOPIC_PREFIX.equals(splitTopic[0]) && (messageType == MessageType.DBIRTH
 						|| messageType == MessageType.DCMD || messageType == MessageType.DDATA
 						|| messageType == MessageType.DDEATH || messageType == MessageType.DRECORD)) {
-					return new Topic(SparkplugMeta.SPARKPLUG_B_TOPIC_PREFIX, splitTopic[1], splitTopic[3], messageType);
+					return new Topic(SparkplugMeta.SPARKPLUG_TOPIC_PREFIX, splitTopic[1], splitTopic[3], messageType);
 				} else {
 					throw new SparkplugException(SparkplugErrorCode.INVALID_ARGUMENT,
 							"Invalid Sparkplug Device topic String: ''" + topicString);

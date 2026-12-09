@@ -22,7 +22,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_STATE;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.CASE_SENSITIVITY_SPARKPLUG_IDS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_BIRTH_PAYLOAD;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_DEATH_PAYLOAD_TIMESTAMP_CONNECT;
@@ -166,7 +166,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 	private static Logger logger = LoggerFactory.getLogger("Sparkplug");
 	protected static final String TEST_FAILED_FOR_ASSERTION = "Monitor: Test failed for assertion ";
-	private static final @NotNull String NAMESPACE = TOPIC_ROOT_SP_BV_1_0;
+	private static final @NotNull String NAMESPACE = TOPIC_ROOT_SP_PV_4_0;
 	private final TreeMap<String, String> testResults = new TreeMap<>();
 	public static final @NotNull List<String> testIds = List.of(ID_INTRO_EDGE_NODE_ID_UNIQUENESS,
 			// TODO(#598): removed device_id UNIQUE / DUPLICATE-ACROSS-EDGE-NODE assertion ids
@@ -405,7 +405,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 						edgeBdSeqs.put(id, bdseq);
 					}
 				}
-			} else if (levels[0].equals(TOPIC_ROOT_SP_BV_1_0) && levels[1].equals(TOPIC_PATH_STATE)) {
+			} else if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(TOPIC_PATH_STATE)) {
 				String hostid = levels[2];
 				ObjectMapper mapper = new ObjectMapper();
 				String payloadString = StandardCharsets.UTF_8.decode(willPublishPacket.getPayload().get()).toString();
@@ -508,8 +508,8 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			testResult(ID_TOPIC_STRUCTURE_NAMESPACE_A, setResult(false, TOPIC_STRUCTURE_NAMESPACE_A));
 		} else if (topic.startsWith(NAMESPACE)) {
 			String[] topicParts = topic.split("/");
-			// topic is spBv1.0/group_id/message_type/edge_node_id/[device_id]"
-			// or spBv1.0/STATE/hostid
+			// topic is spPv4.0/group_id/message_type/edge_node_id/[device_id]"
+			// or spPv4.0/STATE/hostid
 
 			checkTopic(topicParts);
 
@@ -609,7 +609,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			id = ID_TOPICS_DEVICE_TOKENS_N_VERBS)
 	public void checkTopic(String[] elements) {
 		Boolean result = false;
-		if (elements[0].equals(TOPIC_ROOT_SP_BV_1_0) && elements[1].equals(TOPIC_PATH_STATE)) {
+		if (elements[0].equals(TOPIC_ROOT_SP_PV_4_0) && elements[1].equals(TOPIC_PATH_STATE)) {
 			if (elements.length == 3) {
 				result = true;
 			}

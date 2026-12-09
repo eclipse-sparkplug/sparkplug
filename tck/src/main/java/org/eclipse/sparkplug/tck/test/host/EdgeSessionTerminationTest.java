@@ -210,10 +210,10 @@ public class EdgeSessionTerminationTest extends TCKTest {
 	public void publish(String clientId, PublishPacket packet) {
 		logger.debug("Test {} - PUBLISH - topic: {}, state: {} ", getName(), packet.getTopic(), state);
 
-		if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH
+		if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH
 				+ "/" + edgeNodeId)) {
 			logger.info("{} NBIRTH received", getName());
-		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/"
+		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/"
 				+ Constants.TOPIC_PATH_DBIRTH + "/" + edgeNodeId + "/" + deviceId)) {
 			logger.info("{} DBIRTH received", getName());
 
@@ -232,7 +232,7 @@ public class EdgeSessionTerminationTest extends TCKTest {
 					}
 				}, 2, TimeUnit.SECONDS);
 			}
-		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/"
+		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/"
 				+ Constants.TOPIC_PATH_DDEATH + "/" + edgeNodeId + "/" + deviceId)) {
 			logger.info("Test: {} expected DDEATH found", getName());
 
@@ -242,7 +242,7 @@ public class EdgeSessionTerminationTest extends TCKTest {
 
 			state = DDEATH_MESSAGE_RECEIVED;
 			assertion_count = 1;
-		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/"
+		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/"
 				+ Constants.TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
 			logger.info("Test: {} expected NDEATH found", getName());
 
