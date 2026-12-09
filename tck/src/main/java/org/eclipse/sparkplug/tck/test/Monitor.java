@@ -22,6 +22,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_STATE;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_JV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.CASE_SENSITIVITY_SPARKPLUG_IDS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_BIRTH_PAYLOAD;
@@ -232,6 +233,8 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	private boolean ignoreSeqNumCheck = false;
 
 	private boolean ignoreDupHostCheck = false;
+
+	private boolean reportedJsonEncodingUnsupported = false;
 
 	public Monitor(Results results) {
 		logger.info("Sparkplug TCK message monitor 1.0");
@@ -509,6 +512,17 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 		if (topic.startsWith("spAv1.0/") || topic.startsWith("spBv1.0/")) {
 			log("Warning - superseded Sparkplug namespace received: " + topic.split("/")[0]);
 			testResult(ID_TOPIC_STRUCTURE_NAMESPACE_A, setResult(false, TOPIC_STRUCTURE_NAMESPACE_A));
+		} else if (topic.startsWith(TOPIC_ROOT_SP_JV_4_0)) {
+			// spJv4.0 is a valid Sparkplug 4 namespace, so this is not an assertion failure. The
+			// TCK cannot decode the JSON encoding yet, so the message is not examined. Say so once
+			// rather than per message: otherwise every assertion comes back NOT EXECUTED with no
+			// indication why, and a JSON publisher reports at rate. See issue #641.
+			if (!reportedJsonEncodingUnsupported) {
+				reportedJsonEncodingUnsupported = true;
+				log("Note - " + TOPIC_ROOT_SP_JV_4_0
+						+ " message received; the TCK does not yet test the JSON encoding, so these "
+						+ "messages are not examined and their assertions remain NOT EXECUTED");
+			}
 		} else if (topic.startsWith(NAMESPACE)) {
 			String[] topicParts = topic.split("/");
 			// topic is spPv4.0/group_id/message_type/edge_node_id/[device_id]"
