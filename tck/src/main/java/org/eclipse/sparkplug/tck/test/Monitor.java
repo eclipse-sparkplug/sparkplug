@@ -503,8 +503,11 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 		String topic = packet.getTopic();
 
-		if (topic.startsWith("spAv1.0/")) {
-			log("Warning - non-standard Sparkplug A message received");
+		// Sparkplug A and Sparkplug B are both superseded namespaces in Sparkplug 4. Flag either one
+		// as a failure of the namespace assertion rather than letting it fall through unreported,
+		// since a device still publishing on spBv1.0 is the most likely way this MUST is violated.
+		if (topic.startsWith("spAv1.0/") || topic.startsWith("spBv1.0/")) {
+			log("Warning - superseded Sparkplug namespace received: " + topic.split("/")[0]);
 			testResult(ID_TOPIC_STRUCTURE_NAMESPACE_A, setResult(false, TOPIC_STRUCTURE_NAMESPACE_A));
 		} else if (topic.startsWith(NAMESPACE)) {
 			String[] topicParts = topic.split("/");
