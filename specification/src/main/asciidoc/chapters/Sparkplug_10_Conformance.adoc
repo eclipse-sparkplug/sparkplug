@@ -116,7 +116,9 @@ decision. The requirement is that it is capable of decoding either, so that an E
 encoding does not determine which Host Applications can consume it. This is the property that makes
 the two encodings interoperable rather than two separate ecosystems.
 
-[tck-testable tck-id-conformance-primary-host]#[yellow-background]*[tck-id-conformance-primary-host] Sparkplug
+A Sparkplug Host Application announces its own availability to Edge Nodes.
+
+* [tck-testable tck-id-conformance-primary-host]#[yellow-background]*[tck-id-conformance-primary-host] Sparkplug
 Host Applications MUST publish 'STATE' messages that represent its Birth and Death Certificates.*#
 
 Support for invoking strongly typed commands is optional. A Host Application that invokes commands
@@ -187,5 +189,5 @@ does not do it never inspects a payload and needs neither encoding. The requirem
 conditional, so that offering the timestamp behavior for one encoding only cannot leave Edge Nodes
 on the other namespace silently unserved.
 * [tck-testable tck-id-conformance-mqtt-aware-ndeath-timestamp]#[yellow-background]*[tck-id-conformance-mqtt-aware-ndeath-timestamp] A
-Sparkplug Aware MQTT Server MAY replace the timestmap of NDEATH messages. If it does, it MUST set
+Sparkplug Aware MQTT Server MAY replace the timestamp of NDEATH messages. If it does, it MUST set
 the timestamp to the UTC time at which it attempts to deliver the NDEATH to subscribed clients*#
