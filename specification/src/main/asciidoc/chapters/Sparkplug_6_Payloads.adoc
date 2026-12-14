@@ -189,6 +189,9 @@ enum DataType {
 
     // Command Type
     Command         = 34;        // A callable command/function metric - the value is carried in the Metric 'command' field
+
+    // Structured Value Types
+    Location        = 36;        // A geographic position - the value is carried in the TypedValue 'location_value' field
 }
 
 // Per-metric operation, used only within NMMETA/DMMETA (modified metadata) messages to denote a
@@ -221,6 +224,7 @@ message Payload {
             PropertySet         propertyset_value  = 14;
             PropertySetList     propertysets_value = 15;
             ValueArray          array_value        = 16;
+            Location            location_value     = 17;
         }
 
     }
@@ -268,6 +272,21 @@ message Payload {
 
         // The indexes of the elements that are null. Omitted entirely when none are.
         repeated uint32 null_indexes   = 10;
+    }
+
+    // A geographic position. Latitude and longitude are WGS84 decimal degrees and are always
+    // included; every other field is included only when it is known. Edition 2023 tracks presence
+    // for these fields, so an omitted altitude is distinguishable from an altitude of zero, which
+    // is a real position at the ellipsoid surface. There is no timestamp here: the time of the fix
+    // is the enclosing Metric's timestamp.
+    message Location {
+        double latitude   = 1;  // WGS84 decimal degrees, -90 to 90
+        double longitude  = 2;  // WGS84 decimal degrees, -180 to 180
+        double altitude   = 3;  // Metres above the WGS84 ellipsoid; unbounded
+        double h_accuracy = 4;  // Horizontal 1-sigma (68%) radius in metres
+        double v_accuracy = 5;  // Vertical 1-sigma (68%) half-interval in metres
+        double speed      = 6;  // Speed over the ground in metres per second; no vertical component
+        double heading    = 7;  // Course over the ground, degrees clockwise from true north, 0 up to but not including 360
     }
 
     message DataSet {
@@ -729,6 +748,8 @@ types can be found here: https://developers.google.com/protocol-buffers/docs/pro
 **** Defined link:#payloads_p_propertysetlist[here].
 *** Sparkplug _ValueArray_
 **** Defined link:#payloads_p_datatype_array[here].
+*** Sparkplug _Location_
+**** Defined link:#payloads_p_location[here].
 
 Where the enclosing object also carries a datatype and an is_null of its own, as a Metric does, the
 two are required to agree; see the link:#payloads_json_typed_values[Typed Values] section, which
@@ -1802,6 +1823,160 @@ represent an error.*#
 * *message*
 ** This is an optional UTF-8 string providing a human readable description of the status or error.
 
+[[payloads_p_location]]
+==== Location
+
+A Sparkplug Location object represents a geographic position. It is the value of a Metric whose
+datatype is Location, and it carries its coordinates in a single reference frame, with a single set
+of units, so that a consumer can interpret them without any prior agreement with the publisher.
+
+* [tck-testable tck-id-payloads-location-value]#[yellow-background]*[tck-id-payloads-location-value] A
+Metric whose datatype is Location MUST carry its value in the location_value field of its
+TypedValue.*#
+* [tck-testable tck-id-payloads-location-finite]#[yellow-background]*[tck-id-payloads-location-finite] Every
+component of a Location MUST be a finite value, which excludes NaN, positive infinity, and negative
+infinity.*#
+** Non-normative comment: this is stated because a range rule alone does not exclude them. NaN fails
+every comparison, so an implementation that writes the natural check for "greater than or equal to
+0" as a negated less-than test accepts a NaN speed while believing it enforced the rule, and the
+NaN then propagates silently into distance and geofence arithmetic. Positive infinity satisfies
+"greater than or equal to 0" outright. The requirement is stated once here rather than repeated in
+each range rule below.
+* Non-normative comment: a Location that is null is expressed the way any other null value is, by
+setting the Metric's is_null and omitting the value. Nothing specific to a Location is needed, and
+nothing here overrides the link:#payloads_p_typedvalue[TypedValue] rules that govern it.
+* Non-normative comment: a DataSet.Column cannot carry a Location. No rule is stated here, because
+the link:#payloads_p_dataset_column[DataSet Column] section already restricts a Column's datatype
+to the link:#payloads_p_datatype_basic[Sparkplug Basic Data Types], and a Column carries its values
+in a ValueArray, which has no field for a Location. A table of positions is expressed as columns of
+latitude and longitude, or as a Template with a Location member.
+
+A Location includes the following components.
+
+* *latitude* and *longitude*
+** [tck-testable tck-id-payloads-location-coordinates]#[yellow-background]*[tck-id-payloads-location-coordinates] A
+Location MUST include both latitude and longitude.*#
+** [tck-not-testable tck-id-payloads-location-coordinates-frame]#[yellow-background]*[tck-id-payloads-location-coordinates-frame] The
+latitude and longitude MUST be expressed in decimal degrees in the WGS84 reference frame.*#
+** [tck-testable tck-id-payloads-location-latitude-range]#[yellow-background]*[tck-id-payloads-location-latitude-range] The
+latitude MUST be greater than or equal to -90 and less than or equal to 90.*#
+** [tck-testable tck-id-payloads-location-longitude-range]#[yellow-background]*[tck-id-payloads-location-longitude-range] The
+longitude MUST be greater than or equal to -180 and less than or equal to 180.*#
+** [tck-not-testable tck-id-payloads-location-absent-coordinate]#[yellow-background]*[tck-id-payloads-location-absent-coordinate] A
+consuming application MUST NOT interpret an absent latitude or longitude as a value of 0, and MUST
+treat a Location that omits either as carrying no position.*#
+*** Non-normative comment: this is stated because the two encodings make the mistake easy. A
+Protocol Buffers accessor for an absent double returns 0, so a consumer that reads the coordinates
+without first testing presence obtains the position (0, 0) in the Gulf of Guinea rather than
+detecting that there is no position at all.
+** Non-normative comment: WGS84 is named rather than left to the publisher because the whole reason
+to define a Location datatype, rather than agree a Template definition for one, is that a consumer
+can interpret the value without prior agreement. Two implementations exchanging coordinates in
+different frames would disagree by up to hundreds of metres while both appearing conformant. A
+publisher whose source is another datum converts before publishing.
+* *altitude*
+** [tck-not-testable tck-id-payloads-location-altitude]#[yellow-background]*[tck-id-payloads-location-altitude] If
+included, the altitude MUST be expressed in metres above the WGS84 ellipsoid.*#
+** Non-normative comment: the ellipsoid, not mean sea level. The two differ by tens of metres in
+most of the world, and a GNSS receiver reports ellipsoidal height natively. A publisher holding an
+orthometric height converts it using a geoid model before publishing. The altitude is not bounded:
+a position below the ellipsoid surface is ordinary in the Netherlands and around the Dead Sea.
+* *h_accuracy* and *v_accuracy*
+** [tck-testable tck-id-payloads-location-accuracy-range]#[yellow-background]*[tck-id-payloads-location-accuracy-range] If
+included, h_accuracy and v_accuracy MUST be greater than or equal to 0.*#
+** [tck-not-testable tck-id-payloads-location-accuracy-units]#[yellow-background]*[tck-id-payloads-location-accuracy-units] If
+included, h_accuracy MUST be the radius in metres of the horizontal circle, and v_accuracy the
+half-height in metres of the vertical interval, within which the true position lies with a
+probability of 68 per cent, which is one standard deviation.*#
+*** Non-normative comment: the confidence level is stated because "accuracy in metres" alone is
+not interoperable. The same fix is reported as a 1-sigma radius by some sources, a 95 per cent
+radius by others, and a circular error probable at 50 per cent by others again, and those figures
+differ from one another by about a factor of two. A publisher holding a 95 per cent or CEP figure
+converts it before publishing, as it converts a magnetic heading or an orthometric height.
+* *speed*
+** [tck-testable tck-id-payloads-location-speed-range]#[yellow-background]*[tck-id-payloads-location-speed-range] If
+included, the speed MUST be greater than or equal to 0.*#
+** [tck-not-testable tck-id-payloads-location-speed-units]#[yellow-background]*[tck-id-payloads-location-speed-units] If
+included, the speed MUST be the speed over the ground, expressed in metres per second, and MUST NOT
+include the vertical component of the velocity.*#
+* *heading*
+** [tck-testable tck-id-payloads-location-heading-range]#[yellow-background]*[tck-id-payloads-location-heading-range] If
+included, the heading MUST be greater than or equal to 0 and less than 360.*#
+** [tck-not-testable tck-id-payloads-location-heading-reference]#[yellow-background]*[tck-id-payloads-location-heading-reference] If
+included, the heading MUST be the course over the ground, expressed in degrees clockwise from true
+north.*#
+*** Non-normative comment: course over the ground, which is the direction the asset is travelling,
+rather than the direction it is pointing, which a compass or an inertial sensor reports. The two
+differ by the drift angle for a vehicle crabbing on a camber, a vessel in a current, or an aircraft
+in wind, and for a stationary asset a course over the ground is undefined while a pointing
+direction is not. True north rather than magnetic, so that interpreting a heading needs no magnetic
+declination model and no knowledge of when the reading was taken. A publisher holding a magnetic
+bearing applies the declination for its own position before publishing.
+
+Every component other than latitude and longitude is included only when it is known.
+
+* [tck-not-testable tck-id-payloads-location-omit-unknown]#[yellow-background]*[tck-id-payloads-location-omit-unknown] A
+Location MUST omit any of altitude, h_accuracy, v_accuracy, speed, and heading whose value is not
+known, rather than including it with a value of 0.*#
+** Non-normative comment: 0 is a valid value for every one of these. An altitude of 0 is a position
+at the ellipsoid surface, a speed of 0 is stationary, and a heading of 0 is due north. The Protocol
+Buffers schema uses edition 2023, which tracks presence for these fields, so an omitted field and a
+field set to 0 are distinguishable on the wire. In the JSON encoding an unknown component is
+omitted, as the link:#payloads_json_overview[JSON encoding] requires of any absent field. This
+assertion is not testable because whether the publisher knew a value is not observable from the
+payload it published.
+
+A Location carries no timestamp.
+
+* Non-normative comment: the time of the fix is the timestamp of the Metric carrying the Location,
+which the link:#payloads_p_metric[Metric] section defines as the time the metric's value last
+changed. A second timestamp inside the value could disagree with it, with nothing to say which
+governs.
+
+[[payloads_p_location_example]]
+===== Location Example
+
+The following is a non-normative example of a metric whose value is a Location: a moving vehicle
+reporting a fix with a known horizontal accuracy, speed and course. Its altitude and vertical
+accuracy are not known, so both are omitted rather than sent as 0.
+
+----
+{
+        "name": "Vehicle Position",
+        "datatype": "Location",
+        "timestamp": 1702405200000000000,
+        "value": {
+                "latitude": -37.814218,
+                "longitude": 144.963161,
+                "h_accuracy": 4.5,
+                "speed": 13.4,
+                "heading": 118.2
+        }
+}
+----
+
+The timestamp of the fix is the Metric's own timestamp. The next example shows the other half of
+the same rule. A surveyed antenna knows its altitude and both accuracies precisely, and it also
+knows that it is not moving, so it reports a speed of 0 rather than omitting it. Its course over
+the ground is undefined while it is stationary, so heading is omitted.
+
+----
+{
+        "name": "Antenna Position",
+        "datatype": "Location",
+        "timestamp": 1702405200000000000,
+        "value": {
+                "latitude": 51.477928,
+                "longitude": -0.001545,
+                "altitude": -2.7,
+                "h_accuracy": 0.02,
+                "v_accuracy": 0.05,
+                "speed": 0.0
+        }
+}
+----
+
+
 [[payloads_p_datatypes]]
 ==== Data Types
 
@@ -1860,6 +2035,9 @@ enum DataType {
 
     // Command Type
     Command         = 34;        // A callable command/function metric - the value is carried in the Metric 'command' field
+
+    // Structured Value Types
+    Location        = 36;        // A geographic position - the value is carried in the TypedValue 'location_value' field
 }
 ----
 
@@ -2046,6 +2224,14 @@ object as defined link:#payloads_p_command[here]. A Command metric carries its c
 Metric _command_ field rather than the _value_ field.
 *** Google Protocol Buffer Type: none – defined in Sparkplug
 *** Sparkplug enum value: 34
+
+[[payloads_p_datatype_location]]
+* *Structured Value Types*
+** _Location_
+*** A geographic position as defined link:#payloads_p_location[here]. A Location metric carries its
+value in the location_value field of its TypedValue.
+*** Google Protocol Buffer Type: none – defined in Sparkplug
+*** Sparkplug enum value: 36
 
 [[payloads_payload_representation_on_host_applications]]
 ==== Payload Representation on Host Applications
