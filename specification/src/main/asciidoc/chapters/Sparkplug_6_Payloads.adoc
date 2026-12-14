@@ -1844,6 +1844,17 @@ a Sparkplug datatype of its own. A JSON number is a Double, a JSON string is a S
 true or false is a Boolean, each of which a consuming application can use without parsing anything.
 Restricting a Document to the structured forms therefore takes nothing away, and it lets a consuming
 application treat every Document as something it can index into.
+* [tck-testable tck-id-payloads-document-unique-members]#[yellow-background]*[tck-id-payloads-document-unique-members] A
+publishing application SHOULD publish a Document in which the member names of each JSON object are
+unique.*#
+** Non-normative comment: RFC 8259 states that the behaviour of a parser given an object with
+duplicate member names is unpredictable. Some parsers keep the first such member, some keep the
+last, some report an error, and some return every one of them. A Document carrying duplicates
+therefore means different things to different consuming applications, and a publisher cannot tell
+which it will get. This is a SHOULD rather than a MUST because a Document may be relayed verbatim
+from a source this specification does not govern, and rewriting it to remove a duplicate would
+defeat the preservation the link:#payloads_json_document[Document] section of the JSON Payload
+Definition describes.
 * [tck-testable tck-id-payloads-document-unparseable-quality]#[yellow-background]*[tck-id-payloads-document-unparseable-quality] A
 consuming application that cannot parse the value of a Document metric, or that parses it to a value
 that is neither a JSON object nor a JSON array, MUST treat that metric as carrying a value whose
