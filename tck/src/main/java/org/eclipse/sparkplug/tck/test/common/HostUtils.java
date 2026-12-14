@@ -31,9 +31,9 @@ public class HostUtils {
 		if (willPublishPacketOptional.isPresent()) {
 			final WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 
-			// Topic is spBv1.0/STATE/{host_application_id}
+			// Topic is spPv4.0/STATE/{host_application_id}
 			if (willPublishPacket.getTopic().equals(
-					Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + Constants.TOPIC_PATH_STATE + "/" + expectedHostAppId)) {
+					Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + Constants.TOPIC_PATH_STATE + "/" + expectedHostAppId)) {
 				return true;
 			}
 		}

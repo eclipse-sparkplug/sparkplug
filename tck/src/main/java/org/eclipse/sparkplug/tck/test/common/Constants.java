@@ -16,13 +16,27 @@ import com.hivemq.extension.sdk.api.annotations.NotNull;
 
 public class Constants {
 
-	public static final @NotNull String TOPIC_ROOT_SP_BV_1_0 = "spBv1.0";
+	// Sparkplug 4 defines two topic namespaces, differing only in payload encoding: spPv4.0 for the
+	// Google Protocol Buffers encoding and spJv4.0 for the JSON encoding. The TCK currently exercises
+	// the Protocol Buffers namespace only; see issue #641 for the dual encoding work.
+	//
+	// TODO(#641): the topic shape around these constants is still the Sparkplug 3 one. Sparkplug 4
+	// defines the topic as [topic_prefix/]namespace/message_type/edge_node_id/[device_tokens]: the
+	// group_id element has been removed, and the namespace is no longer necessarily at topic level
+	// 0 because an optional topic_prefix may precede it. Every matcher in the TCK still assumes
+	// namespace at level 0 and a group_id at level 1, so the matchers must be reworked alongside
+	// the payload layer rather than inheriting that assumption.
+	public static final @NotNull String TOPIC_ROOT_SP_PV_4_0 = "spPv4.0";
+	public static final @NotNull String TOPIC_ROOT_SP_JV_4_0 = "spJv4.0";
 
 	// Sparkplug 4 sequence numbers are capped at this value and roll over to zero, replacing the
 	// 0-255 range of Sparkplug 3.
 	public static final long MAX_SEQ = Long.MAX_VALUE;
 	public static final @NotNull String TOPIC_PATH_STATE = "STATE";
-	public static final @NotNull String TOPIC_ROOT_STATE = TOPIC_ROOT_SP_BV_1_0 + "/" + TOPIC_PATH_STATE;
+	// Per tck-id-topics-state-single-namespace a STATE message is always published on
+	// spPv4.0/STATE/sparkplug_host_id whatever the payload encoding in use, so this derivation must
+	// stay pinned to the Protocol Buffers namespace and must not follow a per-run encoding choice.
+	public static final @NotNull String TOPIC_ROOT_STATE = TOPIC_ROOT_SP_PV_4_0 + "/" + TOPIC_PATH_STATE;
 	public static final @NotNull String TOPIC_PATH_NBIRTH = "NBIRTH";
 	public static final @NotNull String TOPIC_PATH_NDEATH = "NDEATH";
 	public static final @NotNull String TOPIC_PATH_NCMD = "NCMD";

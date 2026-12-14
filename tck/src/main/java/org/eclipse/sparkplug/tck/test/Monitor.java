@@ -22,7 +22,8 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_STATE;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_JV_4_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.CASE_SENSITIVITY_SPARKPLUG_IDS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_BIRTH_PAYLOAD;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_DEATH_PAYLOAD_TIMESTAMP_CONNECT;
@@ -166,7 +167,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 	private static Logger logger = LoggerFactory.getLogger("Sparkplug");
 	protected static final String TEST_FAILED_FOR_ASSERTION = "Monitor: Test failed for assertion ";
-	private static final @NotNull String NAMESPACE = TOPIC_ROOT_SP_BV_1_0;
+	private static final @NotNull String NAMESPACE = TOPIC_ROOT_SP_PV_4_0;
 	private final TreeMap<String, String> testResults = new TreeMap<>();
 	public static final @NotNull List<String> testIds = List.of(ID_INTRO_EDGE_NODE_ID_UNIQUENESS,
 			// TODO(#598): removed device_id UNIQUE / DUPLICATE-ACROSS-EDGE-NODE assertion ids
@@ -232,6 +233,8 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	private boolean ignoreSeqNumCheck = false;
 
 	private boolean ignoreDupHostCheck = false;
+
+	private boolean reportedJsonEncodingUnsupported = false;
 
 	public Monitor(Results results) {
 		logger.info("Sparkplug TCK message monitor 1.0");
@@ -405,7 +408,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 						edgeBdSeqs.put(id, bdseq);
 					}
 				}
-			} else if (levels[0].equals(TOPIC_ROOT_SP_BV_1_0) && levels[1].equals(TOPIC_PATH_STATE)) {
+			} else if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(TOPIC_PATH_STATE)) {
 				String hostid = levels[2];
 				ObjectMapper mapper = new ObjectMapper();
 				String payloadString = StandardCharsets.UTF_8.decode(willPublishPacket.getPayload().get()).toString();
@@ -503,13 +506,27 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 		String topic = packet.getTopic();
 
-		if (topic.startsWith("spAv1.0/")) {
-			log("Warning - non-standard Sparkplug A message received");
+		// Sparkplug A and Sparkplug B are both superseded namespaces in Sparkplug 4. Flag either one
+		// as a failure of the namespace assertion rather than letting it fall through unreported,
+		// since a device still publishing on spBv1.0 is the most likely way this MUST is violated.
+		if (topic.startsWith("spAv1.0/") || topic.startsWith("spBv1.0/")) {
+			log("Warning - superseded Sparkplug namespace received: " + topic.split("/")[0]);
 			testResult(ID_TOPIC_STRUCTURE_NAMESPACE_A, setResult(false, TOPIC_STRUCTURE_NAMESPACE_A));
+		} else if (topic.startsWith(TOPIC_ROOT_SP_JV_4_0)) {
+			// spJv4.0 is a valid Sparkplug 4 namespace, so this is not an assertion failure. The
+			// TCK cannot decode the JSON encoding yet, so the message is not examined. Say so once
+			// rather than per message: otherwise every assertion comes back NOT EXECUTED with no
+			// indication why, and a JSON publisher reports at rate. See issue #641.
+			if (!reportedJsonEncodingUnsupported) {
+				reportedJsonEncodingUnsupported = true;
+				log("Note - " + TOPIC_ROOT_SP_JV_4_0
+						+ " message received; the TCK does not yet test the JSON encoding, so these "
+						+ "messages are not examined and their assertions remain NOT EXECUTED");
+			}
 		} else if (topic.startsWith(NAMESPACE)) {
 			String[] topicParts = topic.split("/");
-			// topic is spBv1.0/group_id/message_type/edge_node_id/[device_id]"
-			// or spBv1.0/STATE/hostid
+			// topic is spPv4.0/group_id/message_type/edge_node_id/[device_id]"
+			// or spPv4.0/STATE/hostid
 
 			checkTopic(topicParts);
 
@@ -609,7 +626,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			id = ID_TOPICS_DEVICE_TOKENS_N_VERBS)
 	public void checkTopic(String[] elements) {
 		Boolean result = false;
-		if (elements[0].equals(TOPIC_ROOT_SP_BV_1_0) && elements[1].equals(TOPIC_PATH_STATE)) {
+		if (elements[0].equals(TOPIC_ROOT_SP_PV_4_0) && elements[1].equals(TOPIC_PATH_STATE)) {
 			if (elements.length == 3) {
 				result = true;
 			}

@@ -29,7 +29,7 @@
 
 package org.eclipse.sparkplug.tck.test.edge;
 
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_PHID_OFFLINE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_PHID_WAIT;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_PHID_WAIT_ID;
@@ -398,12 +398,12 @@ public class PrimaryHostTest extends TCKTest {
 		final String topic = packet.getTopic();
 		logger.info("{} - publish - topic: {}", getName(), topic);
 
-		if (!topic.startsWith(TOPIC_ROOT_SP_BV_1_0)) {
+		if (!topic.startsWith(TOPIC_ROOT_SP_PV_4_0)) {
 			// ignore non Sparkplug messages
 			return;
 		}
 
-		if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
+		if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
 				+ edgeNodeId)) {
 
 			ByteBuffer payload = packet.getPayload().orElseGet(null);
@@ -446,7 +446,7 @@ public class PrimaryHostTest extends TCKTest {
 				// any other state is wrong
 				logger.error("{} error received NBIRTH in state {}", getName(), state.toString());
 			}
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH + "/"
+		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH + "/"
 				+ edgeNodeId + "/" + deviceId)) {
 			// found the device DBIRTH
 			if (state == TestStatus.WRONG_HOST_ONLINE) {
@@ -486,7 +486,7 @@ public class PrimaryHostTest extends TCKTest {
 				// any other state is wrong
 				logger.error("{} error received DBIRTH in state {}", getName(), state.toString());
 			}
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NDEATH + "/"
+		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NDEATH + "/"
 				+ edgeNodeId)) {
 			ByteBuffer payload = packet.getPayload().orElseGet(null);
 			long deathSeq = getBdSeq(payload);
@@ -509,7 +509,7 @@ public class PrimaryHostTest extends TCKTest {
 				}
 			}
 
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DDEATH + "/"
+		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DDEATH + "/"
 				+ edgeNodeId + "/" + deviceId)) {
 
 			logger.info("Received DDEATH in state " + state.name());

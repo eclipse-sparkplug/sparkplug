@@ -20,7 +20,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NCMD;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_ALIAS_NOT_ASSIGNED;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DEFINITION_COMPONENTS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_PAYLOADS_METRIC_DATATYPE_VALUE;
@@ -215,7 +215,7 @@ public class SendComplexDataTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
 				testClientId = clientId;
 				logger.info("Send data test - connect - client id is " + clientId);
 			}
@@ -243,7 +243,7 @@ public class SendComplexDataTest extends TCKTest {
 			return;
 		}
 
-		boolean isSparkplugTopic = topic.startsWith(TOPIC_ROOT_SP_BV_1_0);
+		boolean isSparkplugTopic = topic.startsWith(TOPIC_ROOT_SP_PV_4_0);
 		if (!isSparkplugTopic) {
 			logger.error("Skip Edge payload validation - no sparkplug payload.");
 			return;

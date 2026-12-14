@@ -25,7 +25,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NCMD;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_STATE;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.*;
 import static org.eclipse.sparkplug.tck.test.common.Utils.setResult;
 import static org.eclipse.sparkplug.tck.test.common.Utils.setShouldResultIfNotFail;
@@ -239,7 +239,7 @@ public class SessionEstablishmentTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
 				testClientId = clientId;
 				logger.info("Edge session establishment test - connect - client id is " + clientId);
 				testResults.put(ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_WILL_MESSAGE_TOPIC,
@@ -295,16 +295,16 @@ public class SessionEstablishmentTest extends TCKTest {
 			return; // ignore subscriptions from any other client
 		}
 
-		// Example: spBv1.0/Group1/DBIRTH/Edge1/Device1
+		// Example: spPv4.0/Group1/DBIRTH/Edge1/Device1
 		List<Subscription> subscriptions = packet.getSubscriptions();
 		for (Subscription s : subscriptions) {
 			String[] levels = s.getTopicFilter().split("/");
 
-			if (levels[0].equals(TOPIC_ROOT_SP_BV_1_0) && levels[1].equals(TOPIC_PATH_STATE)
+			if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(TOPIC_PATH_STATE)
 					&& levels[2].equals(hostApplicationId)) {
 				stateFound = true;
 			} else if (testClientId != null && testClientId.equals(clientId)) {
-				if (levels[0].equals(TOPIC_ROOT_SP_BV_1_0) && levels[1].equals(groupId)) {
+				if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(groupId)) {
 					if (levels[2].equals(TOPIC_PATH_NCMD) && levels[3].equals(edgeNodeId)) {
 						ncmdFound = true;
 					}
@@ -332,12 +332,12 @@ public class SessionEstablishmentTest extends TCKTest {
 			String topic = packet.getTopic();
 			String[] topicLevels = topic.split("/");
 
-			if (!(topicLevels[0].equals(TOPIC_ROOT_SP_BV_1_0) && topicLevels[1].equals(groupId))) {
+			if (!(topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0) && topicLevels[1].equals(groupId))) {
 				logger.info("Skip - Edge session establishment test for this topic");
 				return;
 			}
 
-			// Example: spBv1.0/Group0/DBIRTH/Edge0/Device0
+			// Example: spPv4.0/Group0/DBIRTH/Edge0/Device0
 			if (topicLevels[2].equals(TOPIC_PATH_NBIRTH)) {
 				if (topicLevels[3].equals(edgeNodeId)) {
 					checkNBirth(packet);
@@ -598,7 +598,7 @@ public class SessionEstablishmentTest extends TCKTest {
 
 		// Topic check
 		String topic = packet.getTopic();
-		nbirthTopic = topic.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId);
+		nbirthTopic = topic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId);
 		testResults.put(ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_NBIRTH_TOPIC,
 				setResult(nbirthTopic, MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_NBIRTH_TOPIC));
 		testResults.put(ID_TOPICS_NBIRTH_TOPIC, setResult(nbirthTopic, TOPICS_NBIRTH_TOPIC));
@@ -809,7 +809,7 @@ public class SessionEstablishmentTest extends TCKTest {
 		String topic = packet.getTopic();
 		String[] topicLevels = topic.split("/");
 
-		boolean goodTopic = topicLevels.length >= 5 && topicLevels[0].equals(TOPIC_ROOT_SP_BV_1_0)
+		boolean goodTopic = topicLevels.length >= 5 && topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0)
 				&& topicLevels[1].equals(groupId) && topicLevels[2].equals(TOPIC_PATH_DBIRTH)
 				&& topicLevels[3].equals(edgeNodeId) && deviceIds.keySet().contains(topicLevels[4]);
 

@@ -33,7 +33,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_DDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NCMD;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_HOST_REORDERING_PARAM;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_HOST_REORDERING_REBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_HOST_REORDERING_START;
@@ -186,7 +186,7 @@ public class MessageOrderingTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
 				testClientId = clientId;
 				logger.info("{} Connect - edge client id is {} ", getName(), clientId);
 			}
@@ -220,7 +220,7 @@ public class MessageOrderingTest extends TCKTest {
 		logger.info("{} - PUBLISH - topic: {}, state: {} ", getName(), packet.getTopic(), state);
 
 		if (packet.getTopic()
-				.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId)) {
+				.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId)) {
 			// the edge node birth
 			if (state == TestStatus.EXPECT_NODE_BIRTH) {
 				logger.info("{} node birth received", getName());
@@ -233,7 +233,7 @@ public class MessageOrderingTest extends TCKTest {
 				theTCK.endTest();
 			}
 		} else if (packet.getTopic().equals(
-				TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_DBIRTH + "/" + edgeNodeId + "/" + deviceId)) {
+				TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DBIRTH + "/" + edgeNodeId + "/" + deviceId)) {
 			// device id birth
 			if (state == TestStatus.EXPECT_DEVICE_BIRTH) {
 				logger.info("{} device birth received", getName());
@@ -258,10 +258,10 @@ public class MessageOrderingTest extends TCKTest {
 				theTCK.endTest();
 			}
 		} else if (packet.getTopic().equals(
-				TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_DDATA + "/" + edgeNodeId + "/" + deviceId)) {
+				TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DDATA + "/" + edgeNodeId + "/" + deviceId)) {
 
 		} else if (packet.getTopic()
-				.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NCMD + "/" + edgeNodeId)) {
+				.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NCMD + "/" + edgeNodeId)) {
 			if (state == TestStatus.EXPECT_NODE_REBIRTH) {
 				// this should be a device rebirth as a result of a missing message
 

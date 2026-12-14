@@ -20,7 +20,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_DDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NCMD;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_REBIRTH_ACTION_1;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_REBIRTH_ACTION_2;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_OPERATIONAL_BEHAVIOR_REBIRTH_ACTION_3;
@@ -194,7 +194,7 @@ public class ReceiveCommandTest extends TCKTest {
 	}
 
 	private void sendRebirth(boolean isNode) {
-		String topicName = TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/";
+		String topicName = TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/";
 		if (isNode) {
 			state = TestStatus.SENDING_NODE_REBIRTH;
 			topicName += TOPIC_PATH_NCMD + "/" + edgeNodeId;
@@ -319,7 +319,7 @@ public class ReceiveCommandTest extends TCKTest {
 		logger.info("Edge - Receive Command test - PUBLISH - topic: {}, state: {} ", topic, state);
 
 		if (state == TestStatus.EXPECT_NODE_BIRTH
-				&& topic.equals(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId)) {
+				&& topic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId)) {
 			if (deviceId == null) {
 				log("Edge " + edgeNodeId + " is now online, sending rebirth");
 				sendRebirth(true);
@@ -328,13 +328,13 @@ public class ReceiveCommandTest extends TCKTest {
 				state = TestStatus.EXPECT_DEVICE_BIRTH;
 			}
 		} else if (state == TestStatus.EXPECT_DEVICE_BIRTH && topic.equals(
-				TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/" + TOPIC_PATH_DBIRTH + "/" + edgeNodeId + "/" + deviceId)) {
+				TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DBIRTH + "/" + edgeNodeId + "/" + deviceId)) {
 			log("Device " + deviceId + " is now online, sending rebirth");
 			sendRebirth(true);
 		} else if (state == TestStatus.SENDING_NODE_REBIRTH) {
 			String[] levels = topic.split("/");
 
-			if (levels[0].equals(TOPIC_ROOT_SP_BV_1_0) && levels[1].equals(groupId) && levels[3].equals(edgeNodeId)) {
+			if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(groupId) && levels[3].equals(edgeNodeId)) {
 				if (levels.length == 4 && levels[2].equals(TOPIC_PATH_NBIRTH)) {
 					log("Node birth received - ClientId  " + clientId);
 					edgeNodeClientId = clientId;

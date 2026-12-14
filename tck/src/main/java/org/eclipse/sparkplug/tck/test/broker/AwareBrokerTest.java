@@ -19,7 +19,7 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.SPARKPLUG_AWARE_RO
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_DBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NBIRTH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_BV_1_0;
+import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.CONFORMANCE_MQTT_AWARE_BASIC;
 // TODO(pre-existing, not #598): the conformance-mqtt-aware NBIRTH/DBIRTH MQTT_TOPIC, MQTT_RETAIN, and
 // STORE statements were removed from the Conformance chapter by an earlier rework and never updated
@@ -145,7 +145,7 @@ public class AwareBrokerTest extends TCKTest {
 
 		if (clientId.equals("AwareTestSubscriber")) {
 			logger.info("AWARE:: Broker - {} - connect - clientId: {}", getName(), clientId);
-			createSubscriptionToSysTopic(TOPIC_ROOT_SP_BV_1_0 + "/" + groupId + "/#");
+			createSubscriptionToSysTopic(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/#");
 		}
 	}
 
@@ -186,7 +186,7 @@ public class AwareBrokerTest extends TCKTest {
 
 	private boolean isUsedTopic(String topic) {
 		final String[] topicLevels = topic.split("/");
-		boolean isSparkplugTopic = topicLevels[0].equals(TOPIC_ROOT_SP_BV_1_0);
+		boolean isSparkplugTopic = topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0);
 		if (isSparkplugTopic && topicLevels[1].equals(groupId) && topicLevels[3].equals(edgeNodeId)) {
 			logger.debug("AWARE:: Broker - Found a topic for used group and edge nodes {}", topic);
 			return true;

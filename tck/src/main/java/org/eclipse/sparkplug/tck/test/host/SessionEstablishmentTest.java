@@ -467,7 +467,7 @@ public class SessionEstablishmentTest extends TCKTest {
 			final WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			logger.info("   checkDeathMessage willPublishPacket: topic={}", willPublishPacket.getTopic(), state);
 
-			// Topic is spBv1.0/STATE/{host_application_id}
+			// Topic is spPv4.0/STATE/{host_application_id}
 			final boolean topicIsValid =
 					willPublishPacket.getTopic().equals(Constants.TOPIC_ROOT_STATE + "/" + hostApplicationId);
 			overallResult = topicIsValid;
@@ -552,7 +552,7 @@ public class SessionEstablishmentTest extends TCKTest {
 			section = Sections.TOPICS_BIRTH_MESSAGE_STATE,
 			id = ID_HOST_TOPIC_PHID_BIRTH_SUB_REQUIRED)
 	private boolean checkSubscribes(final boolean shouldBeSubscribed) {
-		final List<String> namespaceTopicFilter = List.of(Constants.TOPIC_ROOT_SP_BV_1_0 + "/#");
+		final List<String> namespaceTopicFilter = List.of(Constants.TOPIC_ROOT_SP_PV_4_0 + "/#");
 		String prefix = Constants.TOPIC_ROOT_STATE + "/";
 		final List<String> stateTopicFilter = List.of(prefix + hostApplicationId, prefix + "+", prefix + "#");
 		boolean isSubscribed = false;
@@ -643,7 +643,7 @@ public class SessionEstablishmentTest extends TCKTest {
 
 		boolean overallResult = false;
 
-		// Topic is spBv1.0/STATE/{host_application_id}
+		// Topic is spPv4.0/STATE/{host_application_id}
 		final boolean topicIsValid = packet.getTopic().equals(Constants.TOPIC_ROOT_STATE + "/" + hostApplicationId);
 		overallResult = topicIsValid;
 
