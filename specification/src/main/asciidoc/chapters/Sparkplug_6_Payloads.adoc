@@ -210,6 +210,9 @@ enum DataType {
 
     // Structured Value Types
     Location        = 36;        // A geographic position - the value is carried in the TypedValue 'location_value' field
+
+    // Document Type
+    Document        = 37;        // A JSON document - the value is carried in the TypedValue 'string_value' field
 }
 
 // Per-metric operation, used only within NMMETA/DMMETA (modified metadata) messages to denote a
@@ -1651,7 +1654,7 @@ Acme/Dublin/Packaging/spPv4.0/DDATA/EdgeNode1/Line3
 [[payloads_p_template_choosing]]
 ===== Choosing How to Express Structure
 
-Non-normative comment: Sparkplug offers three ways to express that data is structured, and they are
+Non-normative comment: Sparkplug offers four ways to express that data is structured, and they are
 not so much alternatives to one another as choices about where the structure lives.
 
 A Template expresses structure in the type system. It is the right choice when the same shape
@@ -1666,14 +1669,26 @@ link:#topics_device_tokens_element[device_tokens Element] section. This is the r
 consuming application should be able to subscribe to part of the structure without receiving the
 rest.
 
+A Document expresses structure inside a value, as the link:#payloads_p_document[Document] section
+describes. It is the right choice when the structure is defined somewhere other than in Sparkplug,
+such as a recipe, a GeoJSON feature, or a vendor's own schema.
+
 These compose. A Sparkplug Device addressed by device_tokens may report Template Instances whose
 metric names carry a folder path. A useful way to choose is to ask what a consuming application
 needs. If it needs to recognize a recurring shape, use a Template. If it needs to subscribe to a
 subset, use device_tokens. If it needs neither, a metric name is sufficient.
 
-Non-normative comment: Of the three, a Template is the only one that is not interchangeable with the
-others. The split between metric-name folders and device_tokens may be changed without altering a
-metric's fully-qualified name, as described in the
+Non-normative comment: a Document is the one of the four whose structure this specification does not
+describe. A Template's shape is part of an Edge Node's metric structure and therefore part of the
+definition identifier, so changing it obliges every consuming application to re-resolve that Edge
+Node's metadata, as the paragraphs below describe. A Document's contents are a value component, so
+they are outside the definition identifier entirely and a publisher may change the shape of a
+document without any consuming application being told. That is the right trade for an externally
+defined document and the wrong one for recurring plant structure, which belongs in a Template.
+
+Non-normative comment: Of the first three, a Template is the only one that is not interchangeable
+with the others. The split between metric-name folders and device_tokens may be changed without
+altering a metric's fully-qualified name, as described in the
 link:#topics_device_tokens_element[device_tokens Element] section. Moving data into or out of a
 Template changes the payload structure and the definition identifier, and therefore requires
 consuming applications to resynchronize.
@@ -1996,7 +2011,140 @@ the ground is undefined while it is stationary, so heading is omitted.
 }
 ----
 
+[[payloads_p_document]]
+==== Document
 
+A Sparkplug Document is a JSON document carried as the value of a Metric. A metric whose datatype is
+Document carries JSON, and a consuming application may rely on that without inspecting metadata that
+is optional and easy to omit. The document is carried as text in both of the encodings this
+specification defines: in the Google Protocol Buffers encoding it occupies the string_value field of
+the Metric's TypedValue, and in the JSON encoding it is a JSON string, as the
+link:#payloads_json_document[Document] section of the JSON Payload Definition requires.
+
+* [tck-testable tck-id-payloads-document-value]#[yellow-background]*[tck-id-payloads-document-value] In
+the Google Protocol Buffers encoding, a Metric whose datatype is Document and that carries a value
+MUST carry it in the string_value field of its TypedValue.*#
+** Non-normative comment: a Document metric whose value is null carries no value at all, as the
+link:#payloads_p_typedvalue[TypedValue] section describes, so this rule and the two below apply only
+where a value is present.
+* [tck-testable tck-id-payloads-document-json]#[yellow-background]*[tck-id-payloads-document-json] A
+publishing application MUST publish, as the value of a Document, a well-formed JSON text as defined
+in RFC 8259.*#
+* [tck-testable tck-id-payloads-document-structured]#[yellow-background]*[tck-id-payloads-document-structured] A
+publishing application MUST publish, as the value of a Document, a JSON text whose top-level value
+is a JSON object or a JSON array.*#
+** Non-normative comment: a top-level scalar is excluded because every scalar JSON value already has
+a Sparkplug datatype of its own. A JSON number is a Double, a JSON string is a String, and a JSON
+true or false is a Boolean, each of which a consuming application can use without parsing anything.
+Restricting a Document to the structured forms therefore takes nothing away, and it lets a consuming
+application treat every Document as something it can index into.
+* [tck-testable tck-id-payloads-document-unique-members]#[yellow-background]*[tck-id-payloads-document-unique-members] A
+publishing application SHOULD publish a Document in which the member names of each JSON object are
+unique.*#
+** Non-normative comment: RFC 8259 states that the behaviour of a parser given an object with
+duplicate member names is unpredictable. Some parsers keep the first such member, some keep the
+last, some report an error, and some return every one of them. A Document carrying duplicates
+therefore means different things to different consuming applications, and a publisher cannot tell
+which it will get. This is a SHOULD rather than a MUST because a Document may be relayed verbatim
+from a source this specification does not govern, and rewriting it to remove a duplicate would
+defeat the preservation the link:#payloads_json_document[Document] section of the JSON Payload
+Definition describes.
+* [tck-testable tck-id-payloads-document-unparseable-quality]#[yellow-background]*[tck-id-payloads-document-unparseable-quality] A
+consuming application that cannot parse the value of a Document metric, or that parses it to a value
+that is neither a JSON object nor a JSON array, MUST treat that metric as carrying a value whose
+quality severity is Bad, as defined in the link:#payloads_p_quality_severity[Severity] section,
+whatever quality the metric itself carries.*#
+* [tck-testable tck-id-payloads-document-unparseable-payload]#[yellow-background]*[tck-id-payloads-document-unparseable-payload] A
+consuming application that cannot parse the value of a Document metric, or that parses it to a value
+that is neither a JSON object nor a JSON array, MUST continue to process the remaining metrics of
+the payload that carried it.*#
+** Non-normative comment: a document a consuming application cannot use is a defect in one metric,
+not in the payload that carried it. Discarding the payload would also discard the sequence number in
+its header, which would leave the consuming application out of step with the Edge Node and force a
+rebirth, as the link:#operational_behavior_rebirth[Rebirth] section describes, over a single
+unusable value.
+* [tck-testable tck-id-payloads-document-content-type]#[yellow-background]*[tck-id-payloads-document-content-type] If
+a Document metric includes the MetaData content_type field, that content type MUST be
+application/json or MUST carry the '+json' structured syntax suffix defined in RFC 6839.*#
+** Non-normative comment: a content_type narrows a Document rather than contradicting it. The
+datatype says the value is JSON; a content_type of application/geo+json or of a vendor's own
+'+json' media type says which JSON it is. A consuming application that does not recognise the
+content type still parses the value as JSON. Naming the suffix rather than the idea of JSON syntax
+is what makes this decidable from the payload: a media type that does not say it is JSON cannot be
+told from one that is.
+** Non-normative comment: a content_type describes the shape of the document and nothing more.
+Receiving a Document metric does not oblige a consuming application to retrieve any network
+resource named by the document or implied by its content type, and an application that chooses to
+process a document according to its media type does so as a decision of its own, configured out of
+band.
+
+Non-normative comment: these obligations apply when a consuming application parses the value. An
+application MAY defer parsing until it uses the document, and an application that only stores or
+forwards a Document metric need not parse it at all.
+
+Non-normative comment: a Document is the first value this specification asks a consuming application
+to parse as structured data rather than read as a scalar or hold as an opaque blob, and its contents
+are chosen by the Edge Node that published it. A consuming application is therefore expected to
+bound that parse, and a value that exceeds the bounds it sets is one it cannot parse, handled as the
+rules on an unparseable value above require. The dimensions worth bounding are the nesting depth of
+the document, its total
+length, the number of members of an object and elements of an array, the length of an individual
+string, and the magnitude and digit count of a number. A short document can be expensive without
+being large, so a limit on length alone is not enough.
+
+Non-normative comment: a DataSet.Column and a Template Parameter accept only the Basic Data Types,
+and a property value accepts only the Basic Data Types and the Additional PropertyValue Types, as
+the link:#payloads_p_dataset_column[DataSet.Column] section, the
+link:#payloads_p_template_parameter[Template Parameter] section, and the
+link:#payloads_p_propertyvalue[PropertyValue] section each require, so a Document is not permitted
+in any of those positions. A Document is permitted as the value of a Metric, including a Metric
+that is a member of a Template and a Metric that is an argument or a result of a Command.
+
+Non-normative comment: a Document is a single metric value and cannot be divided with the multi-part
+machinery, which this specification defines only for File metrics: a multi-part metric carries a
+byte array and a content_type of application/octet-stream, as the
+link:#payloads_p_file_publishing[File Publishing] section requires, and a Document carries neither.
+A document large enough to delay the messages published behind it on the same topic, for the reason
+the link:#payloads_p_metadata[MetaData] section gives for is_multi_part, is better served by
+compressing the payload, as the link:#payloads_p_compression[Compression] section describes, or by
+publishing the content as a multi-part File and accepting that the obligation this datatype carries
+is given up.
+
+[[payloads_p_document_example]]
+===== Document Example
+
+The following is a non-normative example of a Document metric as it appears in a DDATA message on
+the spJv4.0 namespace. The value is a JSON string whose contents are the document text, escaped as
+RFC 8259 requires, rather than an inline JSON object.
+
+----
+{
+        "name": "Recipe/Active",
+        "datatype": "Document",
+        "timestamp": 1700000000000000000,
+        "value": "{\"id\":\"R-1184\",\"steps\":[{\"setpoint\":72.5},{\"setpoint\":80.0}]}"
+}
+----
+
+The document the value carries is the following text.
+
+----
+{"id":"R-1184","steps":[{"setpoint":72.5},{"setpoint":80.0}]}
+----
+
+The same metric as it appears in the DMETA that defines it. The content_type is a definition
+component, so it is carried here rather than alongside the value, as the
+link:#payloads_p_metric[Metric] section requires. The datatype appears in both because the JSON
+encoding flattens a Metric's TypedValue into the enclosing Metric, so a metric carrying a value has
+a single 'datatype' key which is the TypedValue's rather than the Metric's own.
+
+----
+{
+        "name": "Recipe/Active",
+        "datatype": "Document",
+        "metadata": { "content_type": "application/json" }
+}
+----
 [[payloads_p_datatypes]]
 ==== Data Types
 
@@ -2061,6 +2209,9 @@ enum DataType {
 
     // Structured Value Types
     Location        = 36;        // A geographic position - the value is carried in the TypedValue 'location_value' field
+
+    // Document Type
+    Document        = 37;        // A JSON document - the value is carried in the TypedValue 'string_value' field
 }
 ----
 
@@ -2348,6 +2499,13 @@ Metric _command_ field rather than the _value_ field.
 value in the location_value field of its TypedValue.
 *** Google Protocol Buffer Type: none – defined in Sparkplug
 *** Sparkplug enum value: 36
+
+[[payloads_p_datatype_document]]
+* *Document Type*
+** _Document_
+*** A JSON document as defined link:#payloads_p_document[here], carried as text
+*** Google Protocol Buffer Type: string
+*** Sparkplug enum value: 37
 
 [[payloads_payload_representation_on_host_applications]]
 ==== Payload Representation on Host Applications
@@ -4301,6 +4459,44 @@ already known and a JSON array can hold a null directly.
 DataSet.Column MUST carry its values as a single JSON array under the key 'values', one entry per
 row, with each element represented according to the scalar mapping for the column's datatype and a
 null cell represented as a JSON null.*#
+
+[[payloads_json_document]]
+===== Document
+
+A Document is the one value whose JSON representation does not follow from the scalar mapping in an
+obvious way. Its Protocol Buffers type is string, so the scalar mapping gives a JSON string, but the
+value it holds is itself JSON and a reader will reasonably expect to see it inline.
+
+[tck-testable tck-id-payloads-json-document-escaped]#[yellow-background]*[tck-id-payloads-json-document-escaped] The
+value of a Metric whose datatype is Document, where a value is present, MUST be represented as a
+JSON string containing the text of the document, escaped as RFC 8259 requires, and MUST NOT be
+represented as an inline JSON object or array.*#
+
+Non-normative comment: an inline representation was considered and rejected. The reason is symmetry
+between the two encodings. A Document is a string in the Google Protocol Buffers encoding, so
+carrying it as a string here means the same characters are on the wire either way and a conversion
+in either direction is a copy rather than a re-encoding. An inline representation would have made
+the JSON encoding of a Document the only value whose conversion to the Google Protocol Buffers
+encoding required serialising a JSON tree, and the result would have depended on which serialiser
+performed it.
+
+Non-normative comment: the escaped form also preserves the document itself. Because the document is
+carried as a string in both encodings, no implementation re-serialises the document when converting
+between them, so whitespace, the order of object members, and the way a number was written all
+survive a conversion from the Google Protocol Buffers encoding to this one and back unchanged. The
+escaping is not itself canonical: RFC 8259 permits any character to be escaped, so two conforming
+JSON payloads carrying the same document may differ byte for byte, and the reverse conversion is not
+guaranteed to reproduce the JSON payload it started from. An application that signs or hashes a
+document must therefore sign the document text rather than the value as it appeared in a JSON
+payload.
+
+Non-normative comment: the escaped form costs one byte for each quotation mark and backslash in the
+document, and costs a consuming application that wants the document a second parse. A payload whose
+content is dominated by a Document recovers most of the first cost through payload compression, as
+the link:#payloads_p_compression[Compression] section describes, because the escape sequences are
+among the most repetitive bytes in the payload. A consuming application that does not need the
+document pays neither cost, because skipping a JSON string is cheaper than skipping an inline
+object.
 
 [[payloads_json_content]]
 ===== Content and Compression
