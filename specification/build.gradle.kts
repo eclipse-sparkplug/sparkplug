@@ -149,8 +149,72 @@ val renameHtml by tasks.registering(Copy::class) {
     into(asciidoctorHtml.get().outputDirProperty)
 }
 
+/* ******************** duplicated enum consistency ******************** */
+
+// The Protocol Buffers enums appear twice in the Payloads chapter: once in the full schema listing
+// and once in the section that documents them. extractProtoSchema lifts only the first listing, so
+// a change made to one copy and not the other produces a specification whose normative schema and
+// whose prose disagree, with a green build. This compares the name/value pairs of every enum that
+// appears more than once and fails if they do not match. Comments and spacing are not compared,
+// because only the names and the values reach the wire.
+val checkDuplicatedEnums by tasks.registering {
+    group = "verification"
+    description = "Fails if an enum that appears more than once in the Payloads chapter disagrees between copies."
+    val chapter = layout.projectDirectory.file(
+        "src/main/asciidoc/chapters/Sparkplug_6_Payloads.adoc")
+    inputs.file(chapter)
+    val marker = layout.buildDirectory.file("checks/duplicated-enums.ok")
+    outputs.file(marker)
+    doLast {
+        val text = chapter.asFile.readText()
+        val block = Regex("^enum\\s+(\\w+)\\s*\\{\\R(.*?)^\\}", setOf(
+            RegexOption.DOT_MATCHES_ALL, RegexOption.MULTILINE))
+        val entry = Regex("^\\s*(\\w+)\\s*=\\s*(\\d+)\\s*;", RegexOption.MULTILINE)
+
+        val copies = linkedMapOf<String, MutableList<Map<String, String>>>()
+        for (m in block.findAll(text)) {
+            val name = m.groupValues[1]
+            val values = entry.findAll(m.groupValues[2])
+                .associate { it.groupValues[1] to it.groupValues[2] }
+            copies.getOrPut(name) { mutableListOf() }.add(values)
+        }
+        require(copies.isNotEmpty()) { "found no enum blocks in ${chapter.asFile}" }
+
+        val problems = mutableListOf<String>()
+        for ((name, all) in copies) {
+            if (all.size < 2) continue
+            val first = all[0]
+            for ((i, other) in all.withIndex().drop(1)) {
+                if (other == first) continue
+                val onlyFirst = first.keys - other.keys
+                val onlyOther = other.keys - first.keys
+                val differing = first.keys.intersect(other.keys).filter { first[it] != other[it] }
+                val detail = buildString {
+                    if (onlyFirst.isNotEmpty())
+                        append("\n    only in copy 1: " + onlyFirst.sorted().joinToString(", ") { "$it = ${first[it]}" })
+                    if (onlyOther.isNotEmpty())
+                        append("\n    only in copy ${i + 1}: " + onlyOther.sorted().joinToString(", ") { "$it = ${other[it]}" })
+                    for (k in differing.sorted())
+                        append("\n    $k is ${first[k]} in copy 1 and ${other[k]} in copy ${i + 1}")
+                }
+                problems += "enum $name: copy 1 and copy ${i + 1} disagree.$detail"
+            }
+        }
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                "The duplicated enum listings in ${chapter.asFile.name} disagree. " +
+                "Only the first listing reaches the extracted .proto, so the specification would " +
+                "ship a normative schema that its own Data Types section contradicts.\n\n" +
+                problems.joinToString("\n\n"))
+        }
+        val f = marker.get().asFile
+        f.parentFile.mkdirs()
+        f.writeText(copies.entries.joinToString("\n") { "${it.key}: ${it.value.size} copy/copies, ${it.value[0].size} values" } + "\n")
+    }
+}
+
 tasks.build {
-    dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml)
+    dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml, checkDuplicatedEnums)
 }
 
 
