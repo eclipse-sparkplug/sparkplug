@@ -2349,6 +2349,42 @@ value in the location_value field of its TypedValue.
 *** Google Protocol Buffer Type: none – defined in Sparkplug
 *** Sparkplug enum value: 36
 
+[[payloads_p_datatype_unrecognized]]
+==== Unrecognized Datatypes
+
+A consuming application may receive a Metric whose datatype is not one it recognizes. The
+requirements below state what it does with that Metric. They apply in both encodings.
+
+* [tck-testable tck-id-payloads-datatype-unrecognized-no-value]#[yellow-background]*[tck-id-payloads-datatype-unrecognized-no-value] A
+consuming application MUST NOT apply a value for a Metric whose datatype is not one it
+recognizes.*#
+* [tck-not-testable tck-id-payloads-datatype-unrecognized-not-unknown]#[yellow-background]*[tck-id-payloads-datatype-unrecognized-not-unknown] A
+consuming application MUST NOT treat a Metric whose datatype is not one it recognizes as a Metric
+whose datatype is Unknown.*#
+* [tck-testable tck-id-payloads-datatype-unrecognized-payload]#[yellow-background]*[tck-id-payloads-datatype-unrecognized-payload] A
+consuming application MUST continue to process the remaining Metrics of a payload that carries a
+Metric whose datatype is not one it recognizes, and MUST NOT treat the payload as malformed on that
+basis.*#
+
+Non-normative comment: the two encodings give an application different information about the same
+Metric, which is why the requirements are written in terms of what the application does rather than
+of what it can observe. In JSON the datatype is a name, so one the application does not know is
+apparent on reading it. In Google Protocol Buffers the DataType enumeration is declared closed, so
+a value outside the enumeration the application holds is not stored in the datatype field: the
+field reports Unknown and the value sent survives among the message's unknown fields. Where such a
+datatype carries its value in a TypedValue field that other datatypes also use, the Metric decodes
+as Unknown with that field populated, which is what the first requirement guards against.
+
+Non-normative comment: Unknown is itself a datatype a publishing application may send. An
+unrecognized datatype is a gap in what the consuming application knows; Unknown is a Metric the
+publishing application could not type. Treating them alike merges two conditions whose remedies
+differ.
+
+Non-normative comment: this is not the case the link:#payloads_json_field_naming[Field Naming]
+section covers when it requires an unrecognized object key to be ignored. An unrecognized field
+name is something the application does not need in order to read the rest; an unrecognized datatype
+describes a Metric it does need to read and cannot.
+
 [[payloads_payload_representation_on_host_applications]]
 ==== Payload Representation on Host Applications
 
