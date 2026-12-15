@@ -142,6 +142,22 @@ its current definition identifier for the Edge Node/Device, MUST recompute the d
 and on mismatch MUST obtain the full metadata or issue a REBIRTH request. If the previous definition
 identifier does not match, it MUST NOT apply the operations.*#
 
+Support for the Document datatype is required of a Host Application.
+
+* [tck-testable tck-id-conformance-host-document]#[yellow-background]*[tck-id-conformance-host-document] A
+Sparkplug Host Application MUST accept a Metric whose datatype is Document and MUST apply the
+requirements the link:#payloads_p_document[Document] section places on a consuming application to
+it.*#
+** Non-normative comment: a Document is the only datatype whose value a Host Application parses
+rather than reads, so it is the only one a Host Application could plausibly decline to implement.
+Allowing it to would make an Edge Node's choice of datatype determine which Host Applications can
+consume that Edge Node, which is the property the encoding requirements above exist to prevent.
+** Non-normative comment: bounding the parse is not the same as declining to support the datatype.
+A Host Application that refuses an oversized or deeply nested document, as the
+link:#payloads_p_document[Document] section permits, still reports the metric and still processes
+the rest of the payload, and is conformant. One that discards Document metrics, or the payloads
+carrying them, is not.
+
 [[conformance_mqtt_server]]
 ==== Sparkplug Compliant MQTT Server
 
