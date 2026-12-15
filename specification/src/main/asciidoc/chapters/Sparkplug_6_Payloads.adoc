@@ -2100,7 +2100,8 @@ RFC 8259 requires, rather than an inline JSON object.
 ----
 {
         "name": "Recipe/Active",
-        "timestamp": "1700000000000000000",
+        "datatype": "Document",
+        "timestamp": 1700000000000000000,
         "value": "{\"id\":\"R-1184\",\"steps\":[{\"setpoint\":72.5},{\"setpoint\":80.0}]}"
 }
 ----
@@ -2111,9 +2112,11 @@ The document the value carries is the following text.
 {"id":"R-1184","steps":[{"setpoint":72.5},{"setpoint":80.0}]}
 ----
 
-The same metric as it appears in the DMETA that defines it. The datatype and the content_type are
-definition components, so they are carried here rather than alongside the value, as the
-link:#payloads_p_metric[Metric] section requires.
+The same metric as it appears in the DMETA that defines it. The content_type is a definition
+component, so it is carried here rather than alongside the value, as the
+link:#payloads_p_metric[Metric] section requires. The datatype appears in both because the JSON
+encoding flattens a Metric's TypedValue into the enclosing Metric, so a metric carrying a value has
+a single 'datatype' key which is the TypedValue's rather than the Metric's own.
 
 ----
 {
