@@ -543,9 +543,10 @@ message Payload {
 * Non-normative comment: this is what makes it inexpensive for a consuming application to evaluate a
 message before deciding whether to process it. A Host Application can read the descriptor sequence
 number to determine whether a message belongs to a stream it is tracking, the bd_seq number to
-determine whether it belongs to a session it currently holds, or the definition identifier to
-determine whether it already holds the metric structure the message reports against, without
-decoding any metrics.
+determine whether it belongs to a session it currently holds, the definition identifier to
+determine whether it already holds the metric structure the message reports against, or the
+is_historical flag to determine whether the message reports current values at all, without decoding
+any metrics.
 
 [[payloads_p_payload_header]]
 ===== Header
@@ -705,6 +706,13 @@ consuming application MUST ignore the is_historical flag in a message that does 
 **** [tck-testable tck-id-payloads-historical-not-current]#[yellow-background]*[tck-id-payloads-historical-not-current] A
 consuming application MUST NOT treat a value carried in a message with the is_historical flag set as
 the current value of the metric that reports it.*#
+**** [tck-testable tck-id-payloads-historical-bd-seq]#[yellow-background]*[tck-id-payloads-historical-bd-seq] A
+message with the is_historical flag set MUST carry the bd_seq number of the Sparkplug session in
+which it is published.*#
+***** Non-normative comment: a value recorded while an Edge Node was offline is delivered in the
+session the Edge Node holds when it publishes it, not in the session it held when the value was
+acquired. The time the value records is carried by its own timestamp, which is what places it in
+the past; the bd_seq number identifies the session responsible for delivering it.
 **** [tck-testable tck-id-payloads-historical-ordered]#[yellow-background]*[tck-id-payloads-historical-ordered] A
 message with the is_historical flag set MUST carry its metric values in chronological order by value
 change time.*#
