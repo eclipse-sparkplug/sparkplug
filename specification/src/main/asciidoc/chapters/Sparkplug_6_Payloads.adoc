@@ -4653,6 +4653,7 @@ Sparkplug JSON payload MUST validate against the JSON Schema below.*#
                 { "type": [ "string", "boolean" ] },
                 { "$ref": "#/$defs/number" },
                 { "type": "array", "items": { "$ref": "#/$defs/arrayElement" } },
+                { "$ref": "#/$defs/location" },
                 { "$ref": "#/$defs/dataset" },
                 { "$ref": "#/$defs/template" },
                 { "$ref": "#/$defs/propertyset" },
@@ -4685,6 +4686,7 @@ Sparkplug JSON payload MUST validate against the JSON Schema below.*#
         },
         "propertyvalue": {
             "type": "object",
+            "required": [ "datatype" ],
             "properties": {
                 "datatype": { "$ref": "#/$defs/datatype" },
                 "is_null": { "type": "boolean" },
@@ -4705,13 +4707,28 @@ Sparkplug JSON payload MUST validate against the JSON Schema below.*#
                 "engUnit": { "type": "string" }
             }
         },
+        "location": {
+            "type": "object",
+            "required": [ "latitude", "longitude" ],
+            "properties": {
+                "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+                "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+                "altitude": { "type": "number" },
+                "h_accuracy": { "type": "number", "minimum": 0 },
+                "v_accuracy": { "type": "number", "minimum": 0 },
+                "speed": { "type": "number", "minimum": 0 },
+                "heading": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 }
+            }
+        },
         "dataset": {
             "type": "object",
+            "required": [ "columns" ],
             "properties": {
                 "columns": {
                     "type": "array",
                     "items": {
                         "type": "object",
+                        "required": [ "name", "datatype", "values" ],
                         "properties": {
                             "name": { "type": "string" },
                             "datatype": { "$ref": "#/$defs/datatype" },
@@ -4723,6 +4740,7 @@ Sparkplug JSON payload MUST validate against the JSON Schema below.*#
         },
         "template": {
             "type": "object",
+            "required": [ "is_definition" ],
             "properties": {
                 "version": { "type": "string" },
                 "template_ref": { "type": "string" },
