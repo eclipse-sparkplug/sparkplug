@@ -236,3 +236,26 @@ Will Message, and the Host Application cannot correct anything while it is disco
 Sparkplug Host Application and Edge Node credentials so that no two MQTT clients are able to connect
 using the same MQTT Client ID closes this, and is worth considering alongside the topic ACLs
 themselves.
+
+[[security_implementation_notes_payload_content]]
+==== Payload Content
+
+The notes above address who may publish and subscribe on which topic. Some of the datatypes defined
+in the link:#payloads_p_datatypes[Datatypes] section also raise considerations about what a payload
+carries.
+
+A link:#payloads_p_location[Location] metric is personal data in many jurisdictions whenever the
+position can be associated with an individual, which is usually the case for a vehicle, a handheld
+device, or any other person operated asset. The topics carrying it warrant ACLs narrowed to the
+consumers that need them, in addition to the encrypted transport described above, and that data
+deserves the same treatment on retention and access as any other personal data a deployment holds.
+
+The contents of a link:#payloads_p_document[Document] are supplied by an Edge Node and are not
+validated by Sparkplug. A Document is required to be a JSON object or array precisely so that a
+consuming application can index into it, and the keys and values it finds there frequently reach
+user interfaces, queries, file paths, and tag paths. A consuming application should treat them as
+untrusted input.
+
+Data carried inside a Document, a Bytes, or a File metric is opaque to the metric model and so is
+not visible to anyone reviewing an Edge Node's namespace. Credentials, connection strings, and
+operator identifiers placed inside one escape the scrutiny they would receive as named metrics.
