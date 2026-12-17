@@ -797,8 +797,9 @@ its group.
 component of a Metric belongs to one of the following groups, in the role it is playing. The
 'identity' components are name and alias. The 'definition' components are datatype, is_transient,
 properties, the metadata a metric carries to describe itself, the Command Definition carried in the
-command field, and the Template Definition or Template Instance declaration carried in the value
-field of a metric in an NMETA or DMETA, together with the Template Parameters either one carries.
+command field, the Template Definition or Template Instance declaration carried in the value field
+of a metric in an NMETA or DMETA, and the Template Parameters carried by a Template Definition or a
+Template Instance wherever either appears.
 The 'value' components are value, is_null, quality, quality_context, timestamp, is_historical, and
 the MetaData a metric carries for a file publish. The 'role' components are source, operation, and
 the Command Request and Command Response carried in the command field.*#
@@ -1391,8 +1392,8 @@ Template Definition MUST include all parameters that will be included in the cor
 Instances.*#
 *** [tck-testable tck-id-payloads-template-definition-parameters-default]#[yellow-background]*[tck-id-payloads-template-definition-parameters-default] A
 Template Definition MAY include values for parameters in the Template Definition parameters.*#
-**** These act as the defaults for any template instances that don't include parameter values in the
-NBIRTH or DBIRTH messages.
+**** These act as the defaults for any Template Instances that do not include parameter values in
+their declaration.
 
 * *Template Instance*
 ** This is an instance of a Sparkplug Template.
@@ -1413,10 +1414,14 @@ included in the corresponding template definition.*#
 **** A Template Instance does not need to be a complete set of all member metrics that were included
 in the Template Definition.
 *** [tck-testable tck-id-payloads-template-instance-parameters]#[yellow-background]*[tck-id-payloads-template-instance-parameters] A
-Template Instance MAY include parameter values for any parameters that were included in the
-corresponding Template Definition.*#
+Template Instance declaration carried in an NMETA or DMETA MAY include parameter values for any
+parameters that were included in the corresponding Template Definition.*#
+**** These are the Instance's overrides of the Definition's defaults. A Template Parameter is a
+definition component, so it is carried by the declaration rather than alongside a value; see the
+link:#payloads_p_metric[Metric] section.
 **** If a parameter value was included in the Template Definition but not in the Template Instance
-the value of that parameter is implicitly the default value from the Template Definition.
+declaration, the value of that parameter is implicitly the default value from the Template
+Definition.
 
 A Sparkplug Template includes the following components.
 
