@@ -1821,18 +1821,46 @@ Command Response MUST include a status.*#
 successful execution of a command that defines results, a Command Response MUST include a result
 value for every result included in the corresponding Command Definition.*#
 
+* *Templates as Arguments and Results*
+** An argument or a result MAY be a Template, so that a command can take or return a structured
+input or output rather than a set of scalars.
+*** [tck-testable tck-id-payloads-command-template-ref]#[yellow-background]*[tck-id-payloads-command-template-ref] An
+argument or result whose datatype is Template MUST carry a template_ref naming a Template Definition
+carried in the NMETA of the Edge Node that publishes the Command Definition.*#
+**** Non-normative comment: Template Definitions are carried in the Edge Node's NMETA, as the
+link:#payloads_p_template[Template] section requires, including where the command belongs to one of
+its Devices. A Host Application that invokes such a command therefore already holds the Definition
+it needs to construct the argument.
+*** [tck-testable tck-id-payloads-command-template-compatible]#[yellow-background]*[tck-id-payloads-command-template-compatible] An
+argument value in a Command Request, or a result value in a Command Response, whose corresponding
+definition is a Template is datatype compatible with that definition only if it carries the same
+template_ref.*#
+*** [tck-testable tck-id-payloads-command-template-members]#[yellow-background]*[tck-id-payloads-command-template-members] A
+Template carried as an argument value in a Command Request, or as a result value in a Command
+Response, MUST include every member of the Template Definition its template_ref names.*#
+**** Non-normative comment: this is the rule that applies to a Template Instance in a BIRTH rather
+than the one that applies to a Template Instance in a DATA message. A DATA message reports a change
+against state the receiver already holds, so a subset is meaningful there. An invocation and its
+response carry no such prior state, so every member is required.
+**** A member that is itself a Template is subject to the same requirement, so a nested Template
+carries every member of its own Definition.
+*** [tck-testable tck-id-payloads-command-template-no-array]#[yellow-background]*[tck-id-payloads-command-template-no-array] An
+argument or result MUST NOT have a datatype of TemplateArray.*#
+*** Non-normative comment: a Template Parameter is a definition component, so an argument or result
+value carries none. A Template argument is parameterized by the Definition its template_ref names.
+
 A Sparkplug Command includes the following components.
 
 * *arguments*
 ** This is an array of Metric objects representing the inputs to the command. In a Command
 Definition each argument is a definition (a name and datatype with no value). In a Command Request
-each argument carries the value supplied for that invocation. Arguments MAY be Template instances to
-represent structured or complex inputs.
+each argument carries the value supplied for that invocation. An argument MAY be a Template, as the
+Templates as Arguments and Results group above describes.
 * *results*
 ** This is an array of Metric objects representing the outputs of the command. In a Command
 Definition each result is a definition (a name and datatype with no value). In a Command Response
-each result carries the returned value. Results MAY be Template instances to represent structured or
-complex outputs.
+each result carries the returned value. A result MAY be a Template, as the Templates as Arguments and
+Results group above describes.
 * *correlation_id*
 ** [tck-testable tck-id-payloads-command-correlation-type]#[yellow-background]*[tck-id-payloads-command-correlation-type] If
 included, the correlation_id MUST be a UTF-8 string.*#
