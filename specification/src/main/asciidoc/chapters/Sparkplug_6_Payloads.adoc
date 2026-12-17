@@ -2507,6 +2507,57 @@ value in the location_value field of its TypedValue.
 *** Google Protocol Buffer Type: string
 *** Sparkplug enum value: 37
 
+[[payloads_p_datatype_unrecognized]]
+==== Unrecognized Datatypes
+
+A consuming application may receive a Metric whose datatype is not one it recognizes. The
+requirements below state what it does with that Metric. They apply in both encodings.
+
+* [tck-testable tck-id-payloads-datatype-unrecognized-no-value]#[yellow-background]*[tck-id-payloads-datatype-unrecognized-no-value] A
+consuming application MUST NOT apply a value for a Metric whose datatype is not one it
+recognizes.*#
+* [tck-not-testable tck-id-payloads-datatype-unrecognized-not-unknown]#[yellow-background]*[tck-id-payloads-datatype-unrecognized-not-unknown] A
+consuming application MUST NOT treat a Metric whose datatype is not one it recognizes as a Metric
+whose datatype is Unknown.*#
+* [tck-testable tck-id-payloads-datatype-unrecognized-payload]#[yellow-background]*[tck-id-payloads-datatype-unrecognized-payload] A
+consuming application MUST continue to process the remaining Metrics of a payload that carries a
+Metric whose datatype is not one it recognizes, and MUST NOT treat the payload as malformed on that
+basis.*#
+* [tck-testable tck-id-payloads-datatype-unrecognized-defid]#[yellow-background]*[tck-id-payloads-datatype-unrecognized-defid] A
+consuming application that cannot recompute the definition identifier because a Metric's datatype
+is not one it recognizes MUST NOT issue a Rebirth Request on that basis, and MUST treat the
+definition identifier published by the Edge Node as the identifier of the definitions it holds.*#
+
+Non-normative comment: the two encodings give an application different information about the same
+Metric, which is why the requirements are written in terms of what the application does rather than
+of what it can observe. In JSON the datatype is a name, so one the application does not know is
+apparent on reading it. In Google Protocol Buffers the DataType enumeration is declared closed, so
+a value outside the enumeration the application holds is not stored in the datatype field: the
+field reads as absent, only the accessor's default renders it as Unknown, and the value sent
+survives among the message's unknown fields. An absent datatype in a metadata message is therefore
+indistinguishable from one that was never set unless the unknown fields are inspected. Where such a
+datatype carries its value in a TypedValue field that other datatypes also use, the Metric decodes
+with that field populated and no datatype to describe it, which is what the first requirement
+guards against.
+
+Non-normative comment: Unknown is itself a datatype a publishing application may send. An
+unrecognized datatype is a gap in what the consuming application knows; Unknown is a Metric the
+publishing application could not type. Treating them alike merges two conditions whose remedies
+differ.
+
+Non-normative comment: this is not the case the link:#payloads_json_field_naming[Field Naming]
+section covers when it requires an unrecognized object key to be ignored. An unrecognized field
+name is something the application does not need in order to read the rest; an unrecognized datatype
+describes a Metric it does need to read and cannot.
+
+Non-normative comment: the datatype is part of the metadata projection the
+link:#payloads_p_definition_identifier[Definition Identifier] section defines, so an application
+that cannot name a datatype cannot build the projection and cannot recompute the hash. Without the
+requirement above it would read that as a mismatch and request a rebirth, the Edge Node would
+republish the same definitions, and the exchange would repeat without ever reaching the behaviour
+the rest of this section describes. The application gives up independent verification of those
+definitions, which costs it nothing it had: it cannot interpret the Metric in question either way.
+
 [[payloads_payload_representation_on_host_applications]]
 ==== Payload Representation on Host Applications
 
@@ -2555,6 +2606,9 @@ definition, or to any Template definition MUST result in a different definition 
 * [tck-testable tck-id-payloads-defid-hash-recompute]#[yellow-background]*[tck-id-payloads-defid-hash-recompute] A
 consumer MUST be able to recompute the definition identifier from the assembled metadata and obtain a
 value identical to the one published by the Edge Node.*#
+** Non-normative comment: a consumer that does not recognize the datatype of one of the metrics
+cannot build the projection and so cannot do this. The
+link:#payloads_p_datatype_unrecognized[Unrecognized Datatypes] section states what it does instead.
 
 The sections that follow describe the payload of each message type. The per-message requirements
 themselves are stated once, in the 'Payload (X)' section of the
