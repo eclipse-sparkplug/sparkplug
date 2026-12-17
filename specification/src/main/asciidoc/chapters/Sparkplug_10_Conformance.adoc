@@ -16,6 +16,37 @@ ifndef::assetsdir[:assetsdir:]
 [[conformance]]
 == Conformance
 
+[[conformance_definition]]
+=== Conforming to a Profile
+
+The sections below list the requirements that are specific to each conformance profile. They are not
+the complete set of requirements an implementation of that profile meets. The normative statements
+made throughout this specification are part of the conformance criteria of the profiles they apply
+to, and an implementation is conformant only if it satisfies those as well.
+
+* [tck-not-testable tck-id-conformance-profile-statements]#[yellow-background]*[tck-id-conformance-profile-statements] An
+implementation conforms to a conformance profile when it satisfies every normative statement in this
+specification that applies to that profile.*#
+* [tck-not-testable tck-id-conformance-profile-subject]#[yellow-background]*[tck-id-conformance-profile-subject] A
+normative statement whose subject names a Sparkplug application type applies to every implementation
+of that type.*#
+** Non-normative comment: the consolidated list in link:#appendix_b[Appendix B] is a convenience and
+is not itself normative. The statement as it appears in the chapter that makes it governs.
+
+Some capabilities this specification defines are optional, and the requirements governing them apply
+only to an implementation that offers them. Examples are an Edge Node that exposes Command metrics,
+a Host Application that invokes Commands, and a Host Application that consumes part of a namespace
+rather than all of it.
+
+* [tck-not-testable tck-id-conformance-optional-unbound]#[yellow-background]*[tck-id-conformance-optional-unbound] An
+implementation that does not offer an optional capability is not bound by the normative statements
+that govern that capability.*#
+* [tck-not-testable tck-id-conformance-optional-bound]#[yellow-background]*[tck-id-conformance-optional-bound] An
+implementation that offers an optional capability MUST satisfy every normative statement that
+governs it.*#
+** Non-normative comment: offering a capability in part is therefore not conformant. The choice is
+whether to offer it, not which of its requirements to meet.
+
 [[conformance_profiles]]
 === Conformance Profiles
 
