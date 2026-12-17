@@ -646,16 +646,18 @@ link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] sectio
 [[payloads_desc_ndeath]]
 ====== Payload (NDEATH)
 
-* [tck-testable tck-id-topics-ndeath-payload]#[yellow-background]*[tck-id-topics-ndeath-payload] The
-NDEATH message contains a very simple payload that MUST only include a bd_seq number, so that the
-NDEATH event can be associated with the Sparkplug session it terminates.*#
+* [tck-testable tck-id-topics-ndeath-payload]#[yellow-background]*[tck-id-topics-ndeath-payload] An
+NDEATH message that is delivered as the Edge Node's registered MQTT Will Message contains a very
+simple payload that MUST only include a bd_seq number, so that the NDEATH event can be associated
+with the Sparkplug session it terminates.*#
 ** The bd_seq number in the NDEATH matches the bd_seq number carried in the NMETA, NBIRTH, and any
 NREBIRTH published in that same MQTT session. A Host Application correlates the NDEATH against
 whichever of those messages it holds, as required in the link:#payloads_p_ndeath[NDEATH] section.
 Since this is typically published by the MQTT Server on behalf of the Edge Node, information about
 the current state of the Edge Node and its devices is not and cannot be known. As a result,
-[tck-testable tck-id-topics-ndeath-seq]#[yellow-background]*[tck-id-topics-ndeath-seq] The NDEATH
-message MUST NOT include a sequence number.*#
+[tck-testable tck-id-topics-ndeath-seq]#[yellow-background]*[tck-id-topics-ndeath-seq] An NDEATH
+message that is delivered as the Edge Node's registered MQTT Will Message MUST NOT include a
+sequence number.*#
 
 The MQTT payload associated with this topic must include a Birth/Death sequence number used to track
 and synchronize Birth and Death sequences across the MQTT infrastructure. Since this payload will be

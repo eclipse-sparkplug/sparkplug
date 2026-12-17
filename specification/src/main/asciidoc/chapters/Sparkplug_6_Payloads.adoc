@@ -3535,7 +3535,12 @@ link:#payloads_p_command[Command Section] for the structure of a Command Respons
 messages MUST include an overall payload timestamp that denotes the time at which the message was
 published.*#
 * [tck-testable tck-id-payloads-nresp-seq]#[yellow-background]*[tck-id-payloads-nresp-seq] Every NRESP
-message MUST NOT include a sequence number.*#
+message MUST include a sequence number, ordered in the same way as a DATA message, continuing to
+increase by one from the previous message published by that Edge Node.*#
+** Non-normative comment: a Command Response is correlated to its request by the correlation_id
+rather than by its position in the stream, but it still occupies a position in it. Were it exempt, a
+lost NRESP would leave no gap for a Host Application to detect and the Host Application would wait
+on a correlation_id that is never answered.
 * [tck-testable tck-id-payloads-nresp-correlation]#[yellow-background]*[tck-id-payloads-nresp-correlation] An
 NRESP message MUST include the same correlation_id that was included in the NCMD Command Request that
 produced it.*#
@@ -3597,7 +3602,8 @@ link:#payloads_p_command[Command Section] for the structure of a Command Respons
 messages MUST include an overall payload timestamp that denotes the time at which the message was
 published.*#
 * [tck-testable tck-id-payloads-dresp-seq]#[yellow-background]*[tck-id-payloads-dresp-seq] Every DRESP
-message MUST NOT include a sequence number.*#
+message MUST include a sequence number, ordered in the same way as a DATA message, continuing to
+increase by one from the previous message published by that Edge Node.*#
 * [tck-testable tck-id-payloads-dresp-correlation]#[yellow-background]*[tck-id-payloads-dresp-correlation] A
 DRESP message MUST include the same correlation_id that was included in the DCMD Command Request that
 produced it.*#
@@ -3651,8 +3657,12 @@ The NDEATH messages are registered with the MQTT Server in the MQTT CONNECT pack
 Message'. This is used by Host Applications to know when an Edge Node has lost its MQTT connection
 with the MQTT Server.
 
-* [tck-testable tck-id-payloads-ndeath-seq]#[yellow-background]*[tck-id-payloads-ndeath-seq] Every
-NDEATH message MUST NOT include a sequence number.*#
+* [tck-testable tck-id-payloads-ndeath-seq]#[yellow-background]*[tck-id-payloads-ndeath-seq] An
+NDEATH message that is delivered as the Edge Node's registered MQTT Will Message MUST NOT include a
+sequence number.*#
+** An NDEATH that the Edge Node publishes directly carries one, as the
+link:#payloads_p_payload_header[Header] section requires. Whether a sequence number is present is
+how a Host Application tells the two apart.
 * [tck-testable tck-id-payloads-ndeath-will-message]#[yellow-background]*[tck-id-payloads-ndeath-will-message] An
 NDEATH message MUST be registered as a Will Message in the MQTT CONNECT packet.*#
 * [tck-testable tck-id-payloads-ndeath-will-message-qos]#[yellow-background]*[tck-id-payloads-ndeath-will-message-qos] The
