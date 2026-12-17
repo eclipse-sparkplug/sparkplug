@@ -81,7 +81,7 @@ NMETA/DMETA with retain true, rather than requiring a full Rebirth.*#
 
 A Sparkplug Host Application is typically at a 'central location' and primarily receives data from
 multiple Sparkplug Edge Nodes. It also may send command messages to Sparkplug Edge Nodes to write to
-outputs of Sparkplug Edge Nodes and/or Devices. Sparkplug Host Applications may also sends rebirth
+outputs of Sparkplug Edge Nodes and/or Devices. Sparkplug Host Applications may also send rebirth
 requests to Edge Nodes when required.
 
 A Sparkplug Host Application is not required to consume an entire Sparkplug namespace. A Host
@@ -118,8 +118,8 @@ the two encodings interoperable rather than two separate ecosystems.
 
 A Sparkplug Host Application announces its own availability to Edge Nodes.
 
-* [tck-testable tck-id-conformance-primary-host]#[yellow-background]*[tck-id-conformance-primary-host] Sparkplug
-Host Applications MUST publish 'STATE' messages that represent its Birth and Death Certificates.*#
+* [tck-testable tck-id-conformance-host-state]#[yellow-background]*[tck-id-conformance-host-state] Sparkplug
+Host Applications MUST publish 'STATE' messages that represent their Birth and Death Certificates.*#
 
 Support for invoking strongly typed commands is optional. A Host Application that invokes commands
 must do so in a conformant manner.

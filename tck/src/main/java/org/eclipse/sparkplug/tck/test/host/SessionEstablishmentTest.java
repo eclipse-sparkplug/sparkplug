@@ -15,7 +15,7 @@ package org.eclipse.sparkplug.tck.test.host;
 
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_STATE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.COMPONENTS_PH_STATE;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.CONFORMANCE_PRIMARY_HOST;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.CONFORMANCE_HOST_STATE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_BIRTH_MESSAGE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_BIRTH_PAYLOAD;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_BIRTH_PAYLOAD_TIMESTAMP;
@@ -30,7 +30,7 @@ import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_DEATH_RETAIN;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_DEATH_TOPIC;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_COMPONENTS_PH_STATE;
-import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_CONFORMANCE_PRIMARY_HOST;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_CONFORMANCE_HOST_STATE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_HOST_TOPIC_PHID_BIRTH_MESSAGE;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_HOST_TOPIC_PHID_BIRTH_PAYLOAD;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_HOST_TOPIC_PHID_BIRTH_PAYLOAD_TIMESTAMP;
@@ -157,7 +157,7 @@ import com.hivemq.extension.sdk.api.services.publish.PublishService;
 public class SessionEstablishmentTest extends TCKTest {
 	private static final @NotNull Logger logger = LoggerFactory.getLogger("Sparkplug");
 
-	public static final @NotNull List<String> testIds = List.of(ID_CONFORMANCE_PRIMARY_HOST,
+	public static final @NotNull List<String> testIds = List.of(ID_CONFORMANCE_HOST_STATE,
 			ID_MESSAGE_FLOW_PHID_SPARKPLUG_SUBSCRIPTION, ID_MESSAGE_FLOW_PHID_SPARKPLUG_STATE_PUBLISH,
 			ID_PRINCIPLES_BIRTH_CERTIFICATES_ORDER, ID_OPERATIONAL_BEHAVIOR_HOST_APPLICATION_CONNECT_BIRTH,
 			ID_COMPONENTS_PH_STATE, ID_INTRO_SPARKPLUG_HOST_STATE, ID_MESSAGE_FLOW_PHID_SPARKPLUG_CLEAN_SESSION_311,
@@ -295,7 +295,7 @@ public class SessionEstablishmentTest extends TCKTest {
 			id = ID_COMPONENTS_PH_STATE)
 	@SpecAssertion(
 			section = Sections.CONFORMANCE_SPARKPLUG_HOST_APPLICATION,
-			id = ID_CONFORMANCE_PRIMARY_HOST)
+			id = ID_CONFORMANCE_HOST_STATE)
 	@SpecAssertion(
 			section = Sections.TOPICS_BIRTH_MESSAGE_STATE,
 			id = ID_HOST_TOPIC_PHID_BIRTH_REQUIRED)
@@ -350,7 +350,7 @@ public class SessionEstablishmentTest extends TCKTest {
 					testResults.put(ID_MESSAGE_FLOW_PHID_SPARKPLUG_STATE_PUBLISH,
 							setResult(true, MESSAGE_FLOW_PHID_SPARKPLUG_STATE_PUBLISH));
 
-					testResults.put(ID_CONFORMANCE_PRIMARY_HOST, setResult(true, CONFORMANCE_PRIMARY_HOST));
+					testResults.put(ID_CONFORMANCE_HOST_STATE, setResult(true, CONFORMANCE_HOST_STATE));
 				} else {
 					logger.error("Test failed on published.");
 					theTCK.endTest("publish fail");
