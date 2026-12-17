@@ -362,7 +362,7 @@ message Payload {
         uint32          quality         = 5;  // Quality code of the metric/tag value - severity in bits 30-31
         string          quality_context = 6;  // The optional quality context of the metric/tag value
         string          source          = 7;  // Source for CMD messages if unique to the Metric (typically for forwarded writes in CMD messages)
-        bool            is_historical   = 8;  // If this is historical data and should not update real time tag
+        reserved                          8;  // Was is_historical - a historical value is now reported by the Header flag of that name
         bool            is_transient    = 9;  // Tells consuming clients such as MQTT Engine to not store this as a tag
         bool            is_null         = 10;  // If this is null - explicitly say so rather than using -1, false, etc for some datatypes.
         MetaData        metadata        = 11;  // Metadata for the Metric
@@ -382,6 +382,8 @@ message Payload {
         string source                 = 7;  // Source for CMD and REBIRTH messages - the Host Application ID that sent the message
         string uuid                   = 8;  // UUID to track message type in terms of schema definitions
         string compression_algorithm  = 9;  // Present only when the content section is compressed - names the algorithm used
+        bool   is_historical          = 10; // Every value this message carries is a past value, not a current one
+        bool   backlog_complete       = 11; // This is the last historical message of a backlog for this Sparkplug Descriptor
     }
 
     message Content {
@@ -686,6 +688,41 @@ optional array of bytes associated with a payload.
 *** This names the algorithm used to compress the content section, and is present only when the
 content section is compressed. It is defined in the link:#payloads_p_compression[Compression]
 section.
+** _is_historical_
+*** This is a Boolean flag which denotes that every value the message carries is a past value rather
+than a current one. It may be desirable to report values after they were acquired, for batching,
+for store and forward, or for delivering data buffered while an Edge Node had no connection. A
+message carrying this flag reports what was true at the times its metrics record, not what is true
+now.
+**** [tck-testable tck-id-payloads-historical-scope]#[yellow-background]*[tck-id-payloads-historical-scope] The
+is_historical flag MUST NOT be set in any message other than an NBIRTH, DBIRTH, NDATA, or DDATA.*#
+***** Non-normative comment: an NMETA or DMETA carries definitions rather than values; an NREBIRTH
+or DREBIRTH answers a Rebirth Request and reports current state by definition; an NCMD or DCMD is
+published by a Host Application, where a historical write has no meaning; and an NDEATH or DDEATH
+carries no values.
+**** [tck-testable tck-id-payloads-historical-receiver]#[yellow-background]*[tck-id-payloads-historical-receiver] A
+consuming application MUST ignore the is_historical flag in a message that does not permit it.*#
+**** [tck-testable tck-id-payloads-historical-not-current]#[yellow-background]*[tck-id-payloads-historical-not-current] A
+consuming application MUST NOT treat a value carried in a message with the is_historical flag set as
+the current value of the metric that reports it.*#
+**** [tck-testable tck-id-payloads-historical-ordered]#[yellow-background]*[tck-id-payloads-historical-ordered] A
+message with the is_historical flag set MUST carry its metric values in chronological order by value
+change time.*#
+***** Non-normative comment: a historical message is the case where several values for one metric in
+a single payload is ordinary rather than exceptional, so a consuming application that applies them
+in array order arrives at the right result without comparing timestamps.
+**** Non-normative comment: this flag is a property of the whole message. A payload reports current
+values or past ones and never a mixture of the two, so a consuming application decides what to do
+with a message from its header alone, without decoding the content section.
+** _backlog_complete_
+*** This is a Boolean flag which denotes that the message is the last historical message of a
+backlog for the Sparkplug Descriptor it belongs to. It is defined in the
+link:#operational_behavior_historical_backlog[Delivering a Backlog] section.
+**** [tck-testable tck-id-payloads-backlog-complete-historical]#[yellow-background]*[tck-id-payloads-backlog-complete-historical] The
+backlog_complete flag MUST NOT be set unless the is_historical flag is also set.*#
+**** [tck-testable tck-id-payloads-backlog-complete-receiver]#[yellow-background]*[tck-id-payloads-backlog-complete-receiver] A
+consuming application MUST ignore the backlog_complete flag in a message that does not set the
+is_historical flag.*#
 
 [[payloads_p_payload_content]]
 ===== Content
@@ -717,9 +754,9 @@ that share a value change time MAY appear in any order relative to one another, 
 application MUST NOT reorder them.*#
 *** Non-normative comment: Ordering by value change time means a consuming application that applies
 the metrics in array order arrives at the correct current value without comparing timestamps. That
-is why it is required only where a payload carries several values for the same metric, as a payload
-of historical values does; elsewhere it is a recommendation, so that an Edge Node emitting a BIRTH
-in browse order remains conformant. Metrics remain identified by name or alias, so position still
+is why it is required only where a payload carries several values for the same metric, as a
+historical message does; elsewhere it is a recommendation, so that an Edge Node emitting a BIRTH in
+browse order remains conformant. Metrics remain identified by name or alias, so position still
 carries no identity.
 *** Non-normative comment: The order among metrics that share a value change time is the publisher's
 and is preserved by both encodings, because a JSON array and a Google Protocol Buffers repeated
@@ -800,8 +837,8 @@ properties, the metadata a metric carries to describe itself, the Command Defini
 command field, the Template Definition or Template Instance declaration carried in the value field
 of a metric in an NMETA or DMETA, and the Template Parameters carried by a Template Definition or a
 Template Instance wherever either appears.
-The 'value' components are value, is_null, quality, quality_context, timestamp, is_historical, and
-the MetaData a metric carries for a file publish. The 'role' components are source, operation, and
+The 'value' components are value, is_null, quality, quality_context, timestamp, and the MetaData a
+metric carries for a file publish. The 'role' components are source, operation, and
 the Command Request and Command Response carried in the command field.*#
 ** Non-normative comment: three fields appear in two groups because the schema reuses them for two
 purposes. The command field carries a Command Definition in a META and a Command Request or Response
@@ -983,12 +1020,6 @@ value.*#
 source MUST NOT be included with a metric in any message other than an NCMD or DCMD. Those are the
 messages a Host Application publishes that carry metrics, and the field names the Host Application
 the metric came from.*#
-* *is_historical*
-** This is a Boolean flag which denotes whether this metric represents a historical value. In some
-cases, it may be desirable to send metrics after they were acquired from a device or Edge Node. This
-can be done for batching, store and forward, or sending local backup data during network
-communication loses. This flag denotes that the message should not be considered a real time/current
-value.
 * *is_transient*
 ** This is a Boolean flag which denotes whether this metric should be considered transient.
 Transient metrics can be considered those that are of interest to a host application(s) but should
@@ -2613,8 +2644,8 @@ value from the same metric definitions:
 each metric, as the link:#payloads_p_metric[Metric] section groups them: its name, alias, datatype,
 the is_transient flag, all properties, metadata, and (for Command-datatype metrics) the command
 argument and result definitions, plus every Template (UDT) definition. Every other component MUST be
-excluded. Those are the value components (value, is_null, quality, quality_context, timestamp, and
-is_historical), the role components (source, operation, and a Command Request or Command Response
+excluded. Those are the value components (value, is_null, quality, quality_context, and timestamp), the role
+components (source, operation, and a Command Request or Command Response
 carried in the command field), and the header fields, including the sequence number, bd_seq,
 definition_id, and previous_definition_id.
 . *Stable ordering.* The metrics MUST be ordered by metric name, each property set by key, Template
@@ -3203,9 +3234,15 @@ NDATA message MUST include a sequence number value that is one greater than the 
 number sent by the Edge Node. This value MUST never exceed 9223372036854775807. If in the previous
 sequence number sent by the Edge Node was 9223372036854775807, the next
 sequence number sent MUST have a value of 0.*#
-* [tck-testable tck-id-payloads-ndata-order]#[yellow-background]*[tck-id-payloads-ndata-order] All
-NDATA messages sent by an Edge Node MUST NOT be sent until all the NBIRTH and all DBIRTH messages
-have been published by the Edge Node.*#
+* [tck-testable tck-id-payloads-ndata-order]#[yellow-background]*[tck-id-payloads-ndata-order] An
+NDATA message that does not set the is_historical flag MUST NOT be sent until the Edge Node has
+published its NBIRTH. A historical NDATA is governed by the
+link:#operational_behavior_historical_backlog[Delivering a Backlog] section instead.*#
+** Non-normative comment: this binds the Edge Node's own messages to the Edge Node's own BIRTH. An
+Edge Node delivering a backlog in order publishes its current values only once the backlog has
+drained, so a rule that held every NDATA behind every DBIRTH would make that delivery
+non-conformant, and would hold data for one Sparkplug Descriptor behind a BIRTH belonging to
+another.
 * [tck-testable tck-id-payloads-ndata-qos]#[yellow-background]*[tck-id-payloads-ndata-qos] NDATA
 messages MUST be published with the MQTT QoS set to 0.*#
 * [tck-testable tck-id-payloads-ndata-retain]#[yellow-background]*[tck-id-payloads-ndata-retain] NDATA
@@ -3270,9 +3307,11 @@ DDATA message MUST include a sequence number value that is one greater than the 
 number sent by the Edge Node. This value MUST never exceed 9223372036854775807. If in the previous
 sequence number sent by the Edge Node was 9223372036854775807, the next
 sequence number sent MUST have a value of 0.*#
-* [tck-testable tck-id-payloads-ddata-order]#[yellow-background]*[tck-id-payloads-ddata-order] All
-DDATA messages sent by an Edge Node MUST NOT be sent until all the NBIRTH and all DBIRTH messages
-have been published by the Edge Node.*#
+* [tck-testable tck-id-payloads-ddata-order]#[yellow-background]*[tck-id-payloads-ddata-order] A
+DDATA message that does not set the is_historical flag MUST NOT be sent until the Edge Node has
+published its NBIRTH and the DBIRTH of the Sparkplug Device the message reports. A historical DDATA
+is governed by the link:#operational_behavior_historical_backlog[Delivering a Backlog] section
+instead.*#
 * [tck-testable tck-id-payloads-ddata-qos]#[yellow-background]*[tck-id-payloads-ddata-qos] DDATA
 messages MUST be published with the MQTT QoS set to 0.*#
 * [tck-testable tck-id-payloads-ddata-retain]#[yellow-background]*[tck-id-payloads-ddata-retain] DDATA
@@ -4004,8 +4043,6 @@ or Device.*#
 TypedValue datatype MUST be set to 'File'. The Metric's own datatype field is omitted, as it is in
 any NDATA or DDATA message.*#
 ** Non-normative comment: is_transient is a definition component, so it is not included here.
-is_historical is a value component and MAY be, as the link:#payloads_p_metric[Metric] section
-describes.
 * [tck-testable tck-id-payloads-file-single-metadata-multi-part]#[yellow-background]*[tck-id-payloads-file-single-metadata-multi-part] The
 Metric MetaData is_multi_part MUST be included and set to the Boolean value of false.*#
 * [tck-testable tck-id-payloads-file-single-metadata-content-type]#[yellow-background]*[tck-id-payloads-file-single-metadata-content-type] The
@@ -4041,8 +4078,6 @@ Node or Device.*#
 TypedValue datatype MUST be set to 'File'. The Metric's own datatype field is omitted, as it is in
 any NDATA or DDATA message.*#
 ** Non-normative comment: is_transient is a definition component, so it is not included here.
-is_historical is a value component and MAY be, as the link:#payloads_p_metric[Metric] section
-describes.
 * [tck-testable tck-id-payloads-file-multi-metadata-multi-part]#[yellow-background]*[tck-id-payloads-file-multi-metadata-multi-part] The
 metric MetaData is_multi_part MUST be included and set to the Boolean value of true.*#
 * [tck-testable tck-id-payloads-file-multi-metadata-content-type]#[yellow-background]*[tck-id-payloads-file-multi-metadata-content-type] The
@@ -4672,7 +4707,9 @@ Sparkplug JSON payload MUST validate against the JSON Schema below.*#
                 "previous_definition_id": { "type": "string" },
                 "source": { "type": "string" },
                 "uuid": { "type": "string" },
-                "compression_algorithm": { "type": "string" }
+                "compression_algorithm": { "type": "string" },
+                "is_historical": { "type": "boolean" },
+                "backlog_complete": { "type": "boolean" }
             }
         },
         "content": {
@@ -4713,7 +4750,6 @@ Sparkplug JSON payload MUST validate against the JSON Schema below.*#
                 "quality": { "type": "integer", "minimum": 0 },
                 "quality_context": { "type": "string" },
                 "source": { "type": "string" },
-                "is_historical": { "type": "boolean" },
                 "is_transient": { "type": "boolean" },
                 "is_null": { "type": "boolean" },
                 "metadata": { "$ref": "#/$defs/metadata" },

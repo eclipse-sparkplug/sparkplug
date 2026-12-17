@@ -117,10 +117,8 @@ public class SparkplugBPayloadEncoder implements PayloadEncoder<SparkplugBPayloa
 			builder.setTimestamp(metric.getTimestamp().getTime());
 		}
 
-		// Set isHistorical
-		if (metric.getIsHistorical() != null) {
-			builder.setIsHistorical(metric.isHistorical());
-		}
+		// is_historical was removed from Metric in Sparkplug 4.0.0 - a historical value is now reported
+		// by the Header flag of that name, which is set on the payload rather than on each metric
 
 		// Set isTransient
 		if (metric.getIsTransient() != null) {

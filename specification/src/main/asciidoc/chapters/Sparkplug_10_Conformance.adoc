@@ -107,6 +107,13 @@ Sparkplug Edge Node that changes its metric structure after BIRTH MUST express t
 NMMETA/DMMETA with per-metric operations (ADD, UPDATE, DELETE), and MUST also publish an updated full
 NMETA/DMETA with retain true, rather than requiring a full Rebirth.*#
 
+Buffering values while disconnected and delivering them afterwards is optional. An Edge Node that
+does so must do so in a conformant manner.
+
+* [tck-testable tck-id-conformance-edge-node-historical]#[yellow-background]*[tck-id-conformance-edge-node-historical] A
+Sparkplug Edge Node that publishes values it buffered while disconnected MUST publish them as
+defined in the link:#operational_behavior_historical_backlog[Delivering a Backlog] section.*#
+
 [[conformance_sparkplug_host_application]]
 ==== Sparkplug Host Application
 
@@ -172,6 +179,16 @@ Sparkplug Host Application MUST apply an NMMETA/DMMETA whose previous definition
 its current definition identifier for the Edge Node/Device, MUST recompute the definition identifier,
 and on mismatch MUST obtain the full metadata or issue a REBIRTH request. If the previous definition
 identifier does not match, it MUST NOT apply the operations.*#
+
+A Sparkplug Host Application is not required to consume historical data, but it is required to
+recognise it, so that it does not mistake a past value for a current one.
+
+* [tck-testable tck-id-conformance-host-historical]#[yellow-background]*[tck-id-conformance-host-historical] A
+Sparkplug Host Application MUST NOT apply a value carried in a message with the is_historical flag
+set as the current value of the metric that reports it.*#
+** Non-normative comment: a Host Application with no use for historical data discards such a message
+on reading its header, without decoding the content section. Declining to consume historical data is
+conformant; mistaking it for current data is not.
 
 Support for the Document datatype is required of a Host Application.
 

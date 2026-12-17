@@ -1642,9 +1642,9 @@ single message, but it typically doesn't make sense to publish an MQTT message f
 metric change.
 ** Multiple value changes for the same metric MAY be included in the same Sparkplug NDATA message as
 long as they have different timestamps.
-* [tck-testable tck-id-operational-behavior-data-publish-nbirth-order]#[yellow-background]*[tck-id-operational-behavior-data-publish-nbirth-order] For
-all metrics where is_historical=false, NBIRTH and NDATA messages MUST keep metric values in
-chronological order in the list of metrics in the payload.*#
+* [tck-testable tck-id-operational-behavior-data-publish-nbirth-order]#[yellow-background]*[tck-id-operational-behavior-data-publish-nbirth-order] NBIRTH
+and NDATA messages MUST keep metric values in chronological order in the list of metrics in the
+payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-node-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-node-metric-datatype] For
 all metrics defined in an NMETA, the value carried in subsequent NBIRTH, NREBIRTH, and NDATA
 messages MUST use the TypedValue field that the datatype declared for that metric in the NMETA maps
@@ -1679,9 +1679,9 @@ single message, but it typically doesn't make sense to publish an MQTT message f
 metric change.
 ** Multiple value changes for the same metric MAY be included in the same Sparkplug DDATA message as
 long as they have different timestamps.
-* [tck-testable tck-id-operational-behavior-data-publish-dbirth-order]#[yellow-background]*[tck-id-operational-behavior-data-publish-dbirth-order] For
-all metrics where is_historical=false, DBIRTH and DDATA messages MUST keep metric values in
-chronological order in the list of metrics in the payload.*#
+* [tck-testable tck-id-operational-behavior-data-publish-dbirth-order]#[yellow-background]*[tck-id-operational-behavior-data-publish-dbirth-order] DBIRTH
+and DDATA messages MUST keep metric values in chronological order in the list of metrics in the
+payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-device-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-device-metric-datatype] For
 all metrics defined in a DMETA, the value carried in subsequent DBIRTH, DREBIRTH, and DDATA
 messages MUST use the TypedValue field that the datatype declared for that metric in the DMETA maps
@@ -1697,6 +1697,139 @@ Node: one that rebuilds its metric structure in order to serve the rebirth may c
 one that reports from the same misdescribed source will keep mismatching. A Host Application is
 expected to limit the rate at which it requests rebirths for this condition rather than to request
 one for every offending message.
+
+[[operational_behavior_historical_backlog]]
+=== Delivering a Backlog
+
+An Edge Node that buffers values while it has no connection to an MQTT Server delivers them once it
+reconnects. Those values are reported in messages carrying the is_historical flag described in the
+link:#payloads_p_payload_header[Header] section, and this section governs how they are delivered.
+
+An Edge Node is not required to buffer values at all. The requirements below bind an Edge Node that
+does.
+
+[[operational_behavior_historical_backlog_announcing]]
+==== Announcing the Sparkplug Descriptor
+
+A consuming application cannot interpret data for a Sparkplug Descriptor it has had no BIRTH for in
+this Sparkplug session, and on receiving such a message it issues a Rebirth Request. An Edge Node
+that publishes a backlog for a Sparkplug Descriptor without announcing it therefore loses not only
+that data but whatever else it was in the middle of delivering.
+
+* [tck-testable tck-id-operational-behavior-historical-birth-first]#[yellow-background]*[tck-id-operational-behavior-historical-birth-first] An
+Edge Node MUST NOT publish a historical value for a Sparkplug Descriptor before it has published a
+BIRTH for that Sparkplug Descriptor in the current Sparkplug session.*#
+** The BIRTH may itself be a historical one, as the next section describes, or the Edge Node's
+current BIRTH. Either announces the Sparkplug Descriptor.
+* [tck-not-testable tck-id-operational-behavior-historical-descriptor-gone]#[yellow-background]*[tck-id-operational-behavior-historical-descriptor-gone] An
+Edge Node MUST discard the buffered values of a Sparkplug Descriptor that it will not birth in the
+current Sparkplug session.*#
+** Non-normative comment: a Sparkplug Device that existed when buffering began may have been removed
+before the Edge Node reconnected. Its buffered values cannot be delivered, because there is no
+DBIRTH to announce it under, and publishing them anyway costs the rest of the backlog as well as its
+own.
+** An Edge Node SHOULD record such a discard in its local log. Nothing on the wire reports it, so
+this is the only trace the values ever existed.
+
+[[operational_behavior_historical_backlog_order]]
+==== Delivering in Order or Asynchronously
+
+An Edge Node chooses how to deliver a backlog. Neither approach is mandated and the choice is not
+declared; it is for the Edge Node to make and may differ between one reconnection and the next.
+
+*Asynchronous delivery.* The Edge Node publishes its BIRTH sequence, resumes reporting current
+values immediately, and drains the backlog alongside them.
+
+*In-order delivery.* The Edge Node replays what it would have published had it remained connected.
+It publishes a historical BIRTH for the Edge Node, and for each Sparkplug Device the backlog covers,
+carrying the values that were current when buffering began; then the buffered values; and only once
+the backlog has drained does it report current values and resume live reporting.
+
+* [tck-testable tck-id-operational-behavior-historical-in-order]#[yellow-background]*[tck-id-operational-behavior-historical-in-order] An
+Edge Node delivering a backlog in order MUST publish every historical value it holds for a Sparkplug
+Descriptor before it publishes any current value for that Sparkplug Descriptor.*#
+* [tck-not-testable tck-id-operational-behavior-historical-async]#[yellow-background]*[tck-id-operational-behavior-historical-async] An
+Edge Node MAY deliver a backlog asynchronously, in which case historical and current values for the
+same Sparkplug Descriptor MAY be interleaved.*#
+* [tck-not-testable tck-id-operational-behavior-historical-no-assumed-order]#[yellow-background]*[tck-id-operational-behavior-historical-no-assumed-order] A
+consuming application MUST NOT assume either delivery order.*#
+** Non-normative comment: this is what leaves the choice to the Edge Node. A Host Application that
+assumed a backlog always arrived before current values would misread every Edge Node that delivers
+asynchronously.
+** Non-normative comment: in-order delivery holds a Sparkplug Descriptor's current values back until
+its backlog has drained, so an Edge Node returning with a large backlog reports values that are not
+current for as long as the delivery takes. An Edge Node with a real-time consumer and a long outage
+behind it may prefer asynchronous delivery for that reason.
+
+A historical BIRTH is a BIRTH in every respect except the currency of the values it carries. It
+establishes the Sparkplug session, announces the Sparkplug Descriptor, and takes its sequence number
+as any BIRTH does. Nothing further is needed to permit it, and the rules that govern a BIRTH apply
+to it unchanged. What follows the backlog is not a second BIRTH: if the metric structure is
+unchanged the Edge Node simply reports current values, and if it changed, the change is conveyed by
+an NMETA or NMMETA carrying a new definition identifier. The Sparkplug session opened by the
+historical BIRTH continues throughout.
+
+* [tck-testable tck-id-operational-behavior-historical-definition]#[yellow-background]*[tck-id-operational-behavior-historical-definition] An
+Edge Node MUST report every historical value against the metric definition identified by the
+definition identifier the message carries, and MUST NOT publish a historical value for a metric that
+definition does not declare.*#
+** An Edge Node SHOULD record the discard of a buffered value for a metric its current definition no
+longer declares in its local log, for the reason given above.
+** Non-normative comment: a historical BIRTH therefore announces the Sparkplug Descriptor and
+reports the values that were current when buffering began, but it reports them against the
+definition in effect now rather than the one in effect then. An Edge Node never has two definitions
+in play for one Sparkplug Descriptor, and neither does a consuming application.
+
+[[operational_behavior_historical_backlog_complete]]
+==== Signalling the End of a Backlog
+
+A consuming application that is writing to a historian needs to know when a Sparkplug Descriptor's
+backlog is finished, so that it can treat the period the backlog covers as settled. The Edge Node
+holds the buffer, so the Edge Node says so.
+
+* [tck-testable tck-id-operational-behavior-historical-complete-signal]#[yellow-background]*[tck-id-operational-behavior-historical-complete-signal] An
+Edge Node that delivers a backlog for a Sparkplug Descriptor SHOULD set the backlog_complete flag in
+the last historical message it publishes for that Sparkplug Descriptor.*#
+** An Edge Node that has no further historical message to publish MAY publish a historical message
+carrying no metrics with the flag set.
+* [tck-not-testable tck-id-operational-behavior-historical-complete-receiver]#[yellow-background]*[tck-id-operational-behavior-historical-complete-receiver] A
+consuming application MUST NOT treat a Sparkplug Descriptor's backlog as complete unless it has
+received a message for that Sparkplug Descriptor with the backlog_complete flag set.*#
+** Non-normative comment: an Edge Node that never signals completion remains conformant. A consuming
+application then holds to the conservative reading required above, which is what it would do in any
+case.
+* [tck-not-testable tck-id-operational-behavior-historical-complete-not-final]#[yellow-background]*[tck-id-operational-behavior-historical-complete-not-final] A
+consuming application MUST NOT treat the backlog_complete flag as meaning that no further historical
+message will arrive for that Sparkplug Descriptor in this Sparkplug session.*#
+** Non-normative comment: completion is a property of one delivery. An Edge Node that buffers again
+later delivers another backlog and signals again.
+
+[[operational_behavior_historical_backlog_rebirth]]
+==== A Rebirth Request During a Delivery
+
+A Rebirth Request asks for an Edge Node's current state, and the response reports current values, so
+it cannot be interleaved with a backlog that is still draining.
+
+* [tck-not-testable tck-id-operational-behavior-historical-rebirth-abort]#[yellow-background]*[tck-id-operational-behavior-historical-rebirth-abort] An
+Edge Node that receives a Rebirth Request while delivering a backlog MUST abandon the delivery and
+serve the Rebirth Request.*#
+* [tck-not-testable tck-id-operational-behavior-historical-rebirth-resume]#[yellow-background]*[tck-id-operational-behavior-historical-rebirth-resume] An
+Edge Node MUST NOT discard the undelivered part of the backlog on abandoning a delivery, and MUST
+deliver it afterwards under the requirements of this section.*#
+** Non-normative comment: an abandoned delivery carries no backlog_complete flag, so a consuming
+application reads that Sparkplug Descriptor's backlog as incomplete, which it is.
+
+[[operational_behavior_historical_backlog_pacing]]
+==== Pacing a Delivery
+
+* [tck-not-testable tck-id-operational-behavior-historical-pacing]#[yellow-background]*[tck-id-operational-behavior-historical-pacing] An
+Edge Node SHOULD limit the rate at which it publishes historical messages.*#
+** Non-normative comment: an Edge Node returning from a long outage can otherwise publish its entire
+buffer at once, and an infrastructure whose Edge Nodes reconnect together produces that burst from
+every one of them at the same moment. Sparkplug data messages are published at QoS 0, so an MQTT
+Server under that load discards messages rather than exerting back pressure, and what is lost is
+both the backlog the delivery existed to recover and the current values of unrelated Edge Nodes
+sharing that MQTT Server.
 
 [[operational_behavior_commands]]
 === Commands
