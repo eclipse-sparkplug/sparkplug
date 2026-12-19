@@ -693,8 +693,8 @@ section.
 *** This is a Boolean flag which denotes that every value the message carries is a past value rather
 than a current one. It may be desirable to report values after they were acquired, for batching,
 for store and forward, or for delivering values an Edge Node buffered while it had no MQTT Server
-connection or no online Primary Host Application. A message carrying this flag reports what was true
-at the times its metrics record, not what is true now.
+connection or while a Primary Host Application it is configured to use was offline. A message
+carrying this flag reports what was true at the times its metrics record, not what is true now.
 **** [tck-testable tck-id-payloads-historical-scope]#[yellow-background]*[tck-id-payloads-historical-scope] The
 is_historical flag MUST NOT be set in any message other than an NBIRTH, DBIRTH, NDATA, or DDATA.*#
 ***** Non-normative comment: an NMETA or DMETA carries definitions rather than values; an NREBIRTH

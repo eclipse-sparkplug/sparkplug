@@ -1702,9 +1702,10 @@ one for every offending message.
 === Delivering a Backlog
 
 An Edge Node may be unable to publish values for a period of time. It may have no connection to an
-MQTT Server, or it may be connected to an MQTT Server while its Primary Host Application is offline,
-which it must wait to become online before publishing its BIRTH sequence. An Edge Node that buffers
-values during such a period delivers them once it is able to publish again. Those values are
+MQTT Server. An Edge Node that is configured to use a Primary Host Application may also be connected
+to an MQTT Server while that Host Application is offline, since it waits for an online STATE message
+before publishing its BIRTH sequence. An Edge Node that buffers values during such a period delivers
+them once it is able to publish again. Those values are
 reported in messages carrying the is_historical flag described in the
 link:#payloads_p_payload_header[Header] section, and this section governs how they are delivered.
 
