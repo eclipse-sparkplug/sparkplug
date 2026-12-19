@@ -3538,9 +3538,11 @@ published.*#
 message MUST include a sequence number, ordered in the same way as a DATA message, continuing to
 increase by one from the previous message published by that Edge Node.*#
 ** Non-normative comment: a Command Response is correlated to its request by the correlation_id
-rather than by its position in the stream, but it still occupies a position in it. Were it exempt, a
-lost NRESP would leave no gap for a Host Application to detect and the Host Application would wait
-on a correlation_id that is never answered.
+rather than by its position in the stream, but it still occupies a position in it. An Edge Node
+publishes one ordered stream, and a Host Application that holds no Command Request matching the
+correlation_id ignores the response as the link:#payloads_p_command[Command] section requires,
+while still counting its sequence number, exactly as it does for any other message that does not
+concern it.
 * [tck-testable tck-id-payloads-nresp-correlation]#[yellow-background]*[tck-id-payloads-nresp-correlation] An
 NRESP message MUST include the same correlation_id that was included in the NCMD Command Request that
 produced it.*#
