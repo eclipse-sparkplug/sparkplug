@@ -1701,8 +1701,11 @@ one for every offending message.
 [[operational_behavior_historical_backlog]]
 === Delivering a Backlog
 
-An Edge Node that buffers values while it has no connection to an MQTT Server delivers them once it
-reconnects. Those values are reported in messages carrying the is_historical flag described in the
+An Edge Node may be unable to publish values for a period of time. It may have no connection to an
+MQTT Server, or it may be connected to an MQTT Server while its Primary Host Application is offline,
+which it must wait to become online before publishing its BIRTH sequence. An Edge Node that buffers
+values during such a period delivers them once it is able to publish again. Those values are
+reported in messages carrying the is_historical flag described in the
 link:#payloads_p_payload_header[Header] section, and this section governs how they are delivered.
 
 An Edge Node is not required to buffer values at all. The requirements below bind an Edge Node that
@@ -1725,9 +1728,9 @@ current BIRTH. Either announces the Sparkplug Descriptor.
 Edge Node MUST discard the buffered values of a Sparkplug Descriptor that it will not birth in the
 current Sparkplug session.*#
 ** Non-normative comment: a Sparkplug Device that existed when buffering began may have been removed
-before the Edge Node reconnected. Its buffered values cannot be delivered, because there is no
-DBIRTH to announce it under, and publishing them anyway costs the rest of the backlog as well as its
-own.
+before the Edge Node was able to publish again. Its buffered values cannot be delivered, because
+there is no DBIRTH to announce it under, and publishing them anyway costs the rest of the backlog as
+well as its own.
 ** An Edge Node SHOULD record such a discard in its local log. Nothing on the wire reports it, so
 this is the only trace the values ever existed.
 
@@ -1735,7 +1738,7 @@ this is the only trace the values ever existed.
 ==== Delivering in Order or Asynchronously
 
 An Edge Node chooses how to deliver a backlog. Neither approach is mandated and the choice is not
-declared; it is for the Edge Node to make and may differ between one reconnection and the next.
+declared; it is for the Edge Node to make and may differ from one delivery to the next.
 
 *Asynchronous delivery.* The Edge Node publishes its BIRTH sequence, resumes reporting current
 values immediately, and drains the backlog alongside them.
@@ -1758,8 +1761,8 @@ assumed a backlog always arrived before current values would misread every Edge 
 asynchronously.
 ** Non-normative comment: in-order delivery holds a Sparkplug Descriptor's current values back until
 its backlog has drained, so an Edge Node returning with a large backlog reports values that are not
-current for as long as the delivery takes. An Edge Node with a real-time consumer and a long outage
-behind it may prefer asynchronous delivery for that reason.
+current for as long as the delivery takes. An Edge Node with a real-time consumer and a large
+backlog behind it may prefer asynchronous delivery for that reason.
 
 A historical BIRTH is a BIRTH in every respect except the currency of the values it carries. It
 establishes the Sparkplug session, announces the Sparkplug Descriptor, and takes its sequence number
@@ -1824,10 +1827,12 @@ application reads that Sparkplug Descriptor's backlog as incomplete, which it is
 
 * [tck-not-testable tck-id-operational-behavior-historical-pacing]#[yellow-background]*[tck-id-operational-behavior-historical-pacing] An
 Edge Node SHOULD limit the rate at which it publishes historical messages.*#
-** Non-normative comment: an Edge Node returning from a long outage can otherwise publish its entire
-buffer at once, and an infrastructure whose Edge Nodes reconnect together produces that burst from
-every one of them at the same moment. Sparkplug data messages are published at QoS 0, so an MQTT
-Server under that load discards messages rather than exerting back pressure, and what is lost is
+** Non-normative comment: an Edge Node with a large backlog can otherwise publish its entire buffer
+at once, and an infrastructure whose Edge Nodes resume together produces that burst from every one
+of them at the same moment. A Primary Host Application coming online is such a moment, because the
+single STATE message that announces it releases every Edge Node that was waiting on it. Sparkplug
+data messages are published at QoS 0, so an MQTT Server under that load discards messages rather
+than exerting back pressure, and what is lost is
 both the backlog the delivery existed to recover and the current values of unrelated Edge Nodes
 sharing that MQTT Server.
 

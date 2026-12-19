@@ -692,9 +692,9 @@ section.
 ** _is_historical_
 *** This is a Boolean flag which denotes that every value the message carries is a past value rather
 than a current one. It may be desirable to report values after they were acquired, for batching,
-for store and forward, or for delivering data buffered while an Edge Node had no connection. A
-message carrying this flag reports what was true at the times its metrics record, not what is true
-now.
+for store and forward, or for delivering values an Edge Node buffered while it had no MQTT Server
+connection or no online Primary Host Application. A message carrying this flag reports what was true
+at the times its metrics record, not what is true now.
 **** [tck-testable tck-id-payloads-historical-scope]#[yellow-background]*[tck-id-payloads-historical-scope] The
 is_historical flag MUST NOT be set in any message other than an NBIRTH, DBIRTH, NDATA, or DDATA.*#
 ***** Non-normative comment: an NMETA or DMETA carries definitions rather than values; an NREBIRTH
@@ -709,9 +709,9 @@ the current value of the metric that reports it.*#
 **** [tck-testable tck-id-payloads-historical-bd-seq]#[yellow-background]*[tck-id-payloads-historical-bd-seq] A
 message with the is_historical flag set MUST carry the bd_seq number of the Sparkplug session in
 which it is published.*#
-***** Non-normative comment: a value recorded while an Edge Node was offline is delivered in the
-session the Edge Node holds when it publishes it, not in the session it held when the value was
-acquired. The time the value records is carried by its own timestamp, which is what places it in
+***** Non-normative comment: a value recorded while an Edge Node could not publish it is delivered
+in the session the Edge Node holds when it publishes it, not in the session it held when the value
+was acquired. The time the value records is carried by its own timestamp, which is what places it in
 the past; the bd_seq number identifies the session responsible for delivering it.
 **** [tck-testable tck-id-payloads-historical-ordered]#[yellow-background]*[tck-id-payloads-historical-ordered] A
 message with the is_historical flag set MUST carry its metric values in chronological order by value

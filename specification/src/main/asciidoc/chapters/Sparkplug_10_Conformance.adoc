@@ -107,12 +107,13 @@ Sparkplug Edge Node that changes its metric structure after BIRTH MUST express t
 NMMETA/DMMETA with per-metric operations (ADD, UPDATE, DELETE), and MUST also publish an updated full
 NMETA/DMETA with retain true, rather than requiring a full Rebirth.*#
 
-Buffering values while disconnected and delivering them afterwards is optional. An Edge Node that
-does so must do so in a conformant manner.
+Buffering values while unable to publish them and delivering them afterwards is optional. An Edge
+Node that does so must do so in a conformant manner.
 
 * [tck-testable tck-id-conformance-edge-node-historical]#[yellow-background]*[tck-id-conformance-edge-node-historical] A
-Sparkplug Edge Node that publishes values it buffered while disconnected MUST publish them as
-defined in the link:#operational_behavior_historical_backlog[Delivering a Backlog] section.*#
+Sparkplug Edge Node that publishes values it buffered while it had no MQTT Server connection or no
+online Primary Host Application MUST publish them as defined in the
+link:#operational_behavior_historical_backlog[Delivering a Backlog] section.*#
 
 [[conformance_sparkplug_host_application]]
 ==== Sparkplug Host Application
