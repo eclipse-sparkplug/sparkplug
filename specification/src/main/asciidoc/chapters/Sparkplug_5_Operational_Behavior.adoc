@@ -1350,9 +1350,9 @@ the Primary Host Application is offline as denoted via the STATE MQTT Message, t
 terminate its session with this MQTT Server and move to the next available MQTT Server that is
 available.*#
 
-[tck-testable tck-id-operational-behavior-edge-node-birth-sequence-wait]#[yellow-background]*[tck-id-operational-behavior-edge-node-birth-sequence-wait] The
-Edge Node MUST also wait to publish its BIRTH sequence until an online=true STATE message is
-received by the Edge Node.*#
+[tck-testable tck-id-operational-behavior-edge-node-birth-sequence-wait]#[yellow-background]*[tck-id-operational-behavior-edge-node-birth-sequence-wait] If
+the Edge Node is configured to use a Primary Host Application, the Edge Node MUST also wait to
+publish its BIRTH sequence until an online=true STATE message is received by the Edge Node.*#
 This use of the STATE message in this manner ensures that any loss of connectivity between an MQTT Server
 and the Primary Host Application does not result in Edge Nodes being "stranded" on an MQTT server
 because of network issues. The following message flow diagram outlines how the STATE message is
