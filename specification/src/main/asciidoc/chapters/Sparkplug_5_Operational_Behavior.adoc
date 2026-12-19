@@ -1335,8 +1335,8 @@ after a successful MQTT Session is established with each MQTT Server.*#
 Sparkplug Edge Nodes in an infrastructure that provides multiple MQTT Servers can establish a
 session to any one of the MQTT Servers.
 
-[tck-testable tck-id-operational-behavior-primary-application-state-with-multiple-servers-single-server]#[yellow-background]*[tck-id-operational-behavior-primary-application-state-with-multiple-servers-single-server] The
-Edge Nodes MUST not connected to more than one server at any point in time.*#
+[tck-testable tck-id-operational-behavior-primary-application-state-with-multiple-servers-single-server]#[yellow-background]*[tck-id-operational-behavior-primary-application-state-with-multiple-servers-single-server] An
+Edge Node MUST NOT be connected to more than one MQTT Server at any point in time.*#
 
 Upon establishing a session, the Edge Node should issue a subscription to the STATE message
 published by the Primary Host Application. Since the STATE message is published with the MQTT RETAIN
@@ -1346,9 +1346,9 @@ the value is false, this indicates the Primary Application has lost its MQTT Ses
 particular MQTT Server.
 
 [tck-testable tck-id-operational-behavior-primary-application-state-with-multiple-servers-walk]#[yellow-background]*[tck-id-operational-behavior-primary-application-state-with-multiple-servers-walk] If
-the Primary Host Application is offline as denoted via the STATE MQTT Message, the Edge Node MUST
-terminate its session with this MQTT Server and move to the next available MQTT Server that is
-available.*#
+the Edge Node is configured to use a Primary Host Application and that Host Application is offline
+as denoted via the STATE MQTT Message, the Edge Node MUST terminate its session with this MQTT
+Server and move to the next available MQTT Server.*#
 
 [tck-testable tck-id-operational-behavior-edge-node-birth-sequence-wait]#[yellow-background]*[tck-id-operational-behavior-edge-node-birth-sequence-wait] If
 the Edge Node is configured to use a Primary Host Application, the Edge Node MUST also wait to
