@@ -1331,7 +1331,8 @@ shifts every later row, or write a zero, which is indistinguishable from a real 
 ===== DataSet Example
 
 The following is a non-normative example of a metric whose value is a DataSet of three columns and
-two rows. The first row is (1, 72.5, true) and the second is (2, 80.0, false).
+three rows. The first row is (1, 72.5, true), the second is (2, 80.0, false), and the third is
+(3, null, true).
 
 ----
 {
@@ -1341,19 +1342,23 @@ two rows. The first row is (1, 72.5, true) and the second is (2, 80.0, false).
                 "columns": [{
                         "name": "Step",
                         "datatype": "UInt32",
-                        "values": { "uint32_values": [1, 2] }
+                        "values": { "uint32_values": [1, 2, 3] }
                 }, {
                         "name": "Setpoint",
                         "datatype": "Double",
-                        "values": { "double_values": [72.5, 80.0] }
+                        "values": { "double_values": [72.5, 80.0, 0.0], "null_indexes": [2] }
                 }, {
                         "name": "Enabled",
                         "datatype": "Boolean",
-                        "values": { "boolean_values": [true, false] }
+                        "values": { "boolean_values": [true, false, true] }
                 }]
         }
 }
 ----
+
+The Setpoint column has no value in the third row. Its typed array still holds an entry at that
+index, as the link:#payloads_p_datatype_array[Array Types] section requires, and null_indexes names
+the index so that a consuming application ignores whatever that entry holds.
 
 [[payloads_p_template]]
 ==== Template
