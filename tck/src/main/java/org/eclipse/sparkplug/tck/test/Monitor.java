@@ -744,6 +744,9 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			section = Sections.OPERATIONAL_BEHAVIOR_CASE_SENSITIVITY,
 			id = ID_CASE_SENSITIVITY_SPARKPLUG_IDS)
 	private void handleNBIRTH(String group_id, String edge_node_id, String clientId, PayloadOrBuilder payload) {
+		// is_historical moved from Metric to the payload Header in Sparkplug 4.0.0: a payload reports
+		// current values or past ones, never a mixture, so the check is made once per message
+		final boolean isHistoricalPayload = payload.hasHeader() && payload.getHeader().getIsHistorical();
 		logger.info("Monitor: *** NBIRTH *** {}/{} {}", group_id, edge_node_id, clientId);
 		String client_id = (String) edge_nodes.get(edge_node_id);
 		if (client_id != null && !client_id.equals(clientId)) {
@@ -815,7 +818,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 					aliasMap.put(current.getAlias(), current.getName());
 				}
 
-				if (current.hasIsHistorical() && current.getIsHistorical() == false) {
+				if (!isHistoricalPayload) {
 					if (!setResultIfNotFail(testResults, current.getTimestamp() >= lastHistoricalTimestamp,
 							ID_OPERATIONAL_BEHAVIOR_DATA_PUBLISH_NBIRTH_ORDER,
 							OPERATIONAL_BEHAVIOR_DATA_PUBLISH_NBIRTH_ORDER)) {
@@ -893,6 +896,9 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			section = Sections.PAYLOADS_P_PAYLOAD,
 			id = ID_PAYLOADS_SEQUENCE_NUM_INCREMENTING)
 	private void handleNDATA(String group_id, String edge_node_id, PayloadOrBuilder payload) {
+		// is_historical moved from Metric to the payload Header in Sparkplug 4.0.0: a payload reports
+		// current values or past ones, never a mixture, so the check is made once per message
+		final boolean isHistoricalPayload = payload.hasHeader() && payload.getHeader().getIsHistorical();
 		logger.info("Monitor: *** NDATA *** {}/{}", group_id, edge_node_id);
 
 		boolean correct_seq = false;
@@ -983,7 +989,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 				}
 			}
 
-			if (current.hasIsHistorical() && current.getIsHistorical() == false) {
+			if (!isHistoricalPayload) {
 				if (!setResultIfNotFail(testResults, current.getTimestamp() >= lastHistoricalTimestamp,
 						ID_OPERATIONAL_BEHAVIOR_DATA_PUBLISH_NBIRTH_ORDER,
 						OPERATIONAL_BEHAVIOR_DATA_PUBLISH_NBIRTH_ORDER)) {
@@ -1044,6 +1050,9 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			section = Sections.OPERATIONAL_BEHAVIOR_CASE_SENSITIVITY,
 			id = ID_CASE_SENSITIVITY_SPARKPLUG_IDS)
 	private void handleDBIRTH(String group_id, String edge_node_id, String device_id, PayloadOrBuilder payload) {
+		// is_historical moved from Metric to the payload Header in Sparkplug 4.0.0: a payload reports
+		// current values or past ones, never a mixture, so the check is made once per message
+		final boolean isHistoricalPayload = payload.hasHeader() && payload.getHeader().getIsHistorical();
 		logger.info("Monitor: *** DBIRTH *** {}/{}/{}", group_id, edge_node_id, device_id);
 		if (!edge_to_devices.keySet().contains(edge_node_id)) {
 			logger.error("Monitor: DBIRTH before NBIRTH");
@@ -1141,7 +1150,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 					aliasMap.put(current.getAlias(), current.getName());
 				}
 
-				if (current.hasIsHistorical() && current.getIsHistorical() == false) {
+				if (!isHistoricalPayload) {
 					if (!setResultIfNotFail(testResults, current.getTimestamp() >= lastHistoricalTimestamp,
 							ID_OPERATIONAL_BEHAVIOR_DATA_PUBLISH_DBIRTH_ORDER,
 							OPERATIONAL_BEHAVIOR_DATA_PUBLISH_DBIRTH_ORDER)) {
@@ -1215,6 +1224,9 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			section = Sections.PAYLOADS_P_PAYLOAD,
 			id = ID_PAYLOADS_SEQUENCE_NUM_INCREMENTING)
 	private void handleDDATA(String group_id, String edge_node_id, String device_id, PayloadOrBuilder payload) {
+		// is_historical moved from Metric to the payload Header in Sparkplug 4.0.0: a payload reports
+		// current values or past ones, never a mixture, so the check is made once per message
+		final boolean isHistoricalPayload = payload.hasHeader() && payload.getHeader().getIsHistorical();
 		logger.info("Monitor: *** DDATA *** {}/{}/{}", group_id, edge_node_id, device_id);
 
 		boolean correct_seq = false;
@@ -1306,7 +1318,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 				}
 			}
 
-			if (current.hasIsHistorical() && current.getIsHistorical() == false) {
+			if (!isHistoricalPayload) {
 				if (!setResultIfNotFail(testResults, current.getTimestamp() >= lastHistoricalTimestamp,
 						ID_OPERATIONAL_BEHAVIOR_DATA_PUBLISH_DBIRTH_ORDER,
 						OPERATIONAL_BEHAVIOR_DATA_PUBLISH_DBIRTH_ORDER)) {

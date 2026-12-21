@@ -318,7 +318,8 @@ a Primary Host configured but it may be useful in certain applications. This all
 make decisions based on whether or not the Primary Host Application is online or not. For example,
 an Edge Node may store data at the edge until a Primary Host Application comes back online. When the
 Primary Host Application publishes a new STATE message denoting it is online, the Edge Node can
-resume publishing data and also flush any historical data that it may have stored while offline.
+resume publishing data and also flush any historical data that it may have stored while offline, as
+described in the link:#operational_behavior_historical_backlog[Delivering a Backlog] section.
 
 In a traditional SCADA system the SCADA Host would be the Primary Host Application. With this same 
 concept in mind, there can only be one Primary Host Application configured in an Edge Node as a 
