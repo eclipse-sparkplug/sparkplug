@@ -1299,11 +1299,14 @@ MUST issue the Rebirth Request to the Edge Node that reports that Device, on a t
 link:#operational_behavior_rebirth[Rebirth Requests] section. There is no Device scoped Rebirth
 Request.*#
 * [tck-testable tck-id-operational-behavior-host-partial-rebirth-rate]#[yellow-background]*[tck-id-operational-behavior-host-partial-rebirth-rate] A
-Host Application SHOULD limit the rate at which it issues Rebirth Requests to any single Edge
-Node.*#
+Host Application with partial subscriptions SHOULD be more conservative about issuing Rebirth
+Requests to any single Edge Node than the bound in the
+link:#operational_behavior_rebirth[Rebirth Requests] section requires of every Host Application.*#
 ** Non-normative comment: because the cost of a Rebirth Request is borne by the whole Edge Node and
 by every consumer of it, a Host Application that is interested in one Device out of many should be
-correspondingly conservative about requesting rebirths.
+correspondingly conservative about requesting rebirths. The rate bound itself is stated once in the
+Rebirth Requests section and applies to this Host Application as it does to any other; this rule
+adds only that a consumer of part of an Edge Node has less reason to impose that cost on the rest.
 
 Non-normative comment: a Host Application with partial subscriptions is normally not the Primary
 Host Application for the Edge Nodes it consumes. Edge Nodes gate their entire BIRTH sequence on the
@@ -1668,11 +1671,10 @@ link:#operational_behavior_rebirth[Rebirth Requests] section.*#
 that misdescribes one of its own values gives no basis for trusting the others, and applying the
 rest would mask the fault rather than surface it.
 ** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
-which a rebirth does not itself change. Whether a rebirth resolves the condition depends on the Edge
-Node: one that rebuilds its metric structure in order to serve the rebirth may correct itself, while
-one that reports from the same misdescribed source will keep mismatching. A Host Application is
-expected to limit the rate at which it requests rebirths for this condition rather than to request
-one for every offending message.
+which a rebirth does not itself change, so an Edge Node that reports from the same misdescribed
+source will keep mismatching however often it is asked. How often a Host Application may ask is
+bounded by the link:#operational_behavior_rebirth[Rebirth Requests] section, which applies to this
+rule as it does to every other that requires a Rebirth Request.
 
 Rules for Device data (DBIRTH and DDATA) messages:
 
@@ -1717,11 +1719,10 @@ link:#operational_behavior_rebirth[Rebirth Requests] section.*#
 that misdescribes one of its own values gives no basis for trusting the others, and applying the
 rest would mask the fault rather than surface it.
 ** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
-which a rebirth does not itself change. Whether a rebirth resolves the condition depends on the Edge
-Node: one that rebuilds its metric structure in order to serve the rebirth may correct itself, while
-one that reports from the same misdescribed source will keep mismatching. A Host Application is
-expected to limit the rate at which it requests rebirths for this condition rather than to request
-one for every offending message.
+which a rebirth does not itself change, so an Edge Node that reports from the same misdescribed
+source will keep mismatching however often it is asked. How often a Host Application may ask is
+bounded by the link:#operational_behavior_rebirth[Rebirth Requests] section, which applies to this
+rule as it does to every other that requires a Rebirth Request.
 
 [[operational_behavior_historical_backlog]]
 === Delivering a Backlog
@@ -1909,6 +1910,75 @@ Rebirth Request MUST use the REBIRTH Sparkplug verb.*#
 * [tck-testable tck-id-operational-behavior-rebirth-source]#[yellow-background]*[tck-id-operational-behavior-rebirth-source] The
 Rebirth Request MUST have the 'source' field set in the payload and it MUST have a string value
 representing the Host ID of the Sparkplug Host Application that sent the REBIRTH message.*#
+
+Several rules in this specification require or permit a Host Application to send a Rebirth Request
+when it cannot reconcile what it has received. The following rules bound how often it may do so.
+They apply to every such rule, so that the bound is stated in one place rather than repeated in
+each.
+
+* [tck-testable tck-id-operational-behavior-rebirth-outstanding]#[yellow-background]*[tck-id-operational-behavior-rebirth-outstanding] A
+Rebirth Request is outstanding from the moment the Host Application publishes it until the Host
+Application receives an NREBIRTH, an NDEATH, or an NBIRTH from that Edge Node, or until a timeout
+the Host Application defines elapses, whichever happens first.*#
+** Non-normative comment: any NREBIRTH from that Edge Node ends the outstanding state, not only one
+that answers this particular request. An NREBIRTH names no requester, so a Host Application cannot
+tell whether one answers its own request or another Host Application's, and an Edge Node may serve
+two requests with a single NREBIRTH. Either way it delivers what the request asked for.
+** Non-normative comment: an NDEATH or a new NBIRTH ends it because the request was made in a
+session that is over, and nothing in the new session will satisfy it. The new NBIRTH also carries
+the same full set of current values a rebirth would have produced, so keeping the request
+outstanding across the session boundary would do nothing but suppress a request the Host Application
+may legitimately need to make in the new session. This does not weaken the bound these rules state:
+an Edge Node restart is not something a Host Application can trigger, so it is not a path to a
+request loop.
+* [tck-testable tck-id-operational-behavior-rebirth-timeout]#[yellow-background]*[tck-id-operational-behavior-rebirth-timeout] A
+Host Application MUST bound the time for which it treats a Rebirth Request as outstanding, so that
+an Edge Node that never serves the request does not leave the Host Application unable to ask
+again.*#
+** Non-normative comment: the specification does not fix the value. A Host Application that provides
+a configurable Reorder Timeout, as the
+link:#operational_behavior_host_application_message_ordering[Sparkplug Host Application Message
+Ordering] section describes, already has a timeout of the right order for this purpose, but that
+parameter is optional and this bound is not.
+* [tck-testable tck-id-operational-behavior-rebirth-single]#[yellow-background]*[tck-id-operational-behavior-rebirth-single] While
+a Rebirth Request to an Edge Node is outstanding, a Host Application MUST NOT send another Rebirth
+Request to that Edge Node. Where another rule in this specification requires a Host Application to
+send a Rebirth Request, an outstanding request to that Edge Node satisfies the requirement and the
+Host Application MUST NOT send an additional one.*#
+** Non-normative comment: this is what stops a condition that recurs from producing a request per
+message. Between sending a Rebirth Request and receiving the NREBIRTH, every further DATA message
+from that Edge Node still exhibits whatever condition triggered the request, because nothing has
+changed yet. Without this rule a Host Application following the rules that say it MUST send a
+Rebirth Request would send one for each of them.
+** Non-normative comment: a Rebirth is not cheap. The Edge Node pauses DATA publishing and
+republishes its full set of current values, so a tight loop of requests is worse for the system than
+the condition the request is meant to resolve.
+* [tck-testable tck-id-operational-behavior-rebirth-persistent]#[yellow-background]*[tck-id-operational-behavior-rebirth-persistent] If
+the condition that caused a Rebirth Request is still present after an NREBIRTH has been received
+from that Edge Node, a Host Application SHOULD reduce the rate at which it sends further Rebirth
+Requests to that Edge Node, and MAY stop sending them while that condition persists. Where another
+rule in this specification requires a Host Application to send a Rebirth Request for that condition,
+this rule takes precedence. The condition ceasing, or an NBIRTH from that Edge Node, ends the
+reduction and the stopping.*#
+** Non-normative comment: the precedence sentence is needed because the rules that require a Rebirth
+Request are stated unconditionally. Once the NREBIRTH has arrived nothing is outstanding, so the
+rule above no longer applies, and the next message exhibiting the condition would oblige the Host
+Application to request again. Reducing the rate, and stopping altogether, are therefore stated here
+as taking precedence rather than left to contradict those rules.
+** Non-normative comment: this rule governs the one condition that persisted, for as long as it
+persists. It does not license a Host Application to stop requesting rebirths from that Edge Node in
+general: a later occurrence of some other condition is not the condition this rule stopped for, and
+a Host Application that treats it as one would disable its own recovery from faults it has never
+asked about. An NBIRTH ends the state for the same reason an NDEATH or an NBIRTH ends an outstanding
+request. A new session is a fresh start, the Edge Node may have been restarted precisely because of
+the fault, and the NBIRTH already carries the current values a rebirth would have produced, so
+whatever was unreconcilable before is being reported anew.
+** Non-normative comment: a rebirth republishes current values; it does not change the definition
+the Edge Node reports against. Whether a rebirth can resolve a condition at all therefore depends on
+the Edge Node. One that rebuilds its metric structure in order to serve the request may correct
+itself, while one that reports from the same misdescribed source will keep producing the condition
+however many times it is asked. A Host Application that keeps asking in that case achieves nothing
+and costs the Edge Node a full republication each time.
 
 Upon receipt of a Rebirth Request, the Edge Node must do the following.
 
