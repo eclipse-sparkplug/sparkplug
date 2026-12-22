@@ -213,8 +213,127 @@ val checkDuplicatedEnums by tasks.registering {
     }
 }
 
+/* ******************** anchor rendering ******************** */
+
+// An anchor can be present in the AsciiDoc source, resolve every link that points at it, and still
+// be absent from the rendered HTML: an [[anchor]] with no blank line before it is absorbed into the
+// preceding paragraph, which is valid AsciiDoc and emits no warning, but produces no element id.
+// These ids are the fragment identifiers of the published specification, so losing one silently
+// breaks every external deep link to that section. Neither view catches this alone: the id often
+// survives on the preceding paragraph, so the rendered output still carries it, while the source
+// does contain the anchor. This task therefore checks both - that each anchor stands free of the
+// block above it in the source, and that it renders as an element id - and resolves every
+// cross-reference against those ids so a link to a section that no longer renders is caught too.
+val checkAnchors by tasks.registering {
+    group = "verification"
+    description = "Fails if an anchor does not render as an element id, or a cross-reference resolves to none."
+    val specDir = combineSpecSourceWithNormativeAppendix.map { it.destinationDir }
+    val renderedHtml = asciidoctorHtml.get().outputDirProperty.file("sparkplug_spec.html")
+    dependsOn(renameHtml) // renameHtml also writes the html output dir, so depending on asciidoctorHtml alone
+                          // leaves the two unordered: a deprecation warning on Gradle 7.6, an error on 8,
+                          // and renameHtml's execution optimizations disabled either way
+    inputs.dir(specDir)
+    inputs.file(renderedHtml)
+    val marker = layout.buildDirectory.file("checks/anchors.ok")
+    outputs.file(marker)
+    doLast {
+        val html = renderedHtml.get().asFile.readText()
+        val ids = Regex("""\bid="([^"]+)"""").findAll(html).map { it.groupValues[1] }.toSet()
+        require(ids.isNotEmpty()) { "found no element ids in ${renderedHtml.get().asFile}" }
+
+        val root = specDir.get()
+        val anchorLine = Regex("""^\s*\[\[([A-Za-z0-9_\-.:]+)]]\s*$""")
+        // A delimited block's closing line ends the block, so an anchor straight after one is free-standing.
+        val blockDelimiter = Regex("""^(-{2}|-{4,}|\.{4,}|={4,}|\*{4,}|_{4,}|\|={3,})$""")
+        // AsciiDoc reads a line as a block attribute list only when the whole line is [...]. Accepting any
+        // line that merely starts with '[' would accept a one-line assertion, which is a paragraph, and so
+        // would let the folded anchor this check exists to catch pass as separated.
+        val blockAttribute = Regex("""^\[.*]$""")
+        val reference = Regex("""link:#([A-Za-z0-9_\-.:]+)\[|<<([A-Za-z0-9_\-.:]+)[,>]""")
+
+        val anchors = linkedMapOf<String, String>()      // anchor -> first definition site
+        val references = linkedMapOf<String, MutableList<String>>() // target -> every site referencing it
+        val unseparated = linkedMapOf<String, String>()  // anchor -> site, where no blank line precedes it
+        var files = 0
+        root.walkTopDown().filter { it.isFile && it.extension == "adoc" }.sorted().forEach { f ->
+            files++
+            val where = f.relativeTo(root).path
+            var inComment = false
+            val lines = f.readLines()
+            lines.forEachIndexed { i, line ->
+                if (line.trim() == "////") { inComment = !inComment; return@forEachIndexed }
+                if (inComment) return@forEachIndexed
+                anchorLine.find(line)?.let {
+                    val name = it.groupValues[1]
+                    anchors.putIfAbsent(name, "$where:${i + 1}")
+                    // An anchor whose id survives on the wrong element is invisible to the id check below:
+                    // folded into a preceding paragraph it still emits <div id="..."> while the heading it
+                    // was written for becomes literal text. Only the source separation shows that.
+                    val previous = lines.getOrNull(i - 1)
+                    val separated = i == 0 || previous == null || previous.isBlank() ||
+                        blockAttribute.matches(previous.trim()) || previous.trim() == "////" ||
+                        blockDelimiter.matches(previous.trim())
+                    if (!separated) unseparated.putIfAbsent(name, "$where:${i + 1}")
+                }
+                for (m in reference.findAll(line)) {
+                    val target = m.groupValues[1].ifEmpty { m.groupValues[2] }
+                    // Every site, not just the first: a target broken in two places would otherwise report
+                    // one, and the second would only surface on the build after it was fixed.
+                    references.getOrPut(target) { mutableListOf() }.add("$where:${i + 1}")
+                }
+            }
+        }
+        // Without these the check is a no-op the moment its own extraction stops matching: an empty set
+        // trivially satisfies every assertion below and the build goes green. checkDuplicatedEnums guards
+        // the same way.
+        require(files > 0) { "found no .adoc files under $root" }
+        require(anchors.isNotEmpty()) {
+            "found no [[anchor]] definitions under $root - the anchor syntax or this check has changed"
+        }
+        require(references.isNotEmpty()) {
+            "found no cross-references under $root - the reference syntax or this check has changed"
+        }
+
+        val unrendered = anchors.filterKeys { it !in ids }
+        val unresolved = references.filterKeys { it !in ids }
+
+        if (unrendered.isNotEmpty() || unresolved.isNotEmpty() || unseparated.isNotEmpty()) {
+            val detail = buildString {
+                if (unrendered.isNotEmpty()) {
+                    append("\n\nAnchors that do not render as an element id (")
+                    append(unrendered.size).append("):")
+                    unrendered.forEach { (a, w) -> append("\n    [[").append(a).append("]]  ").append(w) }
+                }
+                if (unseparated.isNotEmpty()) {
+                    append("\n\nAnchors with no blank line before them (")
+                    append(unseparated.size).append("):")
+                    unseparated.forEach { (a, w) -> append("\n    [[").append(a).append("]]  ").append(w) }
+                    append("\n  AsciiDoc folds such an anchor into the preceding block. Where that block is a ")
+                    append("paragraph the id still renders, on the paragraph, while the section heading below ")
+                    append("the anchor becomes literal text - so the id check above cannot see it.")
+                }
+                if (unresolved.isNotEmpty()) {
+                    append("\n\nCross-references that resolve to no element id (")
+                    append(unresolved.size).append("):")
+                    unresolved.forEach { (t, sites) ->
+                        append("\n    #").append(t).append("  <- ").append(sites.joinToString(", "))
+                    }
+                }
+            }
+            throw GradleException(
+                "The rendered specification does not carry every anchor its source defines.$detail\n")
+        }
+
+        val f = marker.get().asFile
+        f.parentFile.mkdirs()
+        val links = references.values.sumOf { it.size }
+        f.writeText("$links cross-references to ${references.size} targets, ${anchors.size} anchors, " +
+            "all separated in source and present among ${ids.size} element ids\n")
+    }
+}
+
 tasks.build {
-    dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml, checkDuplicatedEnums)
+    dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml, checkDuplicatedEnums, checkAnchors)
 }
 
 
