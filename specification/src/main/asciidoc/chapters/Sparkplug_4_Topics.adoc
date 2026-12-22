@@ -326,7 +326,8 @@ Node.*#
 MUST include a definition identifier that is the content hash of the Edge Node metric definitions it
 contains.*#
 * [tck-testable tck-id-topics-nmeta-metric-reqs]#[yellow-background]*[tck-id-topics-nmeta-metric-reqs] A
-full NMETA MUST include every metric the Edge Node will report on.*#
+full NMETA MUST include every metric the Edge Node will report on, other than file publish metrics,
+which the link:#payloads_p_file_publishing[File Publishing] section exempts.*#
 * [tck-testable tck-id-topics-nmeta-cmd-metrics]#[yellow-background]*[tck-id-topics-nmeta-cmd-metrics] A
 full NMETA MUST include the definition of every Command-datatype metric the Edge Node exposes,
 including its command argument and result definitions.*#
@@ -619,6 +620,14 @@ payload.*#
 * [tck-testable tck-id-topics-ndata-payload]#[yellow-background]*[tck-id-topics-ndata-payload] The
 NDATA MUST include the Edge Node’s metrics that have changed since the last NBIRTH or NDATA
 message.*#
+* [tck-testable tck-id-topics-ndata-metrics-defined]#[yellow-background]*[tck-id-topics-ndata-metrics-defined] Every
+metric reported in an NDATA MUST be described by the NMETA referenced by the definition identifier
+the NDATA carries, other than a file publish metric, which the
+link:#payloads_p_file_publishing[File Publishing] section exempts.*#
+** Non-normative comment: this is the NDATA counterpart to the rule requiring every metric reported
+in an NBIRTH to be described by the referenced NMETA. An Edge Node whose metric structure changes
+while it is online publishes an NMMETA, which advances the definition identifier, so the added
+metric is described by the NMETA that the next NDATA references.
 * [tck-testable tck-id-topics-ndata-bdseq]#[yellow-background]*[tck-id-topics-ndata-bdseq] The
 NDATA MUST include a bd_seq number matching the bd_seq of the current MQTT session.*#
 
@@ -737,8 +746,9 @@ NRESP MUST include a bd_seq number matching the bd_seq of the current MQTT sessi
 
 The DMETA message describes the metric structure (metadata) of a Sparkplug Device. It is the Device
 equivalent of the NMETA message: it contains the definition of every metric the Device will report
-on, including every Command-datatype metric it exposes, but not the current metric values, and it is
-identified by a definition identifier that is a content hash of those definitions. Like the NMETA, a
+on other than file publish metrics, including every Command-datatype metric it exposes, but
+not the current metric values, and it is identified by a definition identifier that is a content
+hash of those definitions. Like the NMETA, a
 full DMETA is published with the MQTT retain flag set to true.
 
 [[topics_metadata_message_dmeta]]
@@ -1034,6 +1044,14 @@ individual Metric in the payload MAY include its own timestamp. If it does not, 
 payload.*#
 * [tck-testable tck-id-topics-ddata-payload]#[yellow-background]*[tck-id-topics-ddata-payload] The
 DDATA MUST include the Device’s metrics that have changed since the last DBIRTH or DDATA message.*#
+* [tck-testable tck-id-topics-ddata-metrics-defined]#[yellow-background]*[tck-id-topics-ddata-metrics-defined] Every
+metric reported in a DDATA MUST be described by the DMETA referenced by the definition identifier
+the DDATA carries, other than a file publish metric, which the
+link:#payloads_p_file_publishing[File Publishing] section exempts.*#
+** Non-normative comment: this is the DDATA counterpart to the rule requiring every metric reported
+in a DBIRTH to be described by the referenced DMETA. A Device whose metric structure changes while
+it is online publishes a DMMETA, which advances the definition identifier, so the added metric is
+described by the DMETA that the next DDATA references.
 * [tck-testable tck-id-topics-ddata-bdseq]#[yellow-background]*[tck-id-topics-ddata-bdseq] The
 DDATA MUST include a bd_seq number matching the bd_seq of the current MQTT session.*#
 
