@@ -2094,3 +2094,180 @@ can reliably detect the completion or failure of a command.
 and DRESP messages MUST be published with MQTT QoS equal to 0.*#
 ** A Host Application MAY apply a timeout to an outstanding command request, keyed on its
 correlation_id, and re-issue the request with a new correlation_id if no response is received.
+
+[[operational_behavior_alarms]]
+=== Alarms
+
+An Edge Node or Device that reports alarms publishes them as metrics whose value is an Alarm
+Template Instance, as the link:#payloads_p_alarms[Alarms] section of the Payloads chapter describes.
+This section states how those metrics behave over a Sparkplug session.
+
+[[operational_behavior_alarms_publishing]]
+==== Publishing Alarm Transitions
+
+* [tck-testable tck-id-operational-behavior-alarm-transition-publish]#[yellow-background]*[tck-id-operational-behavior-alarm-transition-publish] When
+an occurrence of an alarm is raised, acknowledged, or ceases, or the shelf state of an alarm
+changes, the Edge Node or Device MUST publish the alarm metric with its current set of outstanding
+occurrences and its current shelf state in an NDATA or DDATA message.*#
+** Non-normative comment: a shelf change is included for the same reason an acknowledgement is. The
+Command Response reaches the application that asked for the shelf; the published metric is what
+reaches every other consuming application, and without it a second Host Application keeps notifying
+operators about an alarm a first one has shelved.
+* [tck-testable tck-id-operational-behavior-alarm-transition-state]#[yellow-background]*[tck-id-operational-behavior-alarm-transition-state] An
+alarm metric reported in a DATA message MUST carry the state of its occurrences as of the transition
+being reported, rather than as of the moment the message is published.*#
+** Non-normative comment: the two differ whenever a transition is buffered. A transition published
+later still describes what was true when it happened, and an application that rewrote it to the
+current state would destroy the history it is reporting.
+* [tck-testable tck-id-operational-behavior-alarm-transition-order]#[yellow-background]*[tck-id-operational-behavior-alarm-transition-order] Where
+a payload carries more than one transition of the same alarm and those transitions share a value
+change time, the publishing application MUST place them in the order in which the transitions
+occurred.*#
+** Non-normative comment: metrics that share a value change time MAY appear in any order and a
+consuming application MUST NOT reorder them, as the link:#payloads_p_payload_content[Content]
+section states. The consumer side is therefore already guaranteed, and only the publisher needs
+binding. An acknowledgement and a clear landing in the same millisecond is a real case.
+* [tck-testable tck-id-operational-behavior-alarm-shelved-publish]#[yellow-background]*[tck-id-operational-behavior-alarm-shelved-publish] An
+Edge Node or Device MUST publish the transitions of a shelved alarm as it publishes any other, and
+MUST NOT suppress them because the alarm is shelved.*#
+** Non-normative comment: shelving suppresses notification, which is a decision for the application
+presenting alarms to an operator. It does not suppress the record. A consuming application that
+historises alarms needs the transitions of a shelved alarm as much as any other, and it has the
+shelved member to decide what to show.
+* [tck-not-testable tck-id-operational-behavior-alarm-shelf-lapse]#[yellow-background]*[tck-id-operational-behavior-alarm-shelf-lapse] A
+consuming application MUST determine that a shelf has lapsed by comparing shelf_expiration against
+the current time, and MUST NOT expect a message marking the moment the shelf lapses.*#
+** Non-normative comment: publishing at expiry would have every shelved alarm owe a message at an
+arbitrary future time, including alarms that saw no activity at all while shelved, and would make a
+shelf that lapsed during an outage one more thing to reconcile.
+
+[[operational_behavior_alarms_birth]]
+==== Alarms in BIRTH Messages
+
+Because an alarm is a declared metric, a BIRTH carries it whether or not anything is outstanding.
+The BIRTH is therefore the reconciliation: a consuming application compares the occurrence
+identifiers it holds against those the BIRTH carries, and any it holds that the BIRTH does not carry
+have ended.
+
+The same applies to an NREBIRTH or DREBIRTH, which carries the current value of every metric as the
+link:#operational_behavior_rebirth[Rebirth] section requires. A Host Application that joins an
+established session, or that recovers by requesting a Rebirth, never receives that session's BIRTH,
+so a reconciliation that happened only on a BIRTH would never happen for it at all.
+
+* [tck-not-testable tck-id-operational-behavior-alarm-birth-complete]#[yellow-background]*[tck-id-operational-behavior-alarm-birth-complete] An
+Edge Node or Device that publishes an Alarm Template Definition MUST report, in every BIRTH and
+every REBIRTH message for that Sparkplug Descriptor, every occurrence that is outstanding for that
+Descriptor at the time the message is published.*#
+* [tck-not-testable tck-id-operational-behavior-alarm-birth-close]#[yellow-background]*[tck-id-operational-behavior-alarm-birth-close] On
+receiving a BIRTH or REBIRTH message that does not carry the is_historical flag, a consuming
+application MUST treat an occurrence it holds for that Sparkplug Descriptor as ended if the alarm
+metric in that message carries no occurrence with the same identifier, and MUST NOT apply this to
+occurrences it holds for any other Sparkplug Descriptor.*#
+* [tck-not-testable tck-id-operational-behavior-alarm-occurrence-ended]#[yellow-background]*[tck-id-operational-behavior-alarm-occurrence-ended] A
+consuming application MUST treat an occurrence reported with active false and acknowledged true as
+ended, on receiving the message that reports it so.*#
+** Non-normative comment: this is the primary signal, and it needs no later message. Both axes being
+satisfied is what ends an occurrence, as the link:#payloads_p_alarm_states[Alarm States] section
+states, so the message reporting the transition that satisfied them already says the occurrence
+ended, and says how. Waiting for the omission instead would leave a consuming application showing an
+operator an occurrence that is both cleared and acknowledged until the alarm next changes, which for
+a quiet alarm may be months.
+* [tck-not-testable tck-id-operational-behavior-alarm-data-close]#[yellow-background]*[tck-id-operational-behavior-alarm-data-close] On
+receiving a DATA message that does not carry the is_historical flag and that carries an alarm
+metric, a consuming application MUST treat an occurrence it holds for that alarm as ended if that
+metric carries no occurrence with the same identifier, and MUST NOT apply this to occurrences it
+holds for any other alarm.*#
+** Non-normative comment: this is the DATA counterpart of the BIRTH rule above. It is scoped to the
+one alarm the message carries, where the BIRTH rule is scoped to the whole Sparkplug Descriptor,
+because a DATA message carries only the metrics that changed and says nothing about the alarms it
+omits.
+** Non-normative comment: this rule is recovery rather than the primary signal. The rule above ends
+an occurrence on the message that reports its final state; this one ends an occurrence whose ending
+message a consuming application never saw, which a dropped subscription or a late join can produce.
+** Non-normative comment: both closure rules are scoped to messages without the is_historical flag,
+because a historical message states what was true when the transition happened rather than what is
+true now. A backlog delivered after a reconnection reports each buffered transition with the
+occurrence set as it stood at that transition, which for every transition but the last omits
+occurrences that are outstanding today, including ones the BIRTH has just reported. Closing against
+it would retire them. The requirement that a consuming application
+link:#payloads_p_payload_header[not read a historical value as a metric's current value] already
+implies this, but both rules are stated as instructions to the consuming application, so the
+exclusion is stated in them rather than left to be inferred.
+* [tck-not-testable tck-id-operational-behavior-alarm-birth-capability]#[yellow-background]*[tck-id-operational-behavior-alarm-birth-capability] An
+Edge Node or Device that cannot enumerate its outstanding occurrences completely MUST NOT publish an
+Alarm Template Definition.*#
+** Non-normative comment: the three rules above are coupled, and the coupling is the whole safety
+argument. The consuming application rule is safe only because of the other two, which is why the
+inability to enumerate completely is stated as a prohibition on reporting alarms at all rather than
+as advice. Scoping the closure to the Descriptor in the message is what bounds the effect of an
+incomplete snapshot to one Edge Node or Device rather than to everything the consuming application
+holds.
+** Non-normative comment: a consuming application learns from the BIRTH that an occurrence ended,
+but not when. Recording the time the BIRTH was received is an approximation, and the only one
+available.
+* [tck-not-testable tck-id-operational-behavior-alarm-restart-loss]#[yellow-background]*[tck-id-operational-behavior-alarm-restart-loss] An
+Edge Node or Device that does not retain its outstanding occurrences across a restart MUST report no
+occurrence for them in the BIRTH that follows, and MUST NOT report an occurrence it has lost as
+still outstanding.*#
+** Non-normative comment: this is what the rule above requires of it, stated for the case that makes
+it easy to misread. An implementation that loses its outstanding occurrences can still enumerate
+them completely, because after the restart it has none, so it is not barred from reporting alarms;
+what it may not do is carry forward a partial set. The BIRTH it publishes ends every occurrence a
+consuming application holds for that Descriptor, which is correct in that the Edge Node is no longer
+tracking them.
+** Non-normative comment: the operator-facing consequence is worth stating plainly. An occurrence
+that was outstanding and unacknowledged is closed by that BIRTH without anyone having acknowledged
+it, and a consuming application sees it end rather than see it acknowledged, since no
+acknowledgement was published. An implementation for which that is unacceptable retains its
+outstanding occurrences across a restart.
+** Non-normative comment: a shelf lost in a restart is treated the same way and is governed by the
+link:#payloads_p_alarm[Alarm] section, which requires such an Edge Node to report shelved as false
+in the BIRTH that follows. A shelf survives a new session, so a reconnection does not end one; a
+restart is the case carved out, for the reason given there.
+Non-normative comment: a buffered alarm transition is historical data and is delivered as the
+link:#operational_behavior_historical_backlog[Delivering a Backlog] section describes, so
+backlog_complete marks the end of the alarm history for that Descriptor with no alarm-specific
+mechanism. No alarm-specific ordering rule is needed against the BIRTH either: a buffered transition
+carries the is_historical flag, and link:#payloads_p_payload_header[a consuming application may not
+read a historical value as a metric's current value], so it cannot be mistaken for a later statement
+of the outstanding set than the one the BIRTH made.
+
+[[operational_behavior_alarms_stale]]
+==== Alarms and STALE Quality
+
+* [tck-not-testable tck-id-operational-behavior-alarm-stale-not-ended]#[yellow-background]*[tck-id-operational-behavior-alarm-stale-not-ended] A
+consuming application MUST NOT treat the STALE quality applied to an alarm metric as ending the
+occurrences that metric carries.*#
+** Non-normative comment: the rules that mark a Descriptor's metrics STALE on an NDEATH or DDEATH,
+or when a Host Application loses its own connection, apply to alarm metrics as they do to any other.
+Applied without this rule, a consuming application that read a stale alarm metric as no longer
+alarming would drop live alarms every time an Edge Node restarted.
+** Non-normative comment: the next BIRTH is what ends an occurrence, as the
+link:#operational_behavior_alarms_birth[Alarms in BIRTH Messages] section states.
+
+[[operational_behavior_alarms_commands]]
+==== Acknowledging and Shelving
+
+A Host Application acknowledges an occurrence or shelves an alarm by invoking the Command the Edge
+Node or Device declares for it, following the rules in the
+link:#operational_behavior_commands_typed[Typed Commands and Command Responses] section.
+
+* [tck-testable tck-id-operational-behavior-alarm-ack-idempotent]#[yellow-background]*[tck-id-operational-behavior-alarm-ack-idempotent] An
+AcknowledgeAlarm request naming an occurrence that the Edge Node or Device still holds and that is
+already acknowledged MUST return a success status and the ack_time recorded for the original
+acknowledgement, and MUST leave the recorded ack_time and acked_by unchanged.*#
+** Non-normative comment: a Command Response can be lost, and a Host Application that retries must
+not be told its retry failed.
+* [tck-testable tck-id-operational-behavior-alarm-ack-unknown]#[yellow-background]*[tck-id-operational-behavior-alarm-ack-unknown] An
+AcknowledgeAlarm request naming an alarm metric or an occurrence identifier the Edge Node or Device
+does not hold MUST return a non-zero status, and MUST NOT return success.*#
+** Non-normative comment: these two interact, and the interaction is worth stating rather than
+leaving to be discovered. An occurrence that is acknowledged and then ceases has ended and leaves
+the outstanding set, so a retry arriving after that point receives the unknown-occurrence status
+rather than the idempotent success above. A Host Application that has already observed the
+acknowledgement should treat that as benign.
+* [tck-testable tck-id-operational-behavior-alarm-ack-publish]#[yellow-background]*[tck-id-operational-behavior-alarm-ack-publish] An
+Edge Node or Device that acknowledges an occurrence in response to an AcknowledgeAlarm request MUST
+also publish the resulting transition, as it publishes any other alarm transition.*#
+** Non-normative comment: the Command Response reaches the Host Application that made the request.
+The published transition is what reaches every other consuming application.

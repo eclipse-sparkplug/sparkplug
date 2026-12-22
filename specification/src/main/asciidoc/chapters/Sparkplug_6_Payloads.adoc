@@ -1428,6 +1428,11 @@ Node's Sparkplug Devices. A DMETA does not carry Template Definitions.
 Template Definition MUST have is_definition set to true.*#
 *** [tck-testable tck-id-payloads-template-definition-ref]#[yellow-background]*[tck-id-payloads-template-definition-ref] A
 Template Definition MUST omit the template_ref field.*#
+*** [tck-testable tck-id-payloads-template-definition-name-unique]#[yellow-background]*[tck-id-payloads-template-definition-name-unique] The
+name of a Template Definition MUST be unique among the Template Definitions an Edge Node carries in
+its NMETA.*#
+**** Non-normative comment: a template_ref names its Definition and nothing else, so two Definitions
+of one name in a single NMETA would leave every Instance referencing either of them unresolvable.
 *** [tck-testable tck-id-payloads-template-definition-members]#[yellow-background]*[tck-id-payloads-template-definition-members] A
 Template Definition MUST include all member metrics that will ever be included in corresponding
 template instances.*#
@@ -2227,6 +2232,726 @@ a single 'datatype' key which is the TypedValue's rather than the Metric's own.
         "metadata": { "content_type": "application/json" }
 }
 ----
+[[payloads_p_alarms]]
+==== Alarms
+
+An alarm is a named condition that an Edge Node or Device monitors and reports on. Sparkplug carries
+alarms as ordinary metrics whose value is a Template Instance, so an alarm is declared in an NMETA
+or DMETA like any other metric and reported in BIRTH and DATA messages like any other value. Nothing
+about an alarm comes into existence part way through a Sparkplug session.
+
+Two Template Definitions describe the structure. `AlarmOccurrence` describes one firing of a
+condition, and `Alarm` describes a named alarm together with the occurrences of it that are
+currently outstanding. An implementation that carries more than those two require does so by
+deriving further Definitions from them, as the link:#payloads_p_alarm_extension[Vendor Extension]
+section describes.
+
+Non-normative comment: a thing that can alarm usually has several alarms configured on it, so each
+named alarm is its own metric rather than all of them sharing one. The alternative, a single metric
+whose value is every alarm on the Descriptor, would republish the whole collection for every
+transition and would give a consuming application no way to subscribe to one alarm.
+
+Non-normative comment: an alarm's configuration and its runtime state separate themselves along the
+line the link:#payloads_p_template[Template] section already draws. Configuration that describes a
+particular alarm is carried in Template Parameters, which are definition components and so travel in
+a META message, and the state that changes as the process runs is carried in Template metrics, which
+travel with values. No new mechanism is required for the split.
+
+Non-normative comment: the cost of that split is that alarm configuration sits inside the
+link:#payloads_p_definition_identifier[definition identifier]. Retuning one alarm's severity, label
+or description changes the identifier for the whole Sparkplug Descriptor, which is published as an
+NMMETA or DMMETA together with a full retained META, and every consuming application re-resolves
+that Descriptor's metadata. This is the cost the
+link:#payloads_p_template_choosing[Choosing How to Express Structure] section describes for adding a
+member to a widely instantiated type, and it falls on routine alarm tuning. An implementation that
+expects frequent changes should weigh that against the convenience of carrying the value as
+configuration.
+
+Non-normative comment: an alarm is a declared metric, so every BIRTH and REBIRTH for a Sparkplug
+Descriptor carries every alarm on it whether or not anything is outstanding. The size of those
+messages therefore grows with how many alarms a Descriptor declares rather than with how active they
+are. link:#payloads_p_compression[Compression], and splitting a large Descriptor so that a Host
+Application can take a partial subscription, are what keep them to a workable size.
+
+[[payloads_p_alarm_states]]
+===== Alarm State
+
+An alarm occurrence has two independent pieces of state: whether the condition is currently met, and
+whether an operator has acknowledged it. They are independent because they are set by different
+parties at different times, and either order is possible: a condition can clear before anyone
+acknowledges it, and an operator can acknowledge a condition that is still met.
+
+* [tck-testable tck-id-payloads-alarm-state-axes]#[yellow-background]*[tck-id-payloads-alarm-state-axes] An
+AlarmOccurrence MUST carry the active condition and the acknowledgement as two independent Boolean
+members, and MUST NOT encode them as a single combined state value.*#
+** Non-normative comment: the four combinations they produce are the states an alarm occurrence can
+be in. A single enumeration would carry the same information while implying the two are coupled, and
+would have to be redefined if a further independent piece of state were ever added.
+
+* [tck-testable tck-id-payloads-alarm-occurrence-terminal]#[yellow-background]*[tck-id-payloads-alarm-occurrence-terminal] An
+occurrence that is both no longer active and acknowledged has ended. The DATA message that reports
+the transition ending it MUST carry it in the occurrences of its alarm, with the final state it
+reached.*#
+* [tck-testable tck-id-payloads-alarm-occurrence-retired]#[yellow-background]*[tck-id-payloads-alarm-occurrence-retired] An
+Edge Node or Device MUST NOT report an ended occurrence in the occurrences of its alarm in any
+message published after the one that reported the transition ending it, including in a BIRTH or a
+REBIRTH message.*#
+** Non-normative comment: the ending transition is published like any other, and the occurrence is
+retired from the next message onwards. Retiring it one message earlier would make the final
+clear_time, ack_time and acked_by unobservable: the application that issued the command receives
+ack_time in the Command Response, but every other consuming application would see only that the
+occurrence had disappeared, never how it ended. Where auto_acknowledge is true an active occurrence
+becomes terminal the moment it clears, so its clear_time would never be published at all. An
+application that historises alarms needs those transitions.
+** Non-normative comment: an occurrence enters the set when the condition is met and leaves it after
+the message reporting the transition that satisfied both axes, in whichever order that happens. This
+is what retires an occurrence, not a bound on how many an alarm may carry: while acknowledgement is
+outstanding the set grows, and an alarm whose auto_acknowledge is false and whose condition keeps
+re-firing grows it without limit. This specification states no limit on it.
+** Non-normative comment: the cost of that matters, because a TemplateArray is reported whole every
+time, as link:#payloads_p_datatype_template_array[the TemplateArray section] requires. Every
+transition of an alarm therefore carries every occurrence outstanding for it, and every BIRTH and
+REBIRTH carries them again, so a burst of unacknowledged occurrences costs time proportional to the
+square of their number. Keeping the outstanding set small, with auto_acknowledge or with a deadband
+on the condition, is what keeps that cost down.
+
+* [tck-testable tck-id-payloads-alarm-occurrence-new]#[yellow-background]*[tck-id-payloads-alarm-occurrence-new] A
+condition that is met again after it has ceased MUST be reported as a new occurrence with a new
+identifier, and MUST NOT reuse the identifier of an earlier occurrence.*#
+** Non-normative comment: the two firings are separate events, each with its own times and its own
+acknowledgement, and an operator acknowledging one has said nothing about the other.
+* [tck-not-testable tck-id-payloads-alarm-occurrence-id-lifetime]#[yellow-background]*[tck-id-payloads-alarm-occurrence-id-lifetime] An
+Edge Node or Device MUST NOT reuse the identifier of an occurrence for any later occurrence of the
+same alarm metric, across Sparkplug sessions and across restarts of the Edge Node or Device.*#
+** Non-normative comment: uniqueness bounded by the session would not be enough. A consuming
+application holds occurrences across a session boundary, since a shelf and an outstanding
+acknowledgement both survive one, so an identifier reissued after a restart would be read as the
+occurrence the application already holds. The rule closing occurrences against a BIRTH would then
+keep the held one alive, and two firings would be merged into one carrying the earlier
+active_time.
+** Non-normative comment: this requires no persistent storage. An identifier drawn from a source
+that does not repeat, such as a UUID, satisfies it across any restart, which is why the requirement
+is on the identifier rather than on the Edge Node retaining what it has issued.
+
+[[payloads_p_alarm_occurrence]]
+===== AlarmOccurrence
+
+A Template Definition describing a single firing of an alarm condition. It has no Template
+Parameters, because every member of it changes over the life of the occurrence.
+
+[cols="1,1,3"]
+|===
+|Member |DataType |Description
+
+|id |String |The occurrence identifier, unique among the occurrences of the alarm that carries it.
+|active |Boolean |Whether the condition is currently met.
+|acknowledged |Boolean |Whether an operator has acknowledged this occurrence.
+|active_time |DateTime |When the condition was met.
+|ack_time |DateTime |When the occurrence was acknowledged. Null while acknowledged is false.
+|clear_time |DateTime |When the condition ceased. Null while active is true.
+|acked_by |String |The identity that acknowledged the occurrence. Null while acknowledged is false.
+|message |String |Free-text context specific to this occurrence. Null when there is none.
+|===
+
+* [tck-testable tck-id-payloads-alarm-occurrence-members]#[yellow-background]*[tck-id-payloads-alarm-occurrence-members] An
+AlarmOccurrence Template Definition MUST declare every member in the table above with the DataType
+given for it.*#
+* [tck-testable tck-id-payloads-alarm-occurrence-members-closed]#[yellow-background]*[tck-id-payloads-alarm-occurrence-members-closed] A
+Template Definition named 'AlarmOccurrence' MUST NOT declare any member other than those in the
+table above. An implementation that needs further members declares a derived Template Definition, as
+the link:#payloads_p_alarm_extension[Vendor Extension] section describes.*#
+* [tck-testable tck-id-payloads-alarm-occurrence-id]#[yellow-background]*[tck-id-payloads-alarm-occurrence-id] An
+AlarmOccurrence MUST report a non-empty value for id, and that value MUST be unique among the
+occurrences reported for the same alarm.*#
+* [tck-testable tck-id-payloads-alarm-occurrence-active-time]#[yellow-background]*[tck-id-payloads-alarm-occurrence-active-time] An
+AlarmOccurrence MUST report a value for active_time.*#
+* [tck-testable tck-id-payloads-alarm-occurrence-null-times]#[yellow-background]*[tck-id-payloads-alarm-occurrence-null-times] An
+AlarmOccurrence that reports acknowledged as false MUST report ack_time and acked_by as null, and
+one that reports active as true MUST report clear_time as null.*#
+
+[[payloads_p_alarm]]
+===== Alarm
+
+A Template Definition describing one named alarm. Its parameters carry the alarm's configuration and
+its metrics carry the state that changes as the process runs.
+
+Template Parameters, which are definition components and are therefore carried in an NMETA or DMETA:
+
+[cols="1,1,3"]
+|===
+|Parameter |DataType |Description
+
+|source_metric |String |The name of the metric this alarm is raised on. Omitted when the alarm
+concerns the Sparkplug Descriptor itself.
+|severity |String |One of the values the link:#payloads_p_alarm_severity[Alarm Severity] section
+defines.
+|label |String |A short human-readable name for display.
+|description |String |Longer-form context: what the alarm means and what to check. Optional.
+|auto_acknowledge |Boolean |Whether the condition ceasing also acknowledges the occurrence.
+|===
+
+Template metrics, which carry values and are therefore reported in BIRTH and DATA messages:
+
+[cols="1,1,3"]
+|===
+|Metric |DataType |Description
+
+|occurrences |TemplateArray |The outstanding occurrences, with a template_ref of AlarmOccurrence.
+Empty when none is outstanding.
+|shelved |Boolean |Whether notification is currently suppressed for this alarm.
+|shelf_expiration |DateTime |When the shelf lapses. Null while shelved is false.
+|shelved_by |String |The identity that shelved the alarm. Null while shelved is false.
+|===
+
+* [tck-testable tck-id-payloads-alarm-members]#[yellow-background]*[tck-id-payloads-alarm-members] An
+Alarm Template Definition MUST declare every parameter and every metric in the tables above with the
+DataType given for it, other than source_metric and description which MAY be omitted.*#
+* [tck-testable tck-id-payloads-alarm-members-closed]#[yellow-background]*[tck-id-payloads-alarm-members-closed] A
+Template Definition named 'Alarm' MUST NOT declare any parameter or metric other than those in the
+tables above. An implementation that needs further parameters or metrics declares a derived Template
+Definition, as the link:#payloads_p_alarm_extension[Vendor Extension] section describes.*#
+** Non-normative comment: the member sets of the two base Definitions are closed, while a derived
+Definition MAY declare further members. Without this the base names would be the more permissive of
+the two, there would be no reason to derive a Definition at all, and the name 'Alarm' would no
+longer identify one known shape. That identity is what the
+link:#payloads_p_alarm_names[Reserved Template Definition Names] section relies on: a consuming
+application tells an alarm from any other type by the Definition name alone, which is only worth
+anything if the name fixes what the type carries.
+* [tck-testable tck-id-payloads-alarm-occurrences-ref]#[yellow-background]*[tck-id-payloads-alarm-occurrences-ref] The
+occurrences metric MUST be a TemplateArray whose template_ref is AlarmOccurrence, or a Definition
+derived from AlarmOccurrence as the link:#payloads_p_alarm_extension[Vendor Extension] section
+describes.*#
+** Non-normative comment: the occurrences member is declared on the Alarm Template Definition, and
+the link:#payloads_p_datatype_template_array[TemplateArray] rules fix an array's element type at the
+point of declaration. The occurrence type is therefore a property of the Alarm Definition and not of
+an individual alarm: an Edge Node whose alarms need different occurrence shapes derives an
+Alarm.<suffix> for each, rather than varying the template_ref between Instances of one Definition.
+* [tck-testable tck-id-payloads-alarm-occurrences-order]#[yellow-background]*[tck-id-payloads-alarm-occurrences-order] The
+elements of the occurrences metric MUST be ordered by active_time, earliest first. Elements that
+share an active_time MUST be ordered by id, ascending by Unicode code point.*#
+** Non-normative comment: the tiebreak is on id because id is carried in the payload, so a consuming
+application can check the ordering of a message it receives. Insertion order would settle the
+question for the publisher while leaving it unobservable. Naming the string comparison matters for
+the same reason: without it two publishers could use different collations, order the same pair of
+occurrences differently, and both conform.
+* [tck-testable tck-id-payloads-alarm-source-metric]#[yellow-background]*[tck-id-payloads-alarm-source-metric] Where
+source_metric is present, its value MUST be the name of a metric described by the NMETA or DMETA
+that describes the same Sparkplug Descriptor as the alarm metric.*#
+** Non-normative comment: metric names are opaque strings and the '/' hierarchy is a convention
+rather than a rule, so an alarm cannot be bound to the metric it describes by naming alone. The
+binding is explicit for that reason.
+* [tck-not-testable tck-id-payloads-alarm-source-metric-absent]#[yellow-background]*[tck-id-payloads-alarm-source-metric-absent] An
+Alarm whose source_metric parameter has no value, whether because its Template Definition does not
+declare the parameter or because the Instance carries is_null set to true and the Definition
+declares no default, MUST be interpreted as an alarm about the Sparkplug Descriptor the alarm metric
+is published on, rather than about any one of its metrics.*#
+** Non-normative comment: the link:#payloads_p_template_parameter[Template.Parameter] rules give a
+parameter more than one way to lack a value, and they do not all mean the same thing. An Instance
+that simply omits the value takes its Definition's default, which is a source_metric rather than the
+absence of one, so that case is not this one.
+** Non-normative comment: a condition need not attach to a value. A failing battery, a full disk, an
+invalid configuration or an internal fault is a real alarm with nothing sensible to hang it on, and
+requiring a source would have an implementer mint a synthetic metric to satisfy the binding.
+* [tck-testable tck-id-payloads-alarm-shelf-null]#[yellow-background]*[tck-id-payloads-alarm-shelf-null] An
+Alarm that reports shelved as false MUST report shelf_expiration and shelved_by as null.*#
+* [tck-testable tck-id-payloads-alarm-shelf-session]#[yellow-background]*[tck-id-payloads-alarm-shelf-session] A
+shelf persists across Sparkplug sessions until its shelf_expiration passes. An Edge Node or Device
+MUST NOT end a shelf that has not yet lapsed on account of a new session alone.*#
+** Non-normative comment: without this an implementation could do either, and both would conform. A
+shelf dropped on reconnect returns an alarm to operator notification that someone deliberately
+silenced, and a connection can drop for reasons that have nothing to do with the alarm; a shelf kept
+indefinitely leaves an alarm silent for longer than anyone asked. Expiry on the publisher's clock is
+what ends it, and a reconnection does not move that instant.
+* [tck-testable tck-id-payloads-alarm-shelf-restart]#[yellow-background]*[tck-id-payloads-alarm-shelf-restart] An
+Edge Node or Device that does not retain its shelves across a restart MUST report shelved as false,
+with shelf_expiration and shelved_by null, for every alarm whose shelf it has lost, in the BIRTH
+that follows that restart.*#
+** Non-normative comment: the rule above binds across a new session, which is the reconnection case.
+A restart is the case it does not reach, and it is carved out here rather than left to contradict
+it, for the same reason the
+link:#operational_behavior_alarms_birth[Alarms in BIRTH Messages] section carves out an Edge Node
+that does not retain its outstanding occurrences. Requiring a shelf to survive a restart would
+require persistent storage of every shelf, and would bar an implementation that has none from
+reporting alarms at all.
+** Non-normative comment: what this rule forbids is silence about the loss. An Edge Node that
+carried shelved as true for an alarm whose shelf it no longer holds would leave a consuming
+application suppressing notification for a shelf nobody can end, since no shelf_expiration it
+reported is being tracked. Reporting the loss returns the alarm to notification, which is the safe
+direction: an operator sees an alarm they had silenced and can shelve it again, rather than not
+seeing one they believe is silenced for a bounded time.
+
+[[payloads_p_alarm_severity]]
+===== Alarm Severity
+
+* [tck-testable tck-id-payloads-alarm-severity-values]#[yellow-background]*[tck-id-payloads-alarm-severity-values] The
+severity parameter of an Alarm MUST be one of the String values 'Diagnostic', 'Low', 'Medium',
+'High', or 'Critical'.*#
+** Non-normative comment: the set is closed so that a consuming application can order and filter
+alarms from different publishers against one another. A numeric priority would be open-ended and two
+publishers would mean different things by the same number.
+** Non-normative comment: Diagnostic is the tier for conditions an engineer wants and an operator
+does not. Folding it into Low would put those conditions in front of the people it exists to keep
+them away from.
+* [tck-not-testable tck-id-payloads-alarm-severity-order]#[yellow-background]*[tck-id-payloads-alarm-severity-order] The
+severity values are ordered 'Diagnostic', 'Low', 'Medium', 'High', 'Critical', from least to most
+urgent. A consuming application that orders or filters alarms by severity MUST use that order.*#
+** Non-normative comment: closing the set is only worth anything if the order is stated. Without
+this rule two consuming applications could each sort an alarm summary by severity, place Diagnostic
+at opposite ends, and both conform, which is the outcome a closed set exists to prevent.
+* [tck-not-testable tck-id-payloads-alarm-severity-unrecognized]#[yellow-background]*[tck-id-payloads-alarm-severity-unrecognized] A
+consuming application that receives a severity value it does not recognise MUST NOT discard the
+alarm or the message carrying it, and MUST make the occurrences of that alarm available.*#
+* [tck-not-testable tck-id-payloads-alarm-severity-unrecognized-display]#[yellow-background]*[tck-id-payloads-alarm-severity-unrecognized-display] A
+consuming application that receives a severity value it does not recognise MUST NOT substitute a
+recognised severity for it.*#
+** Non-normative comment: these follow the approach the
+link:#payloads_p_datatype_unrecognized[Unrecognized Datatypes] section takes, stated as what the
+consuming application does rather than as a prohibition on the publisher. Substituting a severity
+would let an unrecognised value be silently read as a recognised one, which is worse than carrying
+it through unchanged.
+
+[[payloads_p_alarm_example]]
+===== Example
+
+The two Definitions, the declaration of one alarm against them, and the value that alarm reports.
+The Definitions and the declaration appear in the Edge Node's NMETA, because a Template Definition
+and the Template Parameters of an Instance are both definition components; the member values appear
+in the NBIRTH and in subsequent NDATA messages. Only the alarm-related metrics are shown; the Edge
+Node's own metrics appear in the same messages.
+
+AlarmOccurrence declares no parameters, because every member of it changes over the life of the
+occurrence.
+
+----
+{
+	"name": "AlarmOccurrence",
+	"datatype": "Template",
+	"value": {
+		"version": "1.0",
+		"is_definition": true,
+		"metrics": [{
+			"name": "id",
+			"datatype": "String"
+		}, {
+			"name": "active",
+			"datatype": "Boolean"
+		}, {
+			"name": "acknowledged",
+			"datatype": "Boolean"
+		}, {
+			"name": "active_time",
+			"datatype": "DateTime"
+		}, {
+			"name": "ack_time",
+			"datatype": "DateTime"
+		}, {
+			"name": "clear_time",
+			"datatype": "DateTime"
+		}, {
+			"name": "acked_by",
+			"datatype": "String"
+		}, {
+			"name": "message",
+			"datatype": "String"
+		}]
+	}
+}
+----
+
+Alarm declares the configuration as parameters and the changing state as metrics. The value a
+parameter carries in a Definition is the default an Instance that omits it takes, as the
+link:#payloads_p_template[Template] section describes, so severity defaults to 'Medium' and
+auto_acknowledge to false here.
+
+The occurrences declaration is not an element of the array. It is the single Template that
+link:#payloads_p_datatype_template_array[TemplateArray] requires a declaration to carry, with
+is_definition false, the element type in template_ref, and no member metrics; it is what names the
+element type for an array that is presently empty.
+
+----
+{
+	"name": "Alarm",
+	"datatype": "Template",
+	"value": {
+		"version": "1.0",
+		"is_definition": true,
+		"parameters": [{
+			"name": "source_metric",
+			"type": "String"
+		}, {
+			"name": "severity",
+			"type": "String",
+			"value": "Medium"
+		}, {
+			"name": "label",
+			"type": "String"
+		}, {
+			"name": "description",
+			"type": "String"
+		}, {
+			"name": "auto_acknowledge",
+			"type": "Boolean",
+			"value": false
+		}],
+		"metrics": [{
+			"name": "occurrences",
+			"datatype": "TemplateArray",
+			"value": {
+				"is_definition": false,
+				"template_ref": "AlarmOccurrence"
+			}
+		}, {
+			"name": "shelved",
+			"datatype": "Boolean"
+		}, {
+			"name": "shelf_expiration",
+			"datatype": "DateTime"
+		}, {
+			"name": "shelved_by",
+			"datatype": "String"
+		}]
+	}
+}
+----
+
+The alarm metric is declared as an Instance of Alarm in the same NMETA. The declaration carries the
+parameter overrides, because Template Parameters are definition components wherever they appear, and
+carries no member values. This alarm overrides three of the five parameters and takes the defaults
+for the other two.
+
+----
+{
+	"name": "Alarms/Tank1 High Level",
+	"datatype": "Template",
+	"value": {
+		"is_definition": false,
+		"template_ref": "Alarm",
+		"parameters": [{
+			"name": "source_metric",
+			"type": "String",
+			"value": "Tank1/Level"
+		}, {
+			"name": "severity",
+			"type": "String",
+			"value": "High"
+		}, {
+			"name": "label",
+			"type": "String",
+			"value": "Tank 1 High Level"
+		}]
+	}
+}
+----
+
+The NBIRTH then reports a value for every member of that Instance, referencing the NMETA through its
+definition_id. It does not repeat the parameters, which the NMETA has already declared. One
+occurrence is outstanding, active and not yet acknowledged.
+
+----
+{
+	"name": "Alarms/Tank1 High Level",
+	"datatype": "Template",
+	"value": {
+		"is_definition": false,
+		"template_ref": "Alarm",
+		"metrics": [{
+			"name": "occurrences",
+			"datatype": "TemplateArray",
+			"value": [{
+				"is_definition": false,
+				"template_ref": "AlarmOccurrence",
+				"metrics": [{
+					"name": "id",
+					"datatype": "String",
+					"value": "a3f1c9"
+				}, {
+					"name": "active",
+					"datatype": "Boolean",
+					"value": true
+				}, {
+					"name": "acknowledged",
+					"datatype": "Boolean",
+					"value": false
+				}, {
+					"name": "active_time",
+					"datatype": "DateTime",
+					"value": 1486144502122000000
+				}, {
+					"name": "ack_time",
+					"datatype": "DateTime",
+					"is_null": true
+				}, {
+					"name": "clear_time",
+					"datatype": "DateTime",
+					"is_null": true
+				}, {
+					"name": "acked_by",
+					"datatype": "String",
+					"is_null": true
+				}, {
+					"name": "message",
+					"datatype": "String",
+					"value": "Level 94%, setpoint 90%"
+				}]
+			}]
+		}, {
+			"name": "shelved",
+			"datatype": "Boolean",
+			"value": false
+		}, {
+			"name": "shelf_expiration",
+			"datatype": "DateTime",
+			"is_null": true
+		}, {
+			"name": "shelved_by",
+			"datatype": "String",
+			"is_null": true
+		}]
+	}
+}
+----
+
+The nulls are required rather than optional. The rules above make ack_time and acked_by null while
+acknowledged is false and clear_time null while active is true, and
+link:#payloads_p_datatype_template_array[TemplateArray] requires every message carrying the array to
+carry every element with every member, so an occurrence is never reported in part.
+
+When the operator acknowledges this occurrence, the Edge Node publishes an NDATA carrying the same
+alarm metric with acknowledged true, ack_time and acked_by set, and every other member and every
+other occurrence repeated unchanged. The occurrence is still active at that point, so it remains
+outstanding.
+
+When the condition later ceases, the occurrence becomes terminal. The NDATA reporting that
+transition carries it one last time, with active false and clear_time set, so that a consuming
+application sees how it ended. Both axes are satisfied in that message, which is what tells the
+consuming application the occurrence has ended; it does not wait for a later one. The next message
+for this alarm omits the occurrence, and an application that missed the ending message closes it
+then instead.
+
+[[payloads_p_alarm_extension]]
+===== Vendor Extension
+
+An implementation that needs to carry more than the Alarm and AlarmOccurrence Definitions require
+publishes a *derived Definition*: a Template Definition whose name is 'Alarm' or 'AlarmOccurrence'
+followed by a '.' and a suffix of the implementer's choosing, which declares everything the
+Definition it derives from requires and whatever further members it needs. 'Alarm.HighLimit' and
+'AlarmOccurrence.HighLimit' are derived Definitions.
+
+* [tck-testable tck-id-payloads-alarm-extension-derived]#[yellow-background]*[tck-id-payloads-alarm-extension-derived] A
+Template Definition whose name begins with 'Alarm.' MUST declare every parameter and every metric
+the link:#payloads_p_alarm[Alarm] section requires of an Alarm Template Definition, and a Template
+Definition whose name begins with 'AlarmOccurrence.' MUST declare every member the
+link:#payloads_p_alarm_occurrence[AlarmOccurrence] section requires, in each case with the DataType
+given for it. Either MAY declare further parameters and metrics beyond those.*#
+* [tck-testable tck-id-payloads-alarm-extension-suffix]#[yellow-background]*[tck-id-payloads-alarm-extension-suffix] The
+suffix that follows the '.' in the name of a derived Definition MUST NOT be empty.*#
+** [tck-testable tck-id-payloads-alarm-extension-one-level]#[yellow-background]*[tck-id-payloads-alarm-extension-one-level] Derivation
+is one level deep and the suffix is opaque. A Definition named 'Alarm.A.B' derives from 'Alarm',
+and MUST NOT be read as deriving from, or as related to, a Definition named 'Alarm.A'.*#
+*** Non-normative comment: without this an implementer could read a dotted suffix as a hierarchy and
+expect a consuming application to resolve a chain of Definitions, which nothing here provides. Every
+derived Definition declares the full set of required members itself, so there is no chain to walk.
+* [tck-not-testable tck-id-payloads-alarm-extension-covered]#[yellow-background]*[tck-id-payloads-alarm-extension-covered] Where
+this specification states a requirement on an Alarm or on an AlarmOccurrence, that requirement
+applies equally to a Definition derived from it and to an Instance of such a Definition, and a
+consuming application MUST treat such an Instance as an alarm or as an occurrence accordingly.*#
+* [tck-not-testable tck-id-payloads-alarm-extension-unrecognized]#[yellow-background]*[tck-id-payloads-alarm-extension-unrecognized] A
+consuming application MUST ignore a parameter or metric of an Alarm or AlarmOccurrence Template
+Instance that it does not recognise, rather than rejecting the Instance that carries it.*#
+* [tck-testable tck-id-payloads-alarm-extension-commands]#[yellow-background]*[tck-id-payloads-alarm-extension-commands] The
+arguments and results the link:#payloads_p_alarm_commands[Alarm Commands] section requires of
+AcknowledgeAlarm and ShelveAlarm are a minimum rather than an exhaustive list. An implementation MAY
+declare further arguments and results on either, and MUST execute a request that omits a further
+argument.*#
+** Non-normative comment: an acknowledgement comment typed by an operator is the obvious example,
+and without this there is nowhere to put one. Requiring the command to work without the further
+argument is what keeps a Host Application that does not know about it able to invoke the command at
+all.
+** Non-normative comment: this is how an implementation publishes condition configuration such as a
+setpoint or a deadband, which this specification deliberately leaves out, and how it publishes
+values an occurrence carries that are specific to the kind of condition that raised it. A consuming
+application does not need any of them in order to interpret an occurrence.
+
+Non-normative comment: a derived Definition rather than further members on the two reserved
+Definitions is what allows one Edge Node's alarms to differ from one another. A Template Definition
+name is unique within an Edge Node's NMETA, so a single Alarm Definition gives that Edge Node
+exactly one alarm shape. An implementer whose limit alarm carries a setpoint and a deadband and
+whose device-fault alarm carries neither would otherwise have to declare the union of every member
+any of its alarms might need and report most of them as null on most of its alarms. A derived
+Definition per shape says what each alarm actually has, and a consuming application that recognises
+only the required members reads every one of them the same way.
+
+Non-normative comment: a derived Definition composes like any other type, so a member of one may
+itself be a Template. That is how an implementation carries values belonging to one transition of an
+occurrence rather than to the occurrence as a whole: an AlarmOccurrence.<suffix> declares a member
+per transition, each an Instance of a type of the implementer's own, so what was captured when the
+condition was met stays separate from what was captured when the occurrence was acknowledged or the
+condition ceased. The members this specification requires keep their place alongside them, so a
+consuming application that knows nothing of those types still reads the occurrence.
+
+Non-normative comment: the separator is '.' rather than '/' because a Template Definition is a
+metric in the NMETA and '/' in a metric name is the folder convention the
+link:#payloads_p_payload_metric_naming_convention[Payload Metric Naming Convention] section
+describes. A Definition named 'Alarm/HighLimit' would be placed inside a folder named 'Alarm' by a
+consuming application that builds a tree from metric names, which is not what the name means.
+
+Non-normative comment: an Alarm and the AlarmOccurrence its occurrences metric references are
+derived independently. An 'Alarm.HighLimit' whose occurrences carry nothing beyond what this
+specification requires references 'AlarmOccurrence', not a derived Definition.
+
+[[payloads_p_alarm_names]]
+===== Reserved Template Definition Names
+
+* [tck-testable tck-id-payloads-alarm-reserved-names]#[yellow-background]*[tck-id-payloads-alarm-reserved-names] Within
+the Template Definitions an Edge Node carries in its NMETA, the names 'Alarm' and 'AlarmOccurrence',
+and every name beginning 'Alarm.' or 'AlarmOccurrence.', are reserved for the Definitions this
+section and the link:#payloads_p_alarm_extension[Vendor Extension] section describe. An Edge Node
+MUST NOT publish a Template Definition of any of those names for anything else, whether or not it
+reports alarms. The names 'AcknowledgeAlarm' and 'ShelveAlarm' are reserved in the same way among
+the Command Definitions an Edge Node or Device carries in its NMETA or DMETA.*#
+** Non-normative comment: this is one of the few requirements in this section that binds an
+implementation which does not report alarms, and it is stated that way deliberately. An
+implementation that offers none of an optional capability is otherwise not bound by the rules that
+govern it, and the collision this reservation exists to prevent is precisely an Edge Node that
+publishes a type or a command of one of these names and never implements alarms at all. The party
+that misreads it is a consuming application written by someone else.
+** Non-normative comment: the reservation is on Template Definition names within one Edge Node's
+NMETA. It is not a reservation of metric names and it is not global. Template Definitions are scoped
+to the Edge Node that publishes them, as the
+link:#operational_behavior_host_partial_subscriptions_selecting[rules on selecting partial
+subscriptions] describe, so the
+only possible collision is an Edge Node that already publishes a type of one of these names and then
+adds alarm support, and that implementer controls both sides.
+** Non-normative comment: identifying the types structurally instead would make any type that
+happens to carry the same members into an alarm by accident, and identifying them by a MetaData
+content type would split identity across two fields that can disagree. The prefix reservation
+carries the same property to derived Definitions: a consuming application tells an alarm from any
+other type by the Definition name alone, and no type becomes an alarm by resembling one.
+
+[[payloads_p_alarm_commands]]
+===== Alarm Commands
+
+An Edge Node or Device that supports acknowledgement or shelving declares the commands for them as
+Command Definitions in its NMETA or DMETA, as the link:#payloads_p_command[Command] section
+describes. The commands are declared once for the Sparkplug Descriptor and take the alarm metric
+name as an argument, rather than being declared on each alarm metric.
+
+Non-normative comment: declaring a pair of commands per alarm would multiply the Command Definition
+count by the alarm count for no benefit. An Edge Node with ten thousand alarms declares two
+commands, not twenty thousand.
+
+Non-normative comment: an NCMD or DCMD already carries source, the Host Application ID of the
+publisher. So the specification needs no argument for which application issued a request, only for
+which operator, which Sparkplug cannot know.
+
+Non-normative comment: neither half of that pair is authenticated by Sparkplug. source is what the
+publisher says about itself, and the identity argument is whatever the requesting application
+supplies, so both are assertions rather than verified facts. What stands behind them is the MQTT
+Server's authentication and authorization of the publishing client, and the requesting
+application's own authentication of its operator. The link:#security[Security] chapter says more.
+
+* [tck-testable tck-id-payloads-alarm-identity-unverified]#[yellow-background]*[tck-id-payloads-alarm-identity-unverified] An
+Edge Node or Device MUST record the identity supplied with an AcknowledgeAlarm or ShelveAlarm
+request as reported, and MUST NOT represent it as an identity it has authenticated.*#
+
+*AcknowledgeAlarm*
+
+[cols="1,1,1,3"]
+|===
+|Role |Name |DataType |Description
+
+|argument |alarm_metric |String |The name of the alarm metric the occurrence belongs to.
+|argument |occurrence_id |String |The identifier of the occurrence to acknowledge.
+|argument |acked_by |String |The identity acknowledging the occurrence.
+|result |ack_time |DateTime |The time the publisher recorded the acknowledgement.
+|===
+
+* [tck-testable tck-id-payloads-alarm-ack-definition]#[yellow-background]*[tck-id-payloads-alarm-ack-definition] An
+Edge Node or Device that supports alarm acknowledgement MUST declare a Command Definition named
+'AcknowledgeAlarm' with the arguments and results in the table above, with the DataType given for
+each.*#
+** Non-normative comment: ack_time is returned because the publisher's clock is authoritative for
+the occurrence. A consuming application that recorded its own request time instead would be
+recording a different instant on a different clock.
+
+*ShelveAlarm*
+
+[cols="1,1,1,3"]
+|===
+|Role |Name |DataType |Description
+
+|argument |alarm_metrics |StringArray |The names of the alarm metrics to shelve.
+|argument |duration_ns |UInt64 |How long to shelve them for, in nanoseconds. Zero ends any shelf
+currently in effect.
+|argument |shelved_by |String |The identity shelving the alarms.
+|result |shelf_expiration |DateTime |The instant, on the publisher's clock, at which the shelves
+lapse. Null where no shelf is in effect, which is what a duration_ns of zero leaves behind.
+|result |unresolved |StringArray |The alarm metric names in the request that did not resolve. Empty
+when every name resolved.
+|===
+
+* [tck-testable tck-id-payloads-alarm-shelve-definition]#[yellow-background]*[tck-id-payloads-alarm-shelve-definition] An
+Edge Node or Device that supports alarm shelving MUST declare a Command Definition named
+'ShelveAlarm' with the arguments and results in the table above, with the DataType given for each.*#
+* [tck-testable tck-id-payloads-alarm-shelve-duration]#[yellow-background]*[tck-id-payloads-alarm-shelve-duration] ShelveAlarm
+MUST take a duration rather than an absolute expiration instant, and the Edge Node or Device MUST
+apply that duration, or the shorter one it substitutes under the rule below, against its own
+clock.*#
+** Non-normative comment: an absolute expiry computed by the requesting application is computed on
+that application's clock, while the publisher expires the shelf on its own. Any skew between the two
+would silently lengthen or shorten every shelf. The absolute instant the publisher computed is
+returned as the result, so both ends agree on one authoritative value.
+* [tck-testable tck-id-payloads-alarm-shelve-maximum]#[yellow-background]*[tck-id-payloads-alarm-shelve-maximum] An
+Edge Node or Device MAY refuse a ShelveAlarm request whose duration_ns exceeds a maximum it
+defines, or apply that maximum in place of the duration requested, and where it applies a shorter
+duration it MUST report the shelf_expiration it actually applied.*#
+** Non-normative comment: shelving suppresses operator notification, so an unbounded duration is an
+unbounded suppression of it, and the right to publish an NCMD to an Edge Node carries the right to
+request one. A maximum is ordinary alarm-management practice and the result field already carries
+what the publisher decided, so no new mechanism is needed to tell the requester what it got.
+* [tck-testable tck-id-payloads-alarm-unshelve]#[yellow-background]*[tck-id-payloads-alarm-unshelve] A
+ShelveAlarm request carrying a duration_ns of zero MUST end any shelf currently in effect for every
+alarm metric it names, and the Command Response MUST report shelf_expiration as null.*#
+** Non-normative comment: this is what unshelving is, so there is no separate command for it.
+Folding it in keeps the authority question singular: an application permitted to change an alarm's
+shelf state may set it to any duration including none, so there is no second permission to define
+and no way for the two to disagree. It also means exactly one command returns shelf_expiration, so a
+consuming application reads the new state the same way whichever direction the shelf moved.
+* [tck-testable tck-id-payloads-alarm-shelve-bulk]#[yellow-background]*[tck-id-payloads-alarm-shelve-bulk] A
+ShelveAlarm request MAY name more than one alarm metric, and every alarm it names MUST be shelved
+for the same duration_ns and recorded against the same shelved_by.*#
+* [tck-testable tck-id-payloads-alarm-shelve-partial]#[yellow-background]*[tck-id-payloads-alarm-shelve-partial] An
+Edge Node or Device MUST apply a ShelveAlarm request to every alarm metric it names that resolves,
+MUST NOT decline to shelve those on account of one that does not, and MUST return a non-zero status
+if any name did not resolve.*#
+** [tck-testable tck-id-payloads-alarm-shelve-partial-results]#[yellow-background]*[tck-id-payloads-alarm-shelve-partial-results] A
+Command Response reporting that non-zero status MUST still carry the shelf_expiration result for
+the alarms that were shelved, and MUST carry a further result named unresolved, of datatype
+StringArray, naming every alarm metric in the request that did not resolve.*#
+*** Non-normative comment: a non-zero status otherwise releases the publisher from returning any
+result at all, as the link:#payloads_p_command[Command] section writes it, which would leave the
+requesting application unable to learn when the shelves it did obtain lapse or which names failed.
+That is the objection this section raises against a bulk acknowledge, and it would apply here too
+if the partial case returned nothing.
+** Non-normative comment: this is where shelving differs from acknowledgement. AcknowledgeAlarm
+returns an ack_time for the occurrence it acknowledges, which a bulk form could not return for
+several targets without parallel arrays correlated by position, and an occurrence can end between a
+Host Application deciding to acknowledge it and the request arriving, so which target failed is both
+common and material. ShelveAlarm returns one shelf_expiration, which every alarm in the request
+genuinely shares because they share a duration and are shelved at one instant, and an alarm metric
+is declared in a META message and so is stable for as long as that definition identifier is current:
+a name that does not resolve means the Host Application is acting on a definition the Edge Node has
+since replaced.
+* [tck-testable tck-id-payloads-alarm-no-bulk]#[yellow-background]*[tck-id-payloads-alarm-no-bulk] AcknowledgeAlarm
+MUST acknowledge exactly one occurrence per request, and an Edge Node or Device MUST NOT
+acknowledge any occurrence other than the one a request names.*#
+** Non-normative comment: a Command Request carries one status for the whole request. Acknowledging
+fifty occurrences of which three no longer exist would produce a single non-zero code that could not
+say which three, whereas fifty requests carry fifty correlation identifiers and fifty statuses. The
+cost is message count, which is small against an action taken by a person.
+** Non-normative comment: link:#payloads_p_command[Command] arguments cannot be a TemplateArray in
+any case, so a bulk form would have to be parallel arrays of basic types correlated by position.
+
 [[payloads_p_datatypes]]
 ==== Data Types
 

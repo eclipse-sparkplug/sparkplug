@@ -256,6 +256,26 @@ consuming application can index into it, and the keys and values it finds there 
 user interfaces, queries, file paths, and tag paths. A consuming application should treat them as
 untrusted input.
 
+The free-text members of an link:#payloads_p_alarms[Alarm] are the same class of hazard arriving by
+a different route. The message of an occurrence, the label and description of the alarm itself, and
+the occurrence id that a consuming application holds as a key and echoes back when it acknowledges,
+are supplied by an Edge Node, are not validated by Sparkplug, and are near-certain to be rendered in
+an operator-facing user interface. So is the severity: the rules on an unrecognised severity require
+a consuming application to carry the value through unchanged rather than substitute a recognised
+one, so an arbitrary string reaches the alarm list by design. The acked_by and shelved_by identities
+are supplied by whatever application issued the command, are not authenticated by Sparkplug, and
+reach the same places. A consuming application should treat all of them as untrusted input, and in
+particular should not pass them to a query, a file path, or a tag path unescaped.
+
+Shelving an alarm suppresses operator notification of it, and a client permitted to publish an NCMD
+or DCMD to a Sparkplug Descriptor can request a shelf on any alarm that Descriptor carries. The
+access control this chapter describes is granted by topic, so it cannot separate a ShelveAlarm
+request from any other command on the same Descriptor: the right to command an Edge Node includes
+the right to silence it. An Edge Node or Device may bound this by enforcing a maximum shelf
+duration, which the link:#payloads_p_alarms[Alarms] section permits, and the alarm's shelved,
+shelf_expiration and shelved_by members report a shelf to every consuming application, so a
+suppression is visible rather than silent.
+
 Data carried inside a Document, a Bytes, or a File metric is opaque to the metric model and so is
 not visible to anyone reviewing an Edge Node's namespace. Credentials, connection strings, and
 operator identifiers placed inside one escape the scrutiny they would receive as named metrics.

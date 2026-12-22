@@ -116,6 +116,32 @@ while a Primary Host Application it is configured to use was offline, MUST publi
 in the
 link:#operational_behavior_historical_backlog[Delivering a Backlog] section.*#
 
+Reporting alarms is optional. An Edge Node that does so must do so in a conformant manner. The
+requirements below are written against what an Edge Node publishes rather than against whether it
+offers the capability, so that an Edge Node reporting alarms can be distinguished from one that is
+not: an Edge Node reports alarms when it publishes an Alarm Template Definition in its NMETA.
+
+* [tck-testable tck-id-conformance-edge-node-alarm-definitions]#[yellow-background]*[tck-id-conformance-edge-node-alarm-definitions] A
+Sparkplug Edge Node that publishes an Alarm Template Definition in its NMETA MUST publish there
+every Template Definition its alarm metrics reference, each of which MUST be the Alarm or
+AlarmOccurrence Definition, or a Definition derived from one of them, with the members and DataTypes
+the link:#payloads_p_alarms[Alarms] section requires.*#
+* [tck-testable tck-id-conformance-edge-node-alarm-metrics]#[yellow-background]*[tck-id-conformance-edge-node-alarm-metrics] A
+Sparkplug Edge Node that publishes an Alarm Template Definition MUST report each named alarm as a
+metric whose value is an Alarm Template Instance, declared in the NMETA or DMETA that describes the
+Sparkplug Descriptor carrying it.*#
+* [tck-not-testable tck-id-conformance-edge-node-alarm-complete]#[yellow-background]*[tck-id-conformance-edge-node-alarm-complete] A
+Sparkplug Edge Node that publishes an Alarm Template Definition MUST be able to enumerate every
+outstanding occurrence for a Sparkplug Descriptor when it publishes a BIRTH or a REBIRTH for that
+Descriptor, and MUST apply the rules in the link:#operational_behavior_alarms_birth[Alarms in BIRTH
+Messages] section, including the prohibition on publishing an Alarm Template Definition at all where
+it cannot.*#
+* [tck-testable tck-id-conformance-edge-node-alarm-commands]#[yellow-background]*[tck-id-conformance-edge-node-alarm-commands] A
+Sparkplug Edge Node that declares an AcknowledgeAlarm or a ShelveAlarm Command Definition MUST
+declare it with the arguments and results the link:#payloads_p_alarm_commands[Alarm Commands]
+section requires, and MUST respond to requests for it as the
+link:#operational_behavior_commands_typed[Typed Commands and Command Responses] section defines.*#
+
 [[conformance_sparkplug_host_application]]
 ==== Sparkplug Host Application
 
@@ -208,6 +234,29 @@ A Host Application that refuses an oversized or deeply nested document, as the
 link:#payloads_p_document[Document] section permits, still reports the metric and still processes
 the rest of the payload, and is conformant. One that discards Document metrics, or the payloads
 carrying them, is not.
+
+A Sparkplug Host Application that consumes alarms is bound by the following. Consuming alarms is
+optional; a Host Application that does so must do so in a conformant manner.
+
+* [tck-not-testable tck-id-conformance-host-alarm-occurrences]#[yellow-background]*[tck-id-conformance-host-alarm-occurrences] A
+Sparkplug Host Application that consumes alarms MUST be able to hold more than one outstanding
+occurrence for a single named alarm.*#
+** Non-normative comment: an alarm whose auto_acknowledge is false accumulates occurrences until an
+operator acknowledges them, so several outstanding at once is ordinary rather than exceptional. A
+Host Application that keys its alarm state by alarm rather than by occurrence identifier cannot hold
+them, and would silently lose all but one.
+* [tck-not-testable tck-id-conformance-host-alarm-close]#[yellow-background]*[tck-id-conformance-host-alarm-close] A
+Sparkplug Host Application that consumes alarms MUST apply the rules in the
+link:#operational_behavior_alarms_birth[Alarms in BIRTH Messages] and
+link:#operational_behavior_alarms_stale[Alarms and STALE Quality] sections, so that a BIRTH or a
+REBIRTH ends the occurrences it does not carry and the STALE quality does not.*#
+* [tck-testable tck-id-conformance-host-alarm-ack]#[yellow-background]*[tck-id-conformance-host-alarm-ack] A
+Sparkplug Host Application that acknowledges an alarm occurrence MUST do so by invoking the
+AcknowledgeAlarm Command the Edge Node or Device declares, including a correlation_id as the
+link:#operational_behavior_commands_typed[Typed Commands and Command Responses] section requires.*#
+* [tck-testable tck-id-conformance-host-alarm-shelve]#[yellow-background]*[tck-id-conformance-host-alarm-shelve] A
+Sparkplug Host Application that shelves an alarm MUST do so by invoking the ShelveAlarm Command with
+a duration, and MUST end a shelf by invoking it with a duration_ns of zero.*#
 
 [[conformance_mqtt_server]]
 ==== Sparkplug Compliant MQTT Server
