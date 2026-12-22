@@ -1360,6 +1360,11 @@ The Setpoint column has no value in the third row. Its typed array still holds a
 index, as the link:#payloads_p_datatype_array[Array Types] section requires, and null_indexes names
 the index so that a consuming application ignores whatever that entry holds.
 
+This listing shows the Google Protocol Buffers structure, which is where the two encodings differ
+most. The JSON encoding carries a column's cells as one array with a null cell written as a JSON
+null, so the Setpoint column is 'values': [72.5, 80.0, null] and no null_indexes key appears at all.
+See the link:#payloads_json_dataset[DataSet] section of the JSON encoding.
+
 [[payloads_p_template]]
 ==== Template
 
