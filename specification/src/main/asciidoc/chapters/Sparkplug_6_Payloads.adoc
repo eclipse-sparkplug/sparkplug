@@ -1331,7 +1331,8 @@ shifts every later row, or write a zero, which is indistinguishable from a real 
 ===== DataSet Example
 
 The following is a non-normative example of a metric whose value is a DataSet of three columns and
-two rows. The first row is (1, 72.5, true) and the second is (2, 80.0, false).
+three rows. The first row is (1, 72.5, true), the second is (2, 80.0, false), and the third is
+(3, null, true).
 
 ----
 {
@@ -1341,19 +1342,28 @@ two rows. The first row is (1, 72.5, true) and the second is (2, 80.0, false).
                 "columns": [{
                         "name": "Step",
                         "datatype": "UInt32",
-                        "values": { "uint32_values": [1, 2] }
+                        "values": { "uint32_values": [1, 2, 3] }
                 }, {
                         "name": "Setpoint",
                         "datatype": "Double",
-                        "values": { "double_values": [72.5, 80.0] }
+                        "values": { "double_values": [72.5, 80.0, 0.0], "null_indexes": [2] }
                 }, {
                         "name": "Enabled",
                         "datatype": "Boolean",
-                        "values": { "boolean_values": [true, false] }
+                        "values": { "boolean_values": [true, false, true] }
                 }]
         }
 }
 ----
+
+The Setpoint column has no value in the third row. Its typed array still holds an entry at that
+index, as the link:#payloads_p_datatype_array[Array Types] section requires, and null_indexes names
+the index so that a consuming application ignores whatever that entry holds.
+
+This listing shows the Google Protocol Buffers structure, which is where the two encodings differ
+most. The JSON encoding carries a column's cells as one array with a null cell written as a JSON
+null, so the Setpoint column is 'values': [72.5, 80.0, null] and no null_indexes key appears at all.
+See the link:#payloads_json_dataset[DataSet] section of the JSON encoding.
 
 [[payloads_p_template]]
 ==== Template

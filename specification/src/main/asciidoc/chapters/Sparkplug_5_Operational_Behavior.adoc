@@ -781,7 +781,7 @@ after receiving an NDEATH from an Edge Node, Host Applications MUST mark all Spa
 associated with the Edge Node as offline using the current Host Application's system UTC time*#
 * [tck-testable tck-id-operational-behavior-edge-node-termination-host-action-ndeath-devices-tags-stale]#[yellow-background]*[tck-id-operational-behavior-edge-node-termination-host-action-ndeath-devices-tags-stale] Immediately
 after receiving an NDEATH from an Edge Node, Host Applications MUST mark all of the metrics that
-were included with associated Sparkplug Device DBIRTH messages as STALEusing the current Host
+were included with associated Sparkplug Device DBIRTH messages as STALE using the current Host
 Application's system UTC time*#
 
 For the following assertions an 'online STATE message' is one where a Host Application's JSON
