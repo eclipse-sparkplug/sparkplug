@@ -171,7 +171,8 @@ link:#operational_behavior_commands_typed[Typed Commands and Command Responses S
 * [tck-testable tck-id-conformance-host-nmeta-resolve]#[yellow-background]*[tck-id-conformance-host-nmeta-resolve] A
 Sparkplug Host Application MUST resolve metrics in an NBIRTH/DBIRTH/NDATA/DDATA (whether identified
 by alias or by name) against the metric definitions in the NMETA/DMETA sharing the same definition
-identifier.*#
+identifier, other than file publish metrics, which the
+link:#payloads_p_file_publishing[File Publishing] section exempts.*#
 * [tck-testable tck-id-conformance-host-nmeta-missing]#[yellow-background]*[tck-id-conformance-host-nmeta-missing] If
 a Host Application receives a value message whose definition identifier does not match a known
 NMETA/DMETA, it MUST obtain the matching metadata (from the retained NMETA/DMETA message on its

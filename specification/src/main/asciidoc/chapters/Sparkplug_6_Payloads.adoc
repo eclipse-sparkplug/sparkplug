@@ -2702,8 +2702,9 @@ from.
 ==== NMETA
 
 The NMETA describes the metric structure (metadata) of an Edge Node. It carries the definition of
-every metric the Edge Node will report on, but not the current values. It is identified by a
-definition identifier (the content hash of the definitions it contains). The value-carrying NBIRTH,
+every metric the Edge Node will report on other than file publish metrics, but not the
+current values. It is identified by a definition identifier (the content hash of the definitions it
+contains). The value-carrying NBIRTH,
 NDATA and (for the Edge Node's Sparkplug Devices) DBIRTH and DDATA messages reference this definition
 identifier. Because the NMETA is published with the MQTT retain flag set to true, the MQTT Server
 retains it and delivers the current structure to any client that subscribes, including while the Edge
@@ -4046,8 +4047,72 @@ algorithm.
 [[payloads_p_file_publishing]]
 ==== File Publishing
 
-Sparkplug P supports publishing of files either a single published metric or in multi-part form. If
-publishing as a single metric, the following rules apply.
+Sparkplug P supports publishing of files either a single published metric or in multi-part form. A
+file publish is a transfer rather than a reading: the metric name is the name of the file, so it is
+not known before there is a file to send and cannot be described in advance. The following rules
+state that exemption and apply to both forms.
+
+* [tck-testable tck-id-payloads-file-metric-identification]#[yellow-background]*[tck-id-payloads-file-metric-identification] A
+file publish metric is a metric of an NDATA or DDATA message whose TypedValue datatype is File. A
+consuming application MUST treat such a metric as a file publish metric, and MUST NOT treat any
+other metric as one.*#
+* [tck-testable tck-id-payloads-file-metric-not-defined]#[yellow-background]*[tck-id-payloads-file-metric-not-defined] An
+Edge Node or Device MUST NOT define a metric whose datatype is File in an NMETA, DMETA, NMMETA or
+DMMETA message.*#
+** Non-normative comment: a file publish metric is identified by the datatype of the TypedValue that
+carries its value rather than by the Metric's own datatype field, because an NDATA or DDATA omits
+the Metric's own, as the link:#payloads_p_metric[Metric] section describes. The TypedValue's
+datatype is carried in every message, so a file publish metric is recognisable from the message that
+carries it, with no reference to any definition.
+** Non-normative comment: the second rule is what leaves the first no second reading. Without it an
+NMETA could describe a metric whose datatype is File, and a value reported for that metric would be
+both a described metric and a file publish metric, with no way for a consuming application to tell
+which rules applied to it. With it, a File value in an NDATA or DDATA is a transfer and never a
+reported value of a described metric. A metric the META describes under some other datatype cannot
+become one either, since a reported value must use the TypedValue field that the declared datatype
+maps to, as the link:#operational_behavior_data_publish[Data Publish] section requires.
+* [tck-testable tck-id-payloads-file-metric-undeclared]#[yellow-background]*[tck-id-payloads-file-metric-undeclared] A
+file publish metric is exempt from the rules requiring every metric reported in a message to be
+described by the NMETA or DMETA that the message's definition identifier references. A consuming
+application MUST NOT treat a file publish metric as a metric that the referenced NMETA or DMETA was
+required to describe.*#
+** Non-normative comment: the exemption is narrow. It covers the file publish metrics the rules
+above identify and nothing else. Every other metric of an NDATA or DDATA message is described by the
+referenced META as usual.
+* [tck-testable tck-id-payloads-file-metric-no-rebirth]#[yellow-background]*[tck-id-payloads-file-metric-no-rebirth] A
+Host Application MUST NOT treat a file publish metric that the referenced NMETA or DMETA does not
+describe as a reason to request a rebirth.*#
+** Non-normative comment: without this a conforming Host Application would be invited to request a
+rebirth on every file publish, since the metric is by definition absent from the referenced META.
+* [tck-not-testable tck-id-payloads-file-metric-not-retained]#[yellow-background]*[tck-id-payloads-file-metric-not-retained] A
+consuming application MUST NOT retain a file publish metric as a metric of the Edge Node or Device
+beyond the transfer it belongs to.*#
+** Non-normative comment: the metric exists for the duration of the transfer and names a file, not a
+point the Edge Node reports on, so it does not join the set of metrics the definition identifier
+covers and does not survive into the next BIRTH. It carries no definition component either, but that
+follows from the rule in the link:#payloads_p_metric[Metric] section that permits one only in an
+NMETA, DMETA, NMMETA or DMMETA, and is not restated here. The MetaData a file publish carries is a
+value component, as that same section states, so it is permitted alongside the value.
+* [tck-testable tck-id-payloads-file-metric-byte-counts]#[yellow-background]*[tck-id-payloads-file-metric-byte-counts] Every
+MetaData size and md5 that a file publish reports over file content MUST be computed over the bytes
+of the file, or of the file part, that the metric carries, and MUST NOT be computed over an encoded
+form of those bytes.*#
+** Non-normative comment: this is stated once here rather than in each of the rules below that gives
+a size or an md5. It does not apply to the MetaData size of the first metric of a multi-part
+publish, which is a count of parts rather than a measurement of content.
+** Non-normative comment: the distinction is only observable in the JSON encoding, where a File
+value is carried as a base64 string, as the link:#payloads_json_scalar[Scalar Value Mapping] section
+requires, and is about a third larger than the bytes it encodes. In the Google Protocol Buffers
+encoding the carried bytes and the file bytes are the same, so nothing distinguished them. A
+receiving application validates the md5 before acknowledging a transfer, as the
+link:#payloads_p_file_publish_acknowledgment[File Publish Acknowledgment] section describes, so
+computing either value over the encoded form fails the transfer rather than degrading quietly.
+** Non-normative comment: an Edge Node or Device choosing how large to make each part of a
+multi-part publish sizes it against the encoded length rather than the raw length, since that is
+what the MQTT Server sees and what any maximum packet size applies to. In the JSON encoding that is
+four bytes carried for every three bytes of the file.
+
+If publishing as a single metric, the following rules apply.
 
 * [tck-testable tck-id-payloads-file-single-metric-data]#[yellow-background]*[tck-id-payloads-file-single-metric-data] When
 publishing a file in a single metric, a single metric MUST be included in a NDATA or DDATA message under
