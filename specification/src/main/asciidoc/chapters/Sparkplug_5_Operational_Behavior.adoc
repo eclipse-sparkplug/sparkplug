@@ -1664,8 +1664,10 @@ payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-node-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-node-metric-datatype] For
 all metrics defined in an NMETA, the value carried in subsequent NBIRTH, NREBIRTH, and NDATA
 messages MUST use the TypedValue field that the datatype declared for that metric in the NMETA maps
-to. If it does not, the Host Application MUST NOT apply any metric value from that message, and MUST
-send a rebirth request to the offending Edge Node, following the rules in the
+to, and MUST carry that declared datatype in the TypedValue, as the
+link:#payloads_p_typedvalue[TypedValue] section requires. If either does not hold, the Host
+Application MUST NOT apply any metric value from that message, and MUST send a rebirth request to
+the offending Edge Node, following the rules in the
 link:#operational_behavior_rebirth[Rebirth Requests] section.*#
 ** Non-normative comment: the message is discarded whole rather than metric by metric. A payload
 that misdescribes one of its own values gives no basis for trusting the others, and applying the
@@ -1712,8 +1714,10 @@ payload.*#
 * [tck-testable tck-id-operational-behavior-data-publish-device-metric-datatype]#[yellow-background]*[tck-id-operational-behavior-data-publish-device-metric-datatype] For
 all metrics defined in a DMETA, the value carried in subsequent DBIRTH, DREBIRTH, and DDATA
 messages MUST use the TypedValue field that the datatype declared for that metric in the DMETA maps
-to. If it does not, the Host Application MUST NOT apply any metric value from that message, and MUST
-send a rebirth request to the offending Edge Node, following the rules in the
+to, and MUST carry that declared datatype in the TypedValue, as the
+link:#payloads_p_typedvalue[TypedValue] section requires. If either does not hold, the Host
+Application MUST NOT apply any metric value from that message, and MUST send a rebirth request to
+the offending Edge Node, following the rules in the
 link:#operational_behavior_rebirth[Rebirth Requests] section.*#
 ** Non-normative comment: the message is discarded whole rather than metric by metric. A payload
 that misdescribes one of its own values gives no basis for trusting the others, and applying the
