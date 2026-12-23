@@ -91,8 +91,8 @@ MQTT Will message, the Death Certificates will be delivered to subscribers even 
 connection is lost ungracefully. For Edge Nodes, the Death Certificate uses the NDEATH Sparkplug
 verb in the topic. For Host Applications, the spPv4.0/STATE/sparkplug_host_id topic is used. More
 information on Death certificates can be found in
-link:#payloads_b_ndeath[Edge Node Death Certificates] and
-link:#payloads_b_state[Host Application Death Certificates]
+link:#payloads_p_ndeath[Edge Node Death Certificates] and
+link:#payloads_desc_state_death[Host Application Death Certificates]
 
 * [tck-testable tck-id-principles-birth-certificates-order]#[yellow-background]*[tck-id-principles-birth-certificates-order]
 Birth Certificates MUST be the first MQTT messages published by any Edge Node or any Host
@@ -102,8 +102,8 @@ Birth Certificates denote to any subscribing MQTT clients that the Edge Node or 
 now online. For Edge Nodes, the Birth Certificate uses the NBIRTH Sparkplug verb in the topic. For
 Host Applications, the spPv4.0/STATE/sparkplug_host_id topic is used. More details and requirements
 on Birth certificates can be found in
-link:#payloads_b_nbirth[Edge Node Birth Certificates] and
-link:#payloads_b_state[Host Application Birth Certificates]
+link:#payloads_p_nbirth[Edge Node Birth Certificates] and
+link:#payloads_desc_state_birth[Host Application Birth Certificates]
 
 [[principles_persistent_vs_non_persistent_connections]]
 === Persistent vs Non-Persistent Connections for Edge Nodes

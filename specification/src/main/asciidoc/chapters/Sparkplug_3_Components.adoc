@@ -29,7 +29,7 @@ MQTT enabled infrastructure requires that one or more MQTT Servers are present i
 infrastructure. The only requirement that the Eclipse Sparkplug specification places on the
 selection of an MQTT Server component in the architecture is it is required to be compliant with a
 subset of the MQTT specification. Specifically it must meet the requirements defined in the
-link:#conformance_sparkplug_mqtt_server[MQTT Server Conformance Section]. The MQTT Server should
+link:#conformance_mqtt_server[MQTT Server Conformance Section]. The MQTT Server should
 also be sized to properly manage all MQTT message traffic.
 
 One can implement the use (if required) of multiple MQTT servers for redundancy, high availability,
