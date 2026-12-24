@@ -3443,9 +3443,10 @@ excluded. Those are the value components (value, is_null, quality, quality_conte
 components (source, operation, and a Command Request or Command Response
 carried in the command field), and the header fields, including the sequence number, bd_seq,
 definition_id, and previous_definition_id.
-. *Stable ordering.* The metrics MUST be ordered by metric name, each property set by key, Template
-members by name, and command argument and result definitions by name.
 . *String normalization.* All strings MUST be normalized to Unicode Normalization Form C (NFC).
+. *Stable ordering.* The metrics MUST be ordered by metric name, each property set by key, Template
+members by name, and command argument and result definitions by name. Names MUST be compared in the
+normalized form the step above produces, ordered ascending by UTF-16 code unit.
 . *Canonicalization.* The projection MUST be serialized to a canonical JSON document as defined by
 RFC 8785 (JSON Canonicalization Scheme).
 . *Hash.* The definition identifier MUST be the SHA-256 hash of the UTF-8 bytes of the canonical JSON
@@ -3456,9 +3457,25 @@ definition identifier MUST be the lowercase-hex SHA-256 of the RFC 8785 canonica
 metadata projection defined in this section, and MUST exclude every component that projection
 excludes.*#
 * [tck-testable tck-id-payloads-defid-hash-order]#[yellow-background]*[tck-id-payloads-defid-hash-order] Before
-canonicalization the metrics MUST be ordered by metric name, each property set by key, Template
-members by name, and command arguments and results by name, and all strings MUST be normalized to
-Unicode NFC.*#
+canonicalization all strings MUST be normalized to Unicode NFC, and the metrics MUST then be ordered
+by metric name, each property set by key, Template members by name, and command arguments and
+results by name, comparing those names in their normalized form, ascending by UTF-16 code unit.*#
+** Non-normative comment: the comparison is named because an implementation that leaves it to the
+platform default gets whatever collation the host locale supplies, and several sort case or accent
+insensitively. Byte order of the UTF-8 encoding, UTF-16 code unit order and Unicode code point order
+all agree for ASCII and diverge beyond it, so a sort that is merely deterministic is not enough when
+two implementations have to agree on the result.
+** Non-normative comment: UTF-16 code units are the unit because RFC 8785 orders the members of a
+JSON object that way in the step below, so the ordering this step applies and the ordering
+canonicalization applies are one rule rather than two that agree only within the Basic Multilingual
+Plane. This step is what orders the parts of the projection that serialize as JSON arrays, which
+RFC 8785 does not reorder; for the parts that serialize as JSON objects it agrees with what
+canonicalization would do anyway.
+** Non-normative comment: normalization precedes ordering because two names that differ only in
+Unicode normalization form are different strings before it and the same string after. Sorting first
+would let their relative order depend on the form each arrived in, and the identifier would differ
+between a publisher sending NFC and one sending NFD for names that this step makes identical before
+they are hashed.
 * [tck-testable tck-id-payloads-defid-hash-changes]#[yellow-background]*[tck-id-payloads-defid-hash-changes] Any
 change to a metric name, alias, datatype, properties, metadata, command argument or result
 definition, or to any Template definition MUST result in a different definition identifier.*#
