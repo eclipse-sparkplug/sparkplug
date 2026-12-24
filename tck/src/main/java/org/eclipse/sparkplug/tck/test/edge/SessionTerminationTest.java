@@ -339,7 +339,7 @@ public class SessionTerminationTest extends TCKTest {
 				&& topicPrefix.equals(sparkplugTopic.getTopicPrefix())
 				&& Constants.TOPIC_PATH_DDEATH.equals(sparkplugTopic.getMessageType())
 				&& edgeNodeId.equals(sparkplugTopic.getEdgeNodeId())
-				&& deviceId.equals(sparkplugTopic.getDeviceId())) {
+				&& deviceId != null && deviceId.equals(sparkplugTopic.getDeviceId())) {
 			ddeathFound = true;
 
 			testResults.put(ID_OPERATIONAL_BEHAVIOR_DEVICE_DDEATH,

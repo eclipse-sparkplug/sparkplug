@@ -343,4 +343,48 @@ public class SparkplugTopicTest {
 		assertEquals("DDATA", topic.getMessageType());
 		assertEquals(List.of("spPv4.0"), topic.getDeviceTokens());
 	}
+
+	@Test
+	@DisplayName(Requirements.ID_TOPICS_STATE_SINGLE_NAMESPACE
+			+ ": a STATE topic on the JSON namespace is not well formed")
+	public void jsonNamespaceStateTopicIsNotWellFormed() {
+		// STATE is always published on spPv4.0 whatever the payload encoding, so spJv4.0 is wrong
+		// for it even though spJv4.0 is a valid Sparkplug 4 namespace everywhere else.
+		final SparkplugTopic topic = SparkplugTopic.parse("spJv4.0/STATE/host_application_1");
+
+		assertTrue(topic.isState());
+		assertEquals("host_application_1", topic.getHostApplicationId());
+		assertFalse(topic.isWellFormed());
+	}
+
+	@Test
+	@DisplayName(Requirements.ID_TOPIC_STRUCTURE + ": an empty topic_prefix level is not well formed")
+	public void emptyTopicPrefixLevelIsNotWellFormed() {
+		// A leading / is a legal MQTT topic and a distinct one, but its empty prefix level joins
+		// back to the empty string, which would give it the same Edge Node descriptor as a topic
+		// with no prefix at all. Monitor keys its state on that descriptor, so the two must not
+		// collapse.
+		final SparkplugTopic topic = SparkplugTopic.parse("/spPv4.0/NBIRTH/edge_node26");
+
+		assertEquals("edge_node26", topic.getEdgeNodeId());
+		assertFalse(topic.isWellFormed());
+		assertTrue(SparkplugTopic.parse("spPv4.0/NBIRTH/edge_node26").isWellFormed());
+	}
+
+	@Test
+	@DisplayName(Requirements.ID_TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX
+			+ ": a topic_prefix level equal to the namespace leaves the topic malformed")
+	public void topicPrefixEqualToNamespaceIsMalformed() {
+		// The clause cannot be enforced directly, because locating the namespace is what decides
+		// which levels are the prefix. It is enforced indirectly: the level after the first
+		// namespace is then not a message_type verb, so the topic has no scope and is malformed.
+		// That fallback is load-bearing, so it is asserted rather than left to inspection.
+		for (final String topic : List.of("spPv4.0/spPv4.0/NDATA/edge_node26",
+				"plant7/spPv4.0/spPv4.0/NDATA/edge_node26")) {
+			final SparkplugTopic parsed = SparkplugTopic.parse(topic);
+
+			assertEquals(Scope.UNKNOWN, parsed.getScope(), topic);
+			assertFalse(parsed.isWellFormed(), topic);
+		}
+	}
 }

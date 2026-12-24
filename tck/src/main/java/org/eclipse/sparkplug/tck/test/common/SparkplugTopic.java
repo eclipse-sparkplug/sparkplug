@@ -382,6 +382,11 @@ public final class SparkplugTopic {
 		if (!isSparkplug() || messageType == null || messageType.isEmpty()) {
 			return false;
 		}
+		// An empty topic_prefix level is a distinct MQTT topic but collapses to the same
+		// topic_prefix string, and so to the same Edge Node descriptor, as no prefix at all.
+		if (!topicPrefixLevels.stream().allMatch(SparkplugTopic::isPresent)) {
+			return false;
+		}
 		switch (getScope()) {
 			case NODE :
 			case REBIRTH :
@@ -390,9 +395,10 @@ public final class SparkplugTopic {
 				return isPresent(edgeNodeId) && !deviceTokens.isEmpty() && deviceTokens.stream()
 						.allMatch(SparkplugTopic::isPresent);
 			case HOST :
-				// STATE is never prefixed and carries nothing after the sparkplug_host_id.
-				return topicPrefixLevels.isEmpty() && isPresent(hostApplicationId)
-						&& levels.size() == namespaceIndex + 3;
+				// STATE is always published on the spPv4.0 namespace whatever the payload
+				// encoding, is never prefixed, and carries nothing after the sparkplug_host_id.
+				return Constants.TOPIC_ROOT_SP_PV_4_0.equals(namespace) && topicPrefixLevels.isEmpty()
+						&& isPresent(hostApplicationId) && levels.size() == namespaceIndex + 3;
 			default :
 				return false;
 		}

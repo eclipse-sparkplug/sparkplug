@@ -247,13 +247,15 @@ public class SendComplexDataTest extends TCKTest {
 			return;
 		}
 
-		boolean isSparkplugTopic = topic.startsWith(TOPIC_ROOT_SP_PV_4_0);
-		if (!isSparkplugTopic) {
+		final SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
+
+		// Gate on the parsed namespace rather than on the raw topic string: a topic published
+		// beneath a topic_prefix does not start with the namespace element.
+		if (!TOPIC_ROOT_SP_PV_4_0.equals(sparkplugTopic.getNamespace())) {
 			logger.error("Skip Edge payload validation - no sparkplug payload.");
 			return;
 		}
 
-		final SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
 		String cmd = sparkplugTopic.getMessageType();
 		if (cmd == null) {
 			return;

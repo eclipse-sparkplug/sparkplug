@@ -400,7 +400,9 @@ public class PrimaryHostTest extends TCKTest {
 		final String topic = packet.getTopic();
 		logger.info("{} - publish - topic: {}", getName(), topic);
 
-		if (!topic.startsWith(TOPIC_ROOT_SP_PV_4_0)) {
+		// Gate on the parsed namespace rather than on the raw topic string: a topic published
+		// beneath a topic_prefix does not start with the namespace element.
+		if (!TOPIC_ROOT_SP_PV_4_0.equals(SparkplugTopic.parse(topic).getNamespace())) {
 			// ignore non Sparkplug messages
 			return;
 		}

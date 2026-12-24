@@ -89,7 +89,7 @@ public class EdgeNode {
 	private String brokerURI = "tcp://localhost:1883";
 
 	// The Sparkplug 4 topic_prefix this simulated Edge Node publishes under. It takes the place of
-	// the Sparkplug 3 topic_prefix, which the topic namespace no longer has; zero levels (an empty
+	// the Sparkplug 3 group_id, which the topic namespace no longer has; zero levels (an empty
 	// string) puts the namespace element at the root of the topic.
 	private String topic_prefix = null;
 	private String edge_node_id = null;

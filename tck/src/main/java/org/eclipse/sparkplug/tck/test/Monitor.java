@@ -722,8 +722,13 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 				testResult(ID_INTRO_TOPIC_PREFIX_CHARS, setResult(false, INTRO_TOPIC_PREFIX_CHARS));
 			}
 		}
-		testResult(ID_TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX,
-				setResult(result, TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX));
+		// Only recorded when a topic_prefix is present. The assertion is written "when present",
+		// so scoring it on a topic that carries no prefix would report a PASS for a rule against
+		// which nothing was checked, as the device_tokens handling below already avoids.
+		if (!topic.getTopicPrefixLevels().isEmpty()) {
+			testResult(ID_TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX,
+					setResult(result, TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX));
+		}
 
 		final String edgeNodeId = topic.getEdgeNodeId();
 		result = true;

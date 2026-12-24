@@ -363,7 +363,7 @@ public class ReceiveCommandTest extends TCKTest {
 						}
 					}
 				} else if (TOPIC_PATH_DBIRTH.equals(sparkplugTopic.getMessageType())
-						&& deviceId.equals(sparkplugTopic.getDeviceId())) {
+						&& deviceId != null && deviceId.equals(sparkplugTopic.getDeviceId())) {
 					log("Device birth received for device: " + sparkplugTopic.getDeviceId());
 					bDBirth = true;
 
