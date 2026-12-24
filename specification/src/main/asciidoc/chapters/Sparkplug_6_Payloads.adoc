@@ -1396,7 +1396,10 @@ names that type. A member cannot be a Definition, because a Definition omits tem
 could not say which type the member is. Nesting can be carried to any depth, though a deeply nested
 type is correspondingly harder for a consuming application to present, and the flatter alternatives
 described in the link:#payloads_p_template_choosing[Choosing How to Express Structure] section are
-often a better fit.
+often a better fit. A consuming application decodes a nested Instance recursively, so the publisher
+of a deeply nested type chooses the depth of that recursion; a consuming application may bound it,
+as the link:#operational_behavior_payload_work[The Work a Payload Can Require of a Consuming
+Application] section permits.
 
 Non-normative comment: A Template Definition is scoped to the Edge Node that publishes it, so
 nothing in Sparkplug prevents two Edge Nodes from publishing different Definitions under the same
@@ -4735,6 +4738,11 @@ the Sparkplug Descriptor the message refers to.*#
 ** Non-normative comment: because the header is readable, such a consuming application still knows
 which Descriptor and which sequence numbers the message pertains to, and can therefore issue a
 Rebirth Request rather than silently losing synchronization.
+** Non-normative comment: a consuming application that supports the algorithm may still decline to
+decompress a content section whose decompressed size, or whose ratio to the compressed form,
+exceeds the limits it sets, as the
+link:#operational_behavior_payload_work[The Work a Payload Can Require of a Consuming Application]
+section permits. The disposition is the same as the one required above.
 * [tck-testable tck-id-payloads-compression-header-complete]#[yellow-background]*[tck-id-payloads-compression-header-complete] When
 using Sparkplug compression, the header MUST include every field that would have been required had
 the payload not been compressed, including the sequence numbers and the definition identifier.*#

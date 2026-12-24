@@ -1618,6 +1618,44 @@ which includes the case where the Host Application does not hold that definition
 ** Receiving an alias that the NMETA or DMETA referenced by the message's definition identifier
 does not assign to any metric
 
+[[operational_behavior_payload_work]]
+=== The Work a Payload Can Require of a Consuming Application
+
+A payload asks a consuming application to do work whose amount the publisher chooses. Decompressing
+a compressed content section and recursing over a nested Template Instance are the two cases this
+specification creates; neither bounds what it asks for. A consuming application cannot know the cost
+of a payload before it begins, and a payload that is small on the wire can be expensive to process.
+
+* [tck-not-testable tck-id-operational-behavior-payload-work-bound]#[yellow-background]*[tck-id-operational-behavior-payload-work-bound] A
+consuming application MAY impose implementation defined limits on the work a single payload can
+require of it.*#
+** The limits are for the consuming application to choose and are not declared. The dimensions worth
+bounding include the decompressed size of a content section, the ratio between the compressed and
+decompressed forms, and the nesting depth of a Template Instance.
+* [tck-not-testable tck-id-operational-behavior-payload-work-exceeded]#[yellow-background]*[tck-id-operational-behavior-payload-work-exceeded] A
+consuming application that declines a payload because it exceeds those limits MUST NOT treat the
+payload as malformed, and MUST NOT apply the message to the state it holds for the Sparkplug
+Descriptor the message refers to.*#
+** Non-normative comment: this is the disposition the
+link:#payloads_p_compression[Compression] section already defines for a payload whose compression
+algorithm a consuming application does not support, and it is reused here rather than a second one
+being introduced. The header is never compressed, so a consuming application that declines a payload
+still knows which Sparkplug Descriptor and which sequence numbers it pertained to, and can issue a
+Rebirth Request rather than silently losing synchronization.
+
+Non-normative comment: this specification names no figure for any of these limits. A figure would
+make the rule testable, and would be wrong for someone's deployment: the payload an infrastructure
+of constrained gateways should refuse and the payload a historian should accept differ by orders of
+magnitude, and neither is a defect. What the rule establishes is that declining is permitted and
+what declining means, so that a consuming application that protects itself is conformant rather than
+silently departing from the specification.
+
+Non-normative comment: declining a payload is not the same as declining a value. A Document that
+exceeds the bounds a consuming application sets is one bad metric, and the
+link:#payloads_p_document[Document] section requires the remaining metrics of the payload to be
+processed. The rule here is for a payload that cannot be processed at all, where there is no
+remainder to go on with.
+
 [[operational_behavior_data_publish]]
 === Data Publish
 
