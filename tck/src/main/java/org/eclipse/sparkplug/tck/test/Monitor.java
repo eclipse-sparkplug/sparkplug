@@ -23,7 +23,6 @@ import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDATA;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_NDEATH;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_PATH_STATE;
 import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_JV_4_0;
-import static org.eclipse.sparkplug.tck.test.common.Constants.TOPIC_ROOT_SP_PV_4_0;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.CASE_SENSITIVITY_SPARKPLUG_IDS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_BIRTH_PAYLOAD;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.HOST_TOPIC_PHID_DEATH_PAYLOAD_TIMESTAMP_CONNECT;
@@ -73,6 +72,7 @@ import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_TOPIC_STRUCT
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_TOPICS_DEVICE_TOKENS_VALID;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_TOPIC_STRUCTURE_NAMESPACE_VALID_EDGE_NODE_ID;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.ID_TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX;
+import static org.eclipse.sparkplug.tck.test.common.Requirements.INTRO_DEVICE_TOKENS_CHARS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.INTRO_DEVICE_TOKENS_STRING;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.INTRO_EDGE_NODE_ID_CHARS;
 import static org.eclipse.sparkplug.tck.test.common.Requirements.INTRO_EDGE_NODE_ID_STRING;
@@ -130,7 +130,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 import org.eclipse.sparkplug.tck.sparkplug.Sections;
-import org.eclipse.sparkplug.tck.test.common.Constants;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
 import org.eclipse.tahu.protobuf.SparkplugBProto.DataType;
 import org.eclipse.tahu.protobuf.SparkplugBProto.Payload.Metric;
 import org.eclipse.tahu.protobuf.SparkplugBProto.Payload.Template;
@@ -167,7 +167,6 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 	private static Logger logger = LoggerFactory.getLogger("Sparkplug");
 	protected static final String TEST_FAILED_FOR_ASSERTION = "Monitor: Test failed for assertion ";
-	private static final @NotNull String NAMESPACE = TOPIC_ROOT_SP_PV_4_0;
 	private final TreeMap<String, String> testResults = new TreeMap<>();
 	public static final @NotNull List<String> testIds = List.of(ID_INTRO_EDGE_NODE_ID_UNIQUENESS,
 			// TODO(#598): removed device_id UNIQUE / DUPLICATE-ACROSS-EDGE-NODE assertion ids
@@ -192,19 +191,24 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			ID_PAYLOADS_DDEATH_SEQ_INC, ID_PAYLOADS_NBIRTH_SEQ,
 			ID_MESSAGE_FLOW_DEVICE_BIRTH_PUBLISH_DBIRTH_PAYLOAD_SEQ);
 
-	// edge_node_id to clientid
+	// Every map below is keyed on the Edge Node descriptor, the topic_prefix combined with the
+	// edge_node_id, which is what tck-id-topic-structure-namespace-unique-edge-node-descriptor
+	// makes unique across the infrastructure. In Sparkplug 3 this was the group_id and the
+	// edge_node_id; the group_id element is gone and the topic_prefix has taken over its role.
+
+	// edge node descriptor to clientid
 	private HashMap<String, String> edge_nodes = new HashMap<>();
 
-	// clientid to edge_node_id
+	// clientid to edge node descriptor
 	private HashMap<String, String> clientids = new HashMap<>();
 
-	// edge_node_id to device_id
+	// edge node descriptor to device_tokens
 	private HashMap<String, HashSet<String>> edge_to_devices = new HashMap<>();
 
-	// edge_node_id to sequence number
+	// edge node descriptor to sequence number
 	private HashMap<String, Long> edgeBdSeqs = new HashMap<String, Long>();
 
-	// edge_node_id to last sequence number
+	// edge node descriptor to last sequence number
 	private HashMap<String, Long> edgeSeqs = new HashMap<>();
 
 	private HashMap<String, List<Metric>> edgeBirthMetrics = new HashMap<String, List<Metric>>();
@@ -222,7 +226,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	HashMap<String, String> hostClientids = new HashMap<String, String>();
 
 	// device/edge ids lowercase to original
-	HashMap<String, String> lowerGroupIds = new HashMap<String, String>();
+	HashMap<String, String> lowerTopicPrefixes = new HashMap<String, String>();
 	HashMap<String, String> lowerEdgeIds = new HashMap<String, String>();
 	HashMap<String, String> lowerDeviceIds = new HashMap<String, String>();
 
@@ -276,13 +280,13 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 		this.ignoreDupHostCheck = ignoreDupHostCheck;
 	}
 
-	public boolean hasEdgeNode(String groupId, String edgeNodeId) {
-		return edge_nodes.containsKey(groupId + ":" + edgeNodeId);
+	public boolean hasEdgeNode(String topicPrefix, String edgeNodeId) {
+		return edge_nodes.containsKey(SparkplugTopic.edgeNodeDescriptor(topicPrefix, edgeNodeId));
 	}
 
-	public boolean hasDevice(String groupId, String edgeNodeId, String deviceId) {
+	public boolean hasDevice(String topicPrefix, String edgeNodeId, String deviceId) {
 		logger.info("Monitor edge {} ", edge_nodes.keySet().toString());
-		String edgeId = groupId + ":" + edgeNodeId;
+		String edgeId = SparkplugTopic.edgeNodeDescriptor(topicPrefix, edgeNodeId);
 		return edge_to_devices.containsKey(edgeId) && edge_to_devices.get(edgeId).contains(deviceId);
 	}
 
@@ -315,21 +319,21 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 		String clientid = disconnectEventInput.getClientInformation().getClientId();
 		logger.debug("Monitor: Client {} disconnected.", clientid);
 
-		String edge_node_id = (String) clientids.get(clientid);
-		if (edge_node_id != null) {
-			logger.info("Monitor: removing edge node {} for client id {} on disconnect", edge_node_id, clientid);
+		String edgeNodeDescriptor = (String) clientids.get(clientid);
+		if (edgeNodeDescriptor != null) {
+			logger.info("Monitor: removing edge node {} for client id {} on disconnect", edgeNodeDescriptor, clientid);
 			if (clientids.remove(clientid) == null) {
 				logger.error("Monitor: Error removing clientid {} on disconnect", clientid);
 			}
-			if (edge_nodes.remove(edge_node_id) == null) {
-				logger.error("Monitor: Error removing edge_node_id {} on disconnect", edge_node_id);
+			if (edge_nodes.remove(edgeNodeDescriptor) == null) {
+				logger.error("Monitor: Error removing edge node {} on disconnect", edgeNodeDescriptor);
 			}
 
-			HashSet<String> devices = (HashSet<String>) edge_to_devices.get(edge_node_id);
-			logger.debug("Monitor: devices for edge_node_id {} were {}", edge_node_id, devices);
-			if (edge_to_devices.remove(edge_node_id) == null) {
-				logger.error("Monitor: Error removing edge_node_id {} from edge_to_devices on disconnect",
-						edge_node_id);
+			HashSet<String> devices = (HashSet<String>) edge_to_devices.get(edgeNodeDescriptor);
+			logger.debug("Monitor: devices for edge node {} were {}", edgeNodeDescriptor, devices);
+			if (edge_to_devices.remove(edgeNodeDescriptor) == null) {
+				logger.error("Monitor: Error removing edge node {} from edge_to_devices on disconnect",
+						edgeNodeDescriptor);
 			}
 		}
 
@@ -372,14 +376,15 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			String[] levels = willTopic.split("/");
-			if (levels.length >= 3 && levels[2].equals(TOPIC_PATH_NDEATH)) {
+			SparkplugTopic sparkplugWillTopic = SparkplugTopic.parse(willTopic);
+			if (TOPIC_PATH_NDEATH.equals(sparkplugWillTopic.getMessageType())
+					&& sparkplugWillTopic.getEdgeNodeDescriptor() != null) {
 
 				// this is an edge node connect
 				PayloadOrBuilder payload = getSparkplugPayload(willPublishPacket);
 
 				List<Metric> metrics = payload.getContent().getMetricsList();
-				String id = levels[1] + "/" + levels[3]; // group_id + edge_node_id
+				String id = sparkplugWillTopic.getEdgeNodeDescriptor();
 				ListIterator<Metric> metricIterator = metrics.listIterator();
 				while (metricIterator.hasNext()) {
 					Metric current = metricIterator.next();
@@ -408,8 +413,8 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 						edgeBdSeqs.put(id, bdseq);
 					}
 				}
-			} else if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(TOPIC_PATH_STATE)) {
-				String hostid = levels[2];
+			} else if (sparkplugWillTopic.isState() && sparkplugWillTopic.isWellFormed()) {
+				String hostid = sparkplugWillTopic.getHostApplicationId();
 				ObjectMapper mapper = new ObjectMapper();
 				String payloadString = StandardCharsets.UTF_8.decode(willPublishPacket.getPayload().get()).toString();
 				boolean isValidPayload = true;
@@ -506,13 +511,28 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 		String topic = packet.getTopic();
 
+		// Sparkplug 4 topics are [topic_prefix/]namespace/message_type/edge_node_id with optional
+		// trailing device_tokens, so neither the namespace nor the Device identity sits at a known
+		// topic level. Parse rather than index, and test the parsed namespace rather than the start
+		// of the topic string: a startsWith test misses every prefixed topic.
+		final SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
+
 		// Sparkplug A and Sparkplug B are both superseded namespaces in Sparkplug 4. Flag either one
 		// as a failure of the namespace assertion rather than letting it fall through unreported,
 		// since a device still publishing on spBv1.0 is the most likely way this MUST is violated.
-		if (topic.startsWith("spAv1.0/") || topic.startsWith("spBv1.0/")) {
-			log("Warning - superseded Sparkplug namespace received: " + topic.split("/")[0]);
-			testResult(ID_TOPIC_STRUCTURE_NAMESPACE_A, setResult(false, TOPIC_STRUCTURE_NAMESPACE_A));
-		} else if (topic.startsWith(TOPIC_ROOT_SP_JV_4_0)) {
+		for (final String level : sparkplugTopic.getLevels()) {
+			if ("spAv1.0".equals(level) || "spBv1.0".equals(level)) {
+				log("Warning - superseded Sparkplug namespace received: " + level);
+				testResult(ID_TOPIC_STRUCTURE_NAMESPACE_A, setResult(false, TOPIC_STRUCTURE_NAMESPACE_A));
+				return;
+			}
+		}
+
+		if (!sparkplugTopic.isSparkplug()) {
+			return;
+		}
+
+		if (TOPIC_ROOT_SP_JV_4_0.equals(sparkplugTopic.getNamespace())) {
 			// spJv4.0 is a valid Sparkplug 4 namespace, so this is not an assertion failure. The
 			// TCK cannot decode the JSON encoding yet, so the message is not examined. Say so once
 			// rather than per message: otherwise every assertion comes back NOT EXECUTED with no
@@ -523,61 +543,57 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 						+ " message received; the TCK does not yet test the JSON encoding, so these "
 						+ "messages are not examined and their assertions remain NOT EXECUTED");
 			}
-		} else if (topic.startsWith(NAMESPACE)) {
-			String[] topicParts = topic.split("/");
-			// topic is spPv4.0/group_id/message_type/edge_node_id/[device_id]"
-			// or spPv4.0/STATE/hostid
+			return;
+		}
 
-			checkTopic(topicParts);
+		checkTopic(sparkplugTopic);
 
-			if (topicParts.length > 5 || topicParts.length < 3) {
-				return;
+		if (sparkplugTopic.isState()) {
+			if (sparkplugTopic.isWellFormed() && packet.getPayload().isPresent()) {
+				String payloadString = StandardCharsets.UTF_8.decode(packet.getPayload().get()).toString();
+				handleSTATE(clientId, sparkplugTopic, payloadString);
 			}
+			return;
+		}
 
-			if (topicParts.length == 3 && Constants.TOPIC_PATH_STATE.equals(topicParts[1])) {
-				if (packet.getPayload().isPresent()) {
-					String payloadString = StandardCharsets.UTF_8.decode(packet.getPayload().get()).toString();
-					handleSTATE(clientId, topic, payloadString);
-				}
-				return;
-			}
+		if (!sparkplugTopic.isWellFormed()) {
+			// checkTopic has already recorded why. Nothing downstream can key state off a
+			// topic that does not identify an Edge Node, so stop here rather than guess.
+			return;
+		}
 
-			String device_id = null;
-			String group_id = topicParts[1];
-			String message_type = topicParts[2];
-			String edge_node_id = topicParts[3];
-			if (topicParts.length == 5) {
-				device_id = topicParts[topicParts.length - 1];
-			}
+		final String message_type = sparkplugTopic.getMessageType();
+		final String device_id = sparkplugTopic.getDeviceId();
+		final String topicPrefix = sparkplugTopic.getTopicPrefix();
 
-			// Uniqueness for edge node ids is within group id, so
-			// we add the group_id to the edge node id as a shortcut to make it so.
-			edge_node_id = group_id + ":" + edge_node_id;
+		// The topic_prefix combined with the edge_node_id is what is unique across the
+		// infrastructure (tck-id-topic-structure-namespace-unique-edge-node-descriptor), so the
+		// descriptor and not the edge_node_id alone is what state is keyed on.
+		final String edgeNodeDescriptor = sparkplugTopic.getEdgeNodeDescriptor();
 
-			PayloadOrBuilder payload = getSparkplugPayload(packet);
+		PayloadOrBuilder payload = getSparkplugPayload(packet);
 
-			if (payload.getHeader().hasTimestamp()) {
-				setResultIfNotFail(testResults, checkUTC(payload.getHeader().getTimestamp(), results.getConfig().UTCwindow),
-						ID_PAYLOADS_TIMESTAMP_IN_UTC, PAYLOADS_TIMESTAMP_IN_UTC);
-			}
+		if (payload.getHeader().hasTimestamp()) {
+			setResultIfNotFail(testResults, checkUTC(payload.getHeader().getTimestamp(), results.getConfig().UTCwindow),
+					ID_PAYLOADS_TIMESTAMP_IN_UTC, PAYLOADS_TIMESTAMP_IN_UTC);
+		}
 
-			// if we have more than one MQTT client id with the same edge node id then it's an error
-			if (message_type.equals(TOPIC_PATH_NBIRTH)) {
-				handleNBIRTH(group_id, edge_node_id, clientId, payload);
-			} else if (message_type.equals(TOPIC_PATH_NDEATH)) {
-				handleNDEATH(group_id, edge_node_id, clientId);
-			} else if (message_type.equals(TOPIC_PATH_NDATA)) {
-				handleNDATA(group_id, edge_node_id, payload);
-			} else if (message_type.equals(TOPIC_PATH_DBIRTH)) {
-				handleDBIRTH(group_id, edge_node_id, device_id, payload);
-			} else if (message_type.equals(TOPIC_PATH_DDEATH)) {
-				handleDDEATH(group_id, edge_node_id, device_id, payload);
-			} else if (message_type.equals(TOPIC_PATH_DDATA)) {
-				handleDDATA(group_id, edge_node_id, device_id, payload);
-			} else {
-				logger.info("Monitor: *** {} *** {}/{} {}", message_type, group_id, edge_node_id,
-						(device_id == null) ? "" : device_id);
-			}
+		// if we have more than one MQTT client id with the same edge node id then it's an error
+		if (message_type.equals(TOPIC_PATH_NBIRTH)) {
+			handleNBIRTH(topicPrefix, edgeNodeDescriptor, clientId, payload);
+		} else if (message_type.equals(TOPIC_PATH_NDEATH)) {
+			handleNDEATH(topicPrefix, edgeNodeDescriptor, clientId);
+		} else if (message_type.equals(TOPIC_PATH_NDATA)) {
+			handleNDATA(topicPrefix, edgeNodeDescriptor, payload);
+		} else if (message_type.equals(TOPIC_PATH_DBIRTH)) {
+			handleDBIRTH(topicPrefix, edgeNodeDescriptor, device_id, payload);
+		} else if (message_type.equals(TOPIC_PATH_DDEATH)) {
+			handleDDEATH(topicPrefix, edgeNodeDescriptor, device_id, payload);
+		} else if (message_type.equals(TOPIC_PATH_DDATA)) {
+			handleDDATA(topicPrefix, edgeNodeDescriptor, device_id, payload);
+		} else {
+			logger.info("Monitor: *** {} *** {} {}", message_type, edgeNodeDescriptor,
+					(device_id == null) ? "" : device_id);
 		}
 	}
 
@@ -624,84 +640,84 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	@SpecAssertion(
 			section = Sections.TOPICS_DEVICE_TOKENS_ELEMENT,
 			id = ID_TOPICS_DEVICE_TOKENS_N_VERBS)
-	public void checkTopic(String[] elements) {
-		Boolean result = false;
-		if (elements[0].equals(TOPIC_ROOT_SP_PV_4_0) && elements[1].equals(TOPIC_PATH_STATE)) {
-			if (elements.length == 3) {
-				result = true;
+	public void checkTopic(SparkplugTopic topic) {
+		if (topic.isState()) {
+			// STATE is namespace/STATE/sparkplug_host_id, never prefixed and with nothing after the
+			// sparkplug_host_id.
+			testResult(ID_TOPIC_STRUCTURE, setResult(topic.isWellFormed(), TOPIC_STRUCTURE));
+			return;
+		}
+
+		if (topic.getMessageType() == null || topic.getEdgeNodeId() == null) {
+			testResult(ID_TOPIC_STRUCTURE, setResult(false, "(too few topic elements)"));
+			return;
+		}
+
+		// The device_tokens are bound to the message_type verb: a Device verb carries one or more,
+		// an Edge Node verb carries none.
+		switch (topic.getScope()) {
+			case DEVICE :
+				testResult(ID_TOPICS_DEVICE_TOKENS_D_VERBS,
+						setResult(!topic.getDeviceTokens().isEmpty(), TOPICS_DEVICE_TOKENS_D_VERBS));
+				break;
+			case NODE :
+				testResult(ID_TOPICS_DEVICE_TOKENS_N_VERBS,
+						setResult(topic.getDeviceTokens().isEmpty(), TOPICS_DEVICE_TOKENS_N_VERBS));
+				break;
+			default :
+				// REBIRTH has the shape of an Edge Node message but is not one of the 'N' verbs
+				// the device_tokens assertion enumerates, so neither assertion applies to it.
+				break;
+		}
+		testResult(ID_TOPIC_STRUCTURE, setResult(topic.isWellFormed(), TOPIC_STRUCTURE));
+
+		// Each topic_prefix level is checked on its own: the prefix is zero or more MQTT topic
+		// levels, and the / that separates them is not a reserved character within the prefix.
+		boolean result = true;
+		for (final String level : topic.getTopicPrefixLevels()) {
+			if (!checkUTF8String(level)) {
+				result = false;
+				testResult(ID_INTRO_TOPIC_PREFIX_STRING, setResult(false, INTRO_TOPIC_PREFIX_STRING));
 			}
-			testResult(ID_TOPIC_STRUCTURE, setResult(result, TOPIC_STRUCTURE));
-		} else {
-			if (elements.length < 4) {
-				testResult(ID_TOPIC_STRUCTURE, setResult(false, "(too few topic elements)"));
-			} else {
-				String namespace = elements[0];
-				String group_id = elements[1];
-				String message_type = elements[2];
-				String edge_node_id = elements[3];
-				String device_id = null;
-				if (elements.length >= 5) {
-					device_id = elements[4];
-				}
+			if (!checkMQTTChars(level)) {
+				result = false;
+				testResult(ID_INTRO_TOPIC_PREFIX_CHARS, setResult(false, INTRO_TOPIC_PREFIX_CHARS));
+			}
+			if (SparkplugTopic.isNamespace(level)) {
+				// A topic_prefix level must not be equal to the namespace element string, which is
+				// what keeps the namespace element unambiguously locatable.
+				result = false;
+			}
+		}
+		testResult(ID_TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX,
+				setResult(result, TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX));
 
-				if (message_type.equals("DBIRTH") || message_type.equals("DDEATH") || message_type.equals("DDATA")
-						|| message_type.equals("DCMD")) {
+		final String edgeNodeId = topic.getEdgeNodeId();
+		result = true;
+		if (!checkUTF8String(edgeNodeId)) {
+			result = false;
+			testResult(ID_INTRO_EDGE_NODE_ID_STRING, setResult(false, INTRO_EDGE_NODE_ID_STRING));
+		}
+		if (!checkMQTTChars(edgeNodeId)) {
+			result = false;
+			testResult(ID_INTRO_EDGE_NODE_ID_CHARS, setResult(false, INTRO_EDGE_NODE_ID_CHARS));
+		}
+		testResult(ID_TOPIC_STRUCTURE_NAMESPACE_VALID_EDGE_NODE_ID,
+				setResult(result, TOPIC_STRUCTURE_NAMESPACE_VALID_EDGE_NODE_ID));
 
-					testResult(ID_TOPICS_DEVICE_TOKENS_D_VERBS, setResult(
-							elements.length == 5, TOPICS_DEVICE_TOKENS_D_VERBS));
-					result = (elements.length == 5) ? true : false;
-				}
-
-				if (message_type.equals("NBIRTH") || message_type.equals("NDEATH") || message_type.equals("NDATA")
-						|| message_type.equals("NCMD")) {
-
-					testResult(ID_TOPICS_DEVICE_TOKENS_N_VERBS, setResult(
-							elements.length == 4, TOPICS_DEVICE_TOKENS_N_VERBS));
-					result = (elements.length == 4) ? true : false;
-				}
-				testResult(ID_TOPIC_STRUCTURE, setResult(result, TOPIC_STRUCTURE));
-
-				result = true;
-				if (!checkUTF8String(group_id)) {
+		if (!topic.getDeviceTokens().isEmpty()) {
+			result = true;
+			for (final String deviceToken : topic.getDeviceTokens()) {
+				if (!checkUTF8String(deviceToken)) {
 					result = false;
-					testResult(ID_INTRO_TOPIC_PREFIX_STRING, setResult(false, INTRO_TOPIC_PREFIX_STRING));
+					testResult(ID_INTRO_DEVICE_TOKENS_STRING, setResult(false, INTRO_DEVICE_TOKENS_STRING));
 				}
-
-				if (!checkMQTTChars(group_id)) {
+				if (!checkMQTTChars(deviceToken)) {
 					result = false;
-					testResult(ID_INTRO_TOPIC_PREFIX_CHARS, setResult(false, INTRO_TOPIC_PREFIX_CHARS));
-				}
-				testResult(ID_TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX,
-						setResult(result, TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX));
-
-				result = true;
-				if (!checkUTF8String(edge_node_id)) {
-					result = false;
-					testResult(ID_INTRO_EDGE_NODE_ID_STRING, setResult(false, INTRO_EDGE_NODE_ID_STRING));
-				}
-
-				if (!checkMQTTChars(edge_node_id)) {
-					result = false;
-					testResult(ID_INTRO_EDGE_NODE_ID_CHARS, setResult(false, INTRO_EDGE_NODE_ID_CHARS));
-				}
-				testResult(ID_TOPIC_STRUCTURE_NAMESPACE_VALID_EDGE_NODE_ID,
-						setResult(result, TOPIC_STRUCTURE_NAMESPACE_VALID_EDGE_NODE_ID));
-
-				if (device_id != null) {
-					result = true;
-					if (!checkUTF8String(device_id)) {
-						result = false;
-						testResult(ID_INTRO_DEVICE_TOKENS_STRING, setResult(false, INTRO_DEVICE_TOKENS_STRING));
-					}
-
-					if (!checkMQTTChars(device_id)) {
-						result = false;
-						testResult(ID_INTRO_DEVICE_TOKENS_CHARS, setResult(false, INTRO_DEVICE_TOKENS_STRING));
-					}
-					testResult(ID_TOPICS_DEVICE_TOKENS_VALID,
-							setResult(result, TOPICS_DEVICE_TOKENS_VALID));
+					testResult(ID_INTRO_DEVICE_TOKENS_CHARS, setResult(false, INTRO_DEVICE_TOKENS_CHARS));
 				}
 			}
+			testResult(ID_TOPICS_DEVICE_TOKENS_VALID, setResult(result, TOPICS_DEVICE_TOKENS_VALID));
 		}
 	}
 
@@ -743,48 +759,55 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	@SpecAssertion(
 			section = Sections.OPERATIONAL_BEHAVIOR_CASE_SENSITIVITY,
 			id = ID_CASE_SENSITIVITY_SPARKPLUG_IDS)
-	private void handleNBIRTH(String group_id, String edge_node_id, String clientId, PayloadOrBuilder payload) {
+	private void handleNBIRTH(String topicPrefix, String edgeNodeDescriptor, String clientId,
+			PayloadOrBuilder payload) {
 		// is_historical moved from Metric to the payload Header in Sparkplug 4.0.0: a payload reports
 		// current values or past ones, never a mixture, so the check is made once per message
 		final boolean isHistoricalPayload = payload.hasHeader() && payload.getHeader().getIsHistorical();
-		logger.info("Monitor: *** NBIRTH *** {}/{} {}", group_id, edge_node_id, clientId);
-		String client_id = (String) edge_nodes.get(edge_node_id);
+		logger.info("Monitor: *** NBIRTH *** {}/{} {}", topicPrefix, edgeNodeDescriptor, clientId);
+		String client_id = (String) edge_nodes.get(edgeNodeDescriptor);
 		if (client_id != null && !client_id.equals(clientId)) {
-			logger.error("Monitor: two clientids {} {} using the same group_id/edge_node_id {}", client_id, clientId,
-					edge_node_id);
+			logger.error("Monitor: two clientids {} {} using the same topic_prefix/edge_node_id {}", client_id,
+					clientId, edgeNodeDescriptor);
 			testResults.put(ID_TOPIC_STRUCTURE_NAMESPACE_UNIQUE_EDGE_NODE_DESCRIPTOR,
 					setResult(false, TOPIC_STRUCTURE_NAMESPACE_UNIQUE_EDGE_NODE_DESCRIPTOR));
 
 			testResults.put(ID_PAYLOADS_NBIRTH_EDGE_NODE_DESCRIPTOR,
 					setResult(false, PAYLOADS_NBIRTH_EDGE_NODE_DESCRIPTOR));
 		} else {
-			logger.info("Monitor: adding edge node {} for client id {} on NBIRTH", edge_node_id, clientId);
-			edge_nodes.put(edge_node_id, clientId);
-			clientids.put(clientId, edge_node_id);
-			edge_to_devices.put(edge_node_id, new HashSet<String>());
+			logger.info("Monitor: adding edge node {} for client id {} on NBIRTH", edgeNodeDescriptor, clientId);
+			edge_nodes.put(edgeNodeDescriptor, clientId);
+			clientids.put(clientId, edgeNodeDescriptor);
+			edge_to_devices.put(edgeNodeDescriptor, new HashSet<String>());
 		}
 
 		boolean lowerResult = true;
 
-		String lowGroupId = group_id.toLowerCase();
-		if (lowerGroupIds.containsKey(lowGroupId)) {
-			lowerResult = group_id.equals(lowerGroupIds.get(lowGroupId));
-		} else {
-			lowerGroupIds.put(lowGroupId, group_id);
+		// A topic_prefix of zero levels has no case to differ in, so only a prefixed topic is
+		// compared against the prefixes already seen.
+		if (!topicPrefix.isEmpty()) {
+			String lowTopicPrefix = topicPrefix.toLowerCase();
+			if (lowerTopicPrefixes.containsKey(lowTopicPrefix)) {
+				lowerResult = topicPrefix.equals(lowerTopicPrefixes.get(lowTopicPrefix));
+			} else {
+				lowerTopicPrefixes.put(lowTopicPrefix, topicPrefix);
+			}
+			setShouldResultIfNotFail(testResults, lowerResult, ID_CASE_SENSITIVITY_SPARKPLUG_IDS,
+					CASE_SENSITIVITY_SPARKPLUG_IDS + " topic prefixes: " + topicPrefix + " "
+							+ lowerTopicPrefixes.get(lowTopicPrefix));
 		}
-		setShouldResultIfNotFail(testResults, lowerResult, ID_CASE_SENSITIVITY_SPARKPLUG_IDS,
-				CASE_SENSITIVITY_SPARKPLUG_IDS + " group ids: " + group_id + " " + lowerGroupIds.get(lowGroupId));
 
-		String lowEdgeId = edge_node_id.toLowerCase();
+		String lowEdgeId = edgeNodeDescriptor.toLowerCase();
 		if (lowerEdgeIds.containsKey(lowEdgeId)) {
-			lowerResult = edge_node_id.equals(lowerEdgeIds.get(lowEdgeId));
+			lowerResult = edgeNodeDescriptor.equals(lowerEdgeIds.get(lowEdgeId));
 		} else {
-			lowerEdgeIds.put(lowEdgeId, edge_node_id);
+			lowerEdgeIds.put(lowEdgeId, edgeNodeDescriptor);
 		}
 		setShouldResultIfNotFail(testResults, lowerResult, ID_CASE_SENSITIVITY_SPARKPLUG_IDS,
-				CASE_SENSITIVITY_SPARKPLUG_IDS + " edge ids: " + edge_node_id + " " + lowerEdgeIds.get(lowEdgeId));
+				CASE_SENSITIVITY_SPARKPLUG_IDS + " edge ids: " + edgeNodeDescriptor + " "
+						+ lowerEdgeIds.get(lowEdgeId));
 
-		String id = group_id + "/" + edge_node_id;
+		String id = edgeNodeDescriptor;
 		if (payload.getHeader().hasSeq()) {
 			if (!Utils.isValidSeq(payload.getHeader().getSeq())) {
 				testResults.put(ID_PAYLOADS_NBIRTH_SEQ, setResult(false, PAYLOADS_NBIRTH_SEQ));
@@ -838,36 +861,36 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			section = Sections.PAYLOADS_P_NBIRTH,
 			id = ID_PAYLOADS_NBIRTH_EDGE_NODE_DESCRIPTOR)
 
-	private void handleNDEATH(String group_id, String edge_node_id, String clientId) {
-		logger.info("Monitor: *** NDEATH *** {}/{} {}", group_id, edge_node_id, clientId);
-		String found_client_id = (String) edge_nodes.get(edge_node_id);
+	private void handleNDEATH(String topicPrefix, String edgeNodeDescriptor, String clientId) {
+		logger.info("Monitor: *** NDEATH *** {}/{} {}", topicPrefix, edgeNodeDescriptor, clientId);
+		String found_client_id = (String) edge_nodes.get(edgeNodeDescriptor);
 
 		if (found_client_id != null && !found_client_id.equals(clientId)) {
-			logger.error("Monitor: two clientids {} {} using the same groups_id/edge_node_id {}", found_client_id,
-					clientId, edge_node_id);
+			logger.error("Monitor: two clientids {} {} using the same topic_prefix/edge_node_id {}", found_client_id,
+					clientId, edgeNodeDescriptor);
 			testResults.put(ID_TOPIC_STRUCTURE_NAMESPACE_UNIQUE_EDGE_NODE_DESCRIPTOR,
 					setResult(false, TOPIC_STRUCTURE_NAMESPACE_UNIQUE_EDGE_NODE_DESCRIPTOR));
 
 			testResults.put(ID_PAYLOADS_NBIRTH_EDGE_NODE_DESCRIPTOR,
 					setResult(false, PAYLOADS_NBIRTH_EDGE_NODE_DESCRIPTOR));
 		} else {
-			logger.info("Monitor: removing edge node {} for client id {} on NDEATH", edge_node_id, clientId);
+			logger.info("Monitor: removing edge node {} for client id {} on NDEATH", edgeNodeDescriptor, clientId);
 			if (clientids.remove(clientId) == null) {
 				logger.info("Monitor: Error removing clientid {} on NDEATH", clientId);
 			}
-			if (edge_nodes.remove(edge_node_id) == null) {
-				logger.info("Monitor: Error removing edge_node_id {} on NDEATH", edge_node_id);
+			if (edge_nodes.remove(edgeNodeDescriptor) == null) {
+				logger.info("Monitor: Error removing edge node {} on NDEATH", edgeNodeDescriptor);
 			}
 
-			HashSet<String> devices = (HashSet<String>) edge_to_devices.get(edge_node_id);
-			logger.info("Monitor: devices for edge_node_id {} were {}", edge_node_id, devices);
-			if (edge_to_devices.remove(edge_node_id) == null) {
-				logger.error("Monitor: Error removing edge_node_id {} from edge_to_devices on disconnect",
-						edge_node_id);
+			HashSet<String> devices = (HashSet<String>) edge_to_devices.get(edgeNodeDescriptor);
+			logger.info("Monitor: devices for edge node {} were {}", edgeNodeDescriptor, devices);
+			if (edge_to_devices.remove(edgeNodeDescriptor) == null) {
+				logger.error("Monitor: Error removing edge node {} from edge_to_devices on disconnect",
+						edgeNodeDescriptor);
 			}
 		}
 
-		String id = group_id + "/" + edge_node_id;
+		String id = edgeNodeDescriptor;
 		edgeSeqs.remove(id);
 	}
 
@@ -895,15 +918,15 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_PAYLOAD,
 			id = ID_PAYLOADS_SEQUENCE_NUM_INCREMENTING)
-	private void handleNDATA(String group_id, String edge_node_id, PayloadOrBuilder payload) {
+	private void handleNDATA(String topicPrefix, String edgeNodeDescriptor, PayloadOrBuilder payload) {
 		// is_historical moved from Metric to the payload Header in Sparkplug 4.0.0: a payload reports
 		// current values or past ones, never a mixture, so the check is made once per message
 		final boolean isHistoricalPayload = payload.hasHeader() && payload.getHeader().getIsHistorical();
-		logger.info("Monitor: *** NDATA *** {}/{}", group_id, edge_node_id);
+		logger.info("Monitor: *** NDATA *** {}/{}", topicPrefix, edgeNodeDescriptor);
 
 		boolean correct_seq = false;
 		if (payload.getHeader().hasSeq()) {
-			String id = group_id + "/" + edge_node_id;
+			String id = edgeNodeDescriptor;
 			if (edgeSeqs.get(id) != null) {
 				long expectedSeq = getNextSeq((Long) edgeSeqs.get(id));
 				if (payload.getHeader().getSeq() == expectedSeq) {
@@ -924,7 +947,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 		long lastHistoricalTimestamp = 0L;
 		List<Metric> metrics = payload.getContent().getMetricsList();
-		String id = group_id + "/" + edge_node_id;
+		String id = edgeNodeDescriptor;
 		ListIterator<Metric> metricIterator = metrics.listIterator();
 		while (metricIterator.hasNext()) {
 			Metric current = metricIterator.next();
@@ -1049,46 +1072,54 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	@SpecAssertion(
 			section = Sections.OPERATIONAL_BEHAVIOR_CASE_SENSITIVITY,
 			id = ID_CASE_SENSITIVITY_SPARKPLUG_IDS)
-	private void handleDBIRTH(String group_id, String edge_node_id, String device_id, PayloadOrBuilder payload) {
+	private void handleDBIRTH(String topicPrefix, String edgeNodeDescriptor, String device_id,
+			PayloadOrBuilder payload) {
 		// is_historical moved from Metric to the payload Header in Sparkplug 4.0.0: a payload reports
 		// current values or past ones, never a mixture, so the check is made once per message
 		final boolean isHistoricalPayload = payload.hasHeader() && payload.getHeader().getIsHistorical();
-		logger.info("Monitor: *** DBIRTH *** {}/{}/{}", group_id, edge_node_id, device_id);
-		if (!edge_to_devices.keySet().contains(edge_node_id)) {
+		logger.info("Monitor: *** DBIRTH *** {}/{}/{}", topicPrefix, edgeNodeDescriptor, device_id);
+		if (!edge_to_devices.keySet().contains(edgeNodeDescriptor)) {
 			logger.error("Monitor: DBIRTH before NBIRTH");
 		} else {
-			HashSet<String> devices = (HashSet<String>) edge_to_devices.get(edge_node_id);
+			HashSet<String> devices = (HashSet<String>) edge_to_devices.get(edgeNodeDescriptor);
 			if (devices.contains(device_id)) {
-				logger.error("Monitor: edge_node {} using device_id {} twice", edge_node_id, device_id);
+				logger.error("Monitor: edge_node {} using device_id {} twice", edgeNodeDescriptor, device_id);
 				// TODO(#598): device_id UNIQUE statement removed; re-implement for device_tokens.
 				testResults.put(ID_INTRO_EDGE_NODE_ID_UNIQUENESS, setResult(false, INTRO_EDGE_NODE_ID_UNIQUENESS));
 			} else {
 				// TODO(#598): device_id DUPLICATE-ACROSS-EDGE-NODE (MAY) statement removed; re-implement
 				// for device_tokens.
-				logger.info("Monitor: adding device id {} for edge node id {} on DBIRTH", device_id, edge_node_id);
+				logger.info("Monitor: adding device id {} for edge node id {} on DBIRTH", device_id,
+						edgeNodeDescriptor);
 				devices.add(device_id);
 			}
 		}
 
 		boolean lowerResult = true;
 
-		String lowGroupId = group_id.toLowerCase();
-		if (lowerGroupIds.containsKey(lowGroupId)) {
-			lowerResult = group_id.equals(lowerGroupIds.get(lowGroupId));
-		} else {
-			lowerGroupIds.put(lowGroupId, group_id);
+		// A topic_prefix of zero levels has no case to differ in, so only a prefixed topic is
+		// compared against the prefixes already seen.
+		if (!topicPrefix.isEmpty()) {
+			String lowTopicPrefix = topicPrefix.toLowerCase();
+			if (lowerTopicPrefixes.containsKey(lowTopicPrefix)) {
+				lowerResult = topicPrefix.equals(lowerTopicPrefixes.get(lowTopicPrefix));
+			} else {
+				lowerTopicPrefixes.put(lowTopicPrefix, topicPrefix);
+			}
+			setShouldResultIfNotFail(testResults, lowerResult, ID_CASE_SENSITIVITY_SPARKPLUG_IDS,
+					CASE_SENSITIVITY_SPARKPLUG_IDS + " topic prefixes: " + topicPrefix + " "
+							+ lowerTopicPrefixes.get(lowTopicPrefix));
 		}
-		setShouldResultIfNotFail(testResults, lowerResult, ID_CASE_SENSITIVITY_SPARKPLUG_IDS,
-				CASE_SENSITIVITY_SPARKPLUG_IDS + " group ids: " + group_id + " " + lowerGroupIds.get(lowGroupId));
 
-		String lowEdgeId = edge_node_id.toLowerCase();
+		String lowEdgeId = edgeNodeDescriptor.toLowerCase();
 		if (lowerEdgeIds.containsKey(lowEdgeId)) {
-			lowerResult = edge_node_id.equals(lowerEdgeIds.get(lowEdgeId));
+			lowerResult = edgeNodeDescriptor.equals(lowerEdgeIds.get(lowEdgeId));
 		} else {
-			lowerEdgeIds.put(lowEdgeId, edge_node_id);
+			lowerEdgeIds.put(lowEdgeId, edgeNodeDescriptor);
 		}
 		setShouldResultIfNotFail(testResults, lowerResult, ID_CASE_SENSITIVITY_SPARKPLUG_IDS,
-				CASE_SENSITIVITY_SPARKPLUG_IDS + " edge ids: " + edge_node_id + " " + lowerEdgeIds.get(lowEdgeId));
+				CASE_SENSITIVITY_SPARKPLUG_IDS + " edge ids: " + edgeNodeDescriptor + " "
+						+ lowerEdgeIds.get(lowEdgeId));
 
 		String lowDeviceId = device_id.toLowerCase();
 		if (lowerDeviceIds.containsKey(lowDeviceId)) {
@@ -1101,7 +1132,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 		// record sequence numbers for checking
 		if (payload.getHeader().hasSeq()) {
-			String id = group_id + "/" + edge_node_id;
+			String id = edgeNodeDescriptor;
 
 			if (edgeSeqs.get(id) != null) {
 				long expectedSeq = getNextSeq((Long) edgeSeqs.get(id));
@@ -1127,7 +1158,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 		}
 
 		if (payload != null) {
-			String id = group_id + "/" + edge_node_id + "/" + device_id;
+			String id = edgeNodeDescriptor + "/" + device_id;
 			deviceBirthMetrics.put(id, payload.getContent().getMetricsList());
 			deviceLastMetrics.put(id, payload.getContent().getMetricsList());
 
@@ -1166,22 +1197,24 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_DDEATH,
 			id = ID_PAYLOADS_DDEATH_SEQ_INC)
-	private void handleDDEATH(String group_id, String edge_node_id, String device_id, PayloadOrBuilder payload) {
-		logger.info("Monitor: *** DDEATH *** {}/{}/{}", group_id, edge_node_id, device_id);
-		if (!edge_to_devices.keySet().contains(edge_node_id)) {
-			logger.error("Monitor: DDEATH received but no edge_node_id recorded");
+	private void handleDDEATH(String topicPrefix, String edgeNodeDescriptor, String device_id,
+			PayloadOrBuilder payload) {
+		logger.info("Monitor: *** DDEATH *** {}/{}/{}", topicPrefix, edgeNodeDescriptor, device_id);
+		if (!edge_to_devices.keySet().contains(edgeNodeDescriptor)) {
+			logger.error("Monitor: DDEATH received but no edge node recorded");
 		} else {
-			HashSet<String> devices = (HashSet<String>) edge_to_devices.get(edge_node_id);
+			HashSet<String> devices = (HashSet<String>) edge_to_devices.get(edgeNodeDescriptor);
 			if (!devices.contains(device_id)) {
-				logger.error("Monitor: DDEATH before DBIRTH for device {} on edge {}", device_id, edge_node_id);
+				logger.error("Monitor: DDEATH before DBIRTH for device {} on edge {}", device_id, edgeNodeDescriptor);
 			} else {
-				logger.info("Monitor: removing device id {} for edge node id {} on DDEATH", device_id, edge_node_id);
+				logger.info("Monitor: removing device id {} for edge node id {} on DDEATH", device_id,
+						edgeNodeDescriptor);
 				devices.remove(device_id);
 			}
 		}
 
 		if (payload != null && payload.getHeader().hasSeq()) {
-			String id = group_id + "/" + edge_node_id;
+			String id = edgeNodeDescriptor;
 
 			if (edgeSeqs.get(id) != null) {
 				long expectedSeq = getNextSeq((Long) edgeSeqs.get(id));
@@ -1223,15 +1256,16 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	@SpecAssertion(
 			section = Sections.PAYLOADS_P_PAYLOAD,
 			id = ID_PAYLOADS_SEQUENCE_NUM_INCREMENTING)
-	private void handleDDATA(String group_id, String edge_node_id, String device_id, PayloadOrBuilder payload) {
+	private void handleDDATA(String topicPrefix, String edgeNodeDescriptor, String device_id,
+			PayloadOrBuilder payload) {
 		// is_historical moved from Metric to the payload Header in Sparkplug 4.0.0: a payload reports
 		// current values or past ones, never a mixture, so the check is made once per message
 		final boolean isHistoricalPayload = payload.hasHeader() && payload.getHeader().getIsHistorical();
-		logger.info("Monitor: *** DDATA *** {}/{}/{}", group_id, edge_node_id, device_id);
+		logger.info("Monitor: *** DDATA *** {}/{}/{}", topicPrefix, edgeNodeDescriptor, device_id);
 
 		boolean correct_seq = false;
 		if (payload.getHeader().hasSeq()) {
-			String id = group_id + "/" + edge_node_id;
+			String id = edgeNodeDescriptor;
 			if (edgeSeqs.get(id) != null) {
 				long expectedSeq = getNextSeq((Long) edgeSeqs.get(id));
 				if (payload.getHeader().getSeq() == expectedSeq) {
@@ -1252,7 +1286,7 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 		long lastHistoricalTimestamp = 0L;
 		List<Metric> metrics = payload.getContent().getMetricsList();
-		String id = group_id + "/" + edge_node_id + "/" + device_id;
+		String id = edgeNodeDescriptor + "/" + device_id;
 		ListIterator<Metric> metricIterator = metrics.listIterator();
 		while (metricIterator.hasNext()) {
 			Metric current = metricIterator.next();
@@ -1363,16 +1397,13 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 	@SpecAssertion(
 			section = Sections.OPERATIONAL_BEHAVIOR_SPARKPLUG_HOST_APPLICATION_SESSION_ESTABLISHMENT,
 			id = ID_OPERATIONAL_BEHAVIOR_HOST_APPLICATION_HOST_ID)
-	private void handleSTATE(String clientId, String topic, String payload) {
+	private void handleSTATE(String clientId, SparkplugTopic topic, String payload) {
 		if (ignoreDupHostCheck) {
 			return;
 		}
 
-		String hostid = null;
-		String[] topicParts = topic.split("/");
-		if (topicParts.length == 3) {
-			hostid = topicParts[2];
-		} else {
+		String hostid = topic.getHostApplicationId();
+		if (hostid == null || hostid.isEmpty()) {
 			return;
 		}
 		logger.info("Monitor: clientid {} *** STATE *** {} {}", clientId, hostid, payload);
