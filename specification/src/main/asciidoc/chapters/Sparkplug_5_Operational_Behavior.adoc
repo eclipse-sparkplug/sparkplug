@@ -1742,6 +1742,30 @@ link:#payloads_p_payload_header[Header] section, and this section governs how th
 An Edge Node is not required to buffer values at all. The requirements below bind an Edge Node that
 does.
 
+[[operational_behavior_historical_backlog_bound]]
+==== Bounding the Buffer
+
+An outage has no defined length, so a buffer that grows with it has no defined size. An Edge Node
+that keeps buffering until it runs out of memory or disk fails outright, which costs a consuming
+application the Edge Node's current values as well as the buffered ones.
+
+* [tck-not-testable tck-id-operational-behavior-historical-buffer-bounded]#[yellow-background]*[tck-id-operational-behavior-historical-buffer-bounded] An
+Edge Node that buffers values MUST bound what it will buffer.*#
+** The bound is for the Edge Node to choose and is not declared. It may be a count of values, a
+quantity of storage, a span of time, or any other limit the implementation can enforce.
+* [tck-not-testable tck-id-operational-behavior-historical-buffer-full]#[yellow-background]*[tck-id-operational-behavior-historical-buffer-full] An
+Edge Node that reaches that bound while it is still unable to publish SHOULD discard the values it
+would otherwise have buffered, rather than discarding values it has already buffered.*#
+** An Edge Node SHOULD record such a discard in its local log. Nothing on the wire reports it, so
+this is the only trace the values ever existed.
+** Non-normative comment: discarding the oldest values to make room for the newest is the more
+familiar treatment of a full buffer, and for Sparkplug it is the wrong way round. An Edge Node
+publishes a BIRTH when it is able to publish again, and that BIRTH carries the current value of
+every metric, so the newest buffered values are re-established by a mechanism that does not depend
+on the buffer at all. What the buffer uniquely holds is the early part of the outage, which no
+BIRTH will ever restate. An implementation with a reason to prefer recency may still do so, which
+is why this is a recommendation rather than a requirement.
+
 [[operational_behavior_historical_backlog_announcing]]
 ==== Announcing the Sparkplug Descriptor
 
@@ -1818,8 +1842,8 @@ in play for one Sparkplug Descriptor, and neither does a consuming application.
 ==== Signalling the End of a Backlog
 
 A consuming application that is writing to a historian needs to know when a Sparkplug Descriptor's
-backlog is finished, so that it can treat the period the backlog covers as settled. The Edge Node
-holds the buffer, so the Edge Node says so.
+backlog is finished, so that it stops expecting further values for the period the backlog covers.
+The Edge Node holds the buffer, so the Edge Node says so.
 
 * [tck-testable tck-id-operational-behavior-historical-complete-signal]#[yellow-background]*[tck-id-operational-behavior-historical-complete-signal] An
 Edge Node that delivers a backlog for a Sparkplug Descriptor SHOULD set the backlog_complete flag in
@@ -1832,6 +1856,12 @@ received a message for that Sparkplug Descriptor with the backlog_complete flag 
 ** Non-normative comment: an Edge Node that never signals completion remains conformant. A consuming
 application then holds to the conservative reading required above, which is what it would do in any
 case.
+** Non-normative comment: the flag marks the end of a delivery and makes no claim that the delivery
+is gap-free. An Edge Node that discarded values on reaching the bound required in the
+link:#operational_behavior_historical_backlog_bound[Bounding the Buffer] section, or under either of
+the discard rules above, delivers what it kept and sets the flag on the last message of that
+delivery. A consuming application cannot learn from this flag whether values were discarded, and
+nothing on the wire reports that they were.
 * [tck-not-testable tck-id-operational-behavior-historical-complete-not-final]#[yellow-background]*[tck-id-operational-behavior-historical-complete-not-final] A
 consuming application MUST NOT treat the backlog_complete flag as meaning that no further historical
 message will arrive for that Sparkplug Descriptor in this Sparkplug session.*#
