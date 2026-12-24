@@ -824,6 +824,23 @@ two are required to agree; see the link:#payloads_json_typed_values[Typed Values
 carries that requirement and also describes how the JSON encoding represents some TypedValues
 without the nesting.
 
+* [tck-testable tck-id-payloads-typedvalue-datatype-declared]#[yellow-background]*[tck-id-payloads-typedvalue-datatype-declared] Where
+the datatype of the metric, Template member, or Template Parameter that a TypedValue carries the
+value of is established by an NMETA, DMETA, NMMETA, DMMETA, or by a Template Definition, the
+datatype of that TypedValue MUST be the datatype so established.*#
+** Non-normative comment: the requirement above binds the two datatypes a message carries against
+each other. A value-carrying message carries only the TypedValue's, since the Metric's own is
+omitted there, so that requirement says nothing in exactly the messages that report values. This one
+binds the datatype such a message does carry to the definition it reports against.
+** Non-normative comment: without it the only constraint on a reported value would be the TypedValue
+field the declared datatype maps to, and several datatypes map to the same field. Int8, Int16 and
+Int32 all occupy int32_value; UInt8, UInt16 and UInt32 occupy uint32_value; Int64 and DateTime
+occupy int64_value; String, Text and UUID occupy string_value; and Bytes and File occupy
+bytes_value. A metric declared as Bytes could be reported with a datatype of File, use the field its
+declaration requires, and break no rule, which matters because the
+link:#payloads_p_file_publishing[File Publishing] section identifies a file publish metric by that
+datatype.
+
 Non-normative comment: a context that uses a TypedValue may accept only part of this set. Where it
 does, the restriction is stated in that context's own section rather than restated here, so that
 the permitted fields are described in exactly one place. For example, a context that accepts only
@@ -4794,8 +4811,10 @@ NMETA could describe a metric whose datatype is File, and a value reported for t
 both a described metric and a file publish metric, with no way for a consuming application to tell
 which rules applied to it. With it, a File value in an NDATA or DDATA is a transfer and never a
 reported value of a described metric. A metric the META describes under some other datatype cannot
-become one either, since a reported value must use the TypedValue field that the declared datatype
-maps to, as the link:#operational_behavior_data_publish[Data Publish] section requires.
+become one either, since a reported value must carry the declared datatype in its TypedValue and use
+the field that datatype maps to, as the link:#payloads_p_typedvalue[TypedValue] and
+link:#operational_behavior_data_publish[Data Publish] sections require. Bytes and File both occupy
+bytes_value, so the field alone would not have settled it.
 * [tck-testable tck-id-payloads-file-metric-undeclared]#[yellow-background]*[tck-id-payloads-file-metric-undeclared] A
 file publish metric is exempt from the rules requiring every metric reported in a message to be
 described by the NMETA or DMETA that the message's definition identifier references. A consuming
