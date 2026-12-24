@@ -123,6 +123,8 @@ import com.hivemq.extension.sdk.api.packets.disconnect.DisconnectPacket;
 import com.hivemq.extension.sdk.api.packets.general.Qos;
 import com.hivemq.extension.sdk.api.packets.publish.PublishPacket;
 import com.hivemq.extension.sdk.api.packets.subscribe.SubscribePacket;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
+import org.eclipse.sparkplug.tck.test.common.Constants;
 
 @SpecVersion(
 		spec = "sparkplug",
@@ -152,7 +154,7 @@ public class SendDataTest extends TCKTest {
 	private String state = null;
 	private TCK theTCK = null;
 	private @NotNull Utilities utilities = null;
-	private String groupId = null;
+	private String topicPrefix = null;
 	private String edgeNodeId = null;
 	private String deviceId = null;
 	private boolean isEdgeNodeChecked = false, isDeviceChecked = false;
@@ -170,17 +172,17 @@ public class SendDataTest extends TCKTest {
 
 		if (params.length < 2) {
 			log("Not enough parameters: " + Arrays.toString(params));
-			log("Parameters to send data test must be: hostApplicationId groupId edgeNodeId {deviceId}");
+			log("Parameters to send data test must be: hostApplicationId topicPrefix edgeNodeId {deviceId}");
 			throw new IllegalArgumentException();
 		}
 		hostApplicationId = params[0];
-		groupId = params[1];
+		topicPrefix = params[1];
 		edgeNodeId = params[2];
 		if (params.length == 4) {
 			deviceId = params[3];
 		}
-		logger.info("Parameters are Host application ID: {}, GroupId: {}, EdgeNodeId: {}, DeviceId: {}",
-				hostApplicationId, groupId, edgeNodeId, deviceId);
+		logger.info("Parameters are Host application ID: {}, TopicPrefix: {}, EdgeNodeId: {}, DeviceId: {}",
+				hostApplicationId, topicPrefix, edgeNodeId, deviceId);
 
 		try {
 			logger.info("UTCwindow is " + config.UTCwindow);
@@ -236,7 +238,8 @@ public class SendDataTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NDEATH,
+					edgeNodeId))) {
 				testClientId = clientId;
 				logger.info("Send data test - connect - client id is " + clientId);
 			}
@@ -264,10 +267,10 @@ public class SendDataTest extends TCKTest {
 			return;
 		}
 
-		String cmd = "";
-		String[] levels = packet.getTopic().split("/");
-		if (levels.length >= 3) {
-			cmd = levels[2];
+		String cmd = SparkplugTopic.parse(packet.getTopic()).getMessageType();
+		if (cmd == null) {
+			cmd = "";
+		} else {
 			logger.info("Looking for {}", cmd);
 		}
 
@@ -276,10 +279,10 @@ public class SendDataTest extends TCKTest {
 		} else if (cmd.equals(TOPIC_PATH_DBIRTH)) {
 			checkDBIRTH(clientId, packet);
 		} else if (cmd.equals(TOPIC_PATH_NDATA)) {
-			// namespace/group_id/NDATA/edge_node_id
+			// [topic_prefix/]namespace/NDATA/edge_node_id
 			checkNDATA(clientId, packet);
 		} else if (cmd.equals(TOPIC_PATH_DDATA)) {
-			// namespace/group_id/DDATA/edge_node_id/device_id
+			// [topic_prefix/]namespace/DDATA/edge_node_id/device_tokens
 			checkDDATA(clientId, packet);
 		}
 
@@ -371,11 +374,11 @@ public class SendDataTest extends TCKTest {
 		// Topic check
 		String topic = packet.getTopic();
 		boolean goodTopic =
-				topic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDATA + "/" + edgeNodeId);
+				topic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NDATA, edgeNodeId));
 		testResults.put(ID_TOPICS_NDATA_TOPIC, setResult(goodTopic, TOPICS_NDATA_TOPIC));
 
 		// check templates
-		String sparkplugDescriptor = groupId + "/" + edgeNodeId;
+		String sparkplugDescriptor = topicPrefix + "/" + edgeNodeId;
 		for (Metric metric : inboundPayload.getContent().getMetricsList()) {
 			String currentMetricName = metric.getName();
 			if (!metric.hasName() && metric.hasAlias()) {
@@ -479,11 +482,11 @@ public class SendDataTest extends TCKTest {
 		// Topic check
 		String topic = packet.getTopic();
 		boolean goodTopic = topic.equals(
-				TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DDATA + "/" + edgeNodeId + "/" + deviceId);
+				SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_DDATA, edgeNodeId, deviceId));
 		testResults.put(ID_TOPICS_DDATA_TOPIC, setResult(goodTopic, TOPICS_DDATA_TOPIC));
 
 		// check templates
-		String sparkplugDescriptor = groupId + "/" + edgeNodeId + "/" + deviceId;
+		String sparkplugDescriptor = topicPrefix + "/" + edgeNodeId + "/" + deviceId;
 		for (Metric metric : inboundPayload.getContent().getMetricsList()) {
 			String currentMetricName = metric.getName();
 			if (!metric.hasName() && metric.hasAlias()) {
@@ -674,7 +677,7 @@ public class SendDataTest extends TCKTest {
 		final PayloadOrBuilder sparkplugPayload = Utils.getSparkplugPayload(packet);
 
 		// record definitions
-		String id = groupId + "/" + edgeNodeId;
+		String id = topicPrefix + "/" + edgeNodeId;
 		boolean aliasMapInitialized = false;
 		for (Metric metric : sparkplugPayload.getContent().getMetricsList()) {
 			if (metric.hasAlias()) {
@@ -732,7 +735,7 @@ public class SendDataTest extends TCKTest {
 		final PayloadOrBuilder sparkplugPayload = Utils.getSparkplugPayload(packet);
 
 		// check templates
-		String id = groupId + "/" + edgeNodeId + "/" + deviceId;
+		String id = topicPrefix + "/" + edgeNodeId + "/" + deviceId;
 		boolean aliasMapInitialized = false;
 		for (Metric m : sparkplugPayload.getContent().getMetricsList()) {
 			if (m.hasAlias()) {

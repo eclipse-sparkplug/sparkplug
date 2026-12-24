@@ -14,6 +14,7 @@ package org.eclipse.sparkplug.tck.test.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -89,6 +90,9 @@ public class SparkplugTopicTest {
 		assertEquals(List.of("plc4", "line3"), topic.getDeviceTokens());
 		assertEquals("a/b/edge_node26", topic.getEdgeNodeDescriptor());
 		assertEquals("a/b/edge_node26/plc4/line3", topic.getDeviceDescriptor());
+
+		// An Edge Node topic names no Device, so it has no Device descriptor.
+		assertNull(SparkplugTopic.parse("a/b/spJv4.0/NDATA/edge_node26").getDeviceDescriptor());
 	}
 
 	@Test
@@ -233,6 +237,78 @@ public class SparkplugTopicTest {
 				.equals(SparkplugTopic.parse("plant8/spPv4.0/NBIRTH/edge_node26").getEdgeNodeDescriptor()));
 
 		assertNull(SparkplugTopic.parse("spPv4.0/STATE/host_application_1").getEdgeNodeDescriptor());
+	}
+
+	@Test
+	@DisplayName("The descriptor builder and the parsed descriptor agree")
+	public void descriptorBuilderAgreesWithParsedDescriptor() {
+		// Monitor stores its state under the descriptor derived from a parsed topic and looks it up
+		// with the descriptor built from a topic_prefix and an edge_node_id. If the two derivations
+		// ever disagreed every prefixed lookup would silently miss, so pin them together.
+		assertEquals(SparkplugTopic.parse("plant7/line3/spPv4.0/NBIRTH/e1").getEdgeNodeDescriptor(),
+				SparkplugTopic.edgeNodeDescriptor("plant7/line3", "e1"));
+		assertEquals(SparkplugTopic.parse("spPv4.0/NBIRTH/e1").getEdgeNodeDescriptor(),
+				SparkplugTopic.edgeNodeDescriptor("", "e1"));
+		assertEquals("e1", SparkplugTopic.edgeNodeDescriptor(null, "e1"));
+		assertEquals("plant7/e1", SparkplugTopic.edgeNodeDescriptor("plant7", "e1"));
+	}
+
+	@Test
+	@DisplayName(Requirements.ID_TOPICS_STATE_SINGLE_NAMESPACE
+			+ ": a STATE topic carries nothing after the sparkplug_host_id")
+	public void stateTopicRejectsTrailingLevels() {
+		final SparkplugTopic topic = SparkplugTopic.parse("spPv4.0/STATE/host_application_1/extra");
+
+		assertTrue(topic.isState());
+		assertEquals("host_application_1", topic.getHostApplicationId());
+		assertFalse(topic.isWellFormed());
+	}
+
+	@Test
+	@DisplayName("A topic with an empty identity element is malformed")
+	public void emptyElementsAreMalformed() {
+		// Monitor gates its whole handler dispatch on isWellFormed(), so an empty element must not
+		// be admitted: it would key state on an identity that names nothing.
+		assertFalse(SparkplugTopic.parse("spPv4.0/NBIRTH/").isWellFormed(), "empty edge_node_id");
+		assertFalse(SparkplugTopic.parse("spPv4.0//e1").isWellFormed(), "empty message_type");
+		assertFalse(SparkplugTopic.parse("spPv4.0/DDATA/e1//d2").isWellFormed(), "empty interior device_token");
+		assertFalse(SparkplugTopic.parse("spPv4.0/DDATA/e1/d1/").isWellFormed(), "empty trailing device_token");
+		assertFalse(SparkplugTopic.parse("spPv4.0/STATE/").isWellFormed(), "empty sparkplug_host_id");
+	}
+
+	@Test
+	@DisplayName("Every topic level is exposed in order")
+	public void levelsAreExposedInOrder() {
+		// Monitor reads getLevels() to decide whether a topic is on a superseded namespace, which
+		// is the only thing that records a failure for that assertion.
+		assertEquals(List.of("spBv1.0", "group", "NBIRTH", "edge_node26"),
+				SparkplugTopic.parse("spBv1.0/group/NBIRTH/edge_node26").getLevels());
+		assertEquals(List.of("plant7", "spPv4.0", "DDATA", "e1", "d1"),
+				SparkplugTopic.parse("plant7/spPv4.0/DDATA/e1/d1").getLevels());
+	}
+
+	@Test
+	@DisplayName("Superseded namespaces are recognised as such")
+	public void supersededNamespacesAreRecognised() {
+		assertTrue(SparkplugTopic.isSupersededNamespace("spAv1.0"));
+		assertTrue(SparkplugTopic.isSupersededNamespace("spBv1.0"));
+		assertFalse(SparkplugTopic.isSupersededNamespace("spPv4.0"));
+		assertFalse(SparkplugTopic.isSupersededNamespace("spJv4.0"));
+		assertFalse(SparkplugTopic.isSupersededNamespace(null));
+	}
+
+	@Test
+	@DisplayName("Two parses of the same topic are equal")
+	public void valueEquality() {
+		final SparkplugTopic one = SparkplugTopic.parse("plant7/spPv4.0/NDATA/e1");
+		final SparkplugTopic same = SparkplugTopic.parse("plant7/spPv4.0/NDATA/e1");
+		final SparkplugTopic other = SparkplugTopic.parse("plant8/spPv4.0/NDATA/e1");
+
+		assertEquals(one, same);
+		assertEquals(one.hashCode(), same.hashCode());
+		assertNotEquals(one, other);
+		assertNotEquals(one, null);
+		assertNotEquals(one, "plant7/spPv4.0/NDATA/e1");
 	}
 
 	@Test

@@ -77,6 +77,7 @@ import com.hivemq.extension.sdk.api.packets.publish.PublishPacket;
 import com.hivemq.extension.sdk.api.packets.subscribe.SubscribePacket;
 import com.hivemq.extension.sdk.api.services.ManagedExtensionExecutorService;
 import com.hivemq.extension.sdk.api.services.Services;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
 
 @SpecVersion(
 		spec = "sparkplug",
@@ -100,7 +101,7 @@ public class PrimaryHostTest extends TCKTest {
 	private final ManagedExtensionExecutorService executorService = Services.extensionExecutorService();
 
 	private @NotNull String deviceId = null;
-	private @NotNull String groupId = null;
+	private @NotNull String topicPrefix = null;
 	private @NotNull String edgeNodeId = null;
 	private @NotNull String hostApplicationId = null;
 	private @NotNull long seqUnassigned = -1;
@@ -116,16 +117,17 @@ public class PrimaryHostTest extends TCKTest {
 
 		if (parms.length < 3) {
 			log("Not enough parameters: " + Arrays.toString(parms));
-			log("Parameters to edge primary host test must be: hostId groupId edgeNodeId {deviceId}");
+			log("Parameters to edge primary host test must be: hostId topicPrefix edgeNodeId {deviceId}");
 			throw new IllegalArgumentException();
 		}
 		hostApplicationId = parms[0];
-		groupId = parms[1];
+		topicPrefix = parms[1];
 		edgeNodeId = parms[2];
 		if (parms.length == 4) {
 			deviceId = parms[3];
 		}
-		logger.info("Parameters are HostId: {}, GroupId: {}, EdgeNodeId: {}, DeviceId: {}", hostApplicationId, groupId,
+		logger.info("Parameters are HostId: {}, TopicPrefix: {}, EdgeNodeId: {}, DeviceId: {}",
+				hostApplicationId, topicPrefix,
 				edgeNodeId, deviceId);
 
 		// try setting simulated host offline if it's marked online
@@ -403,8 +405,8 @@ public class PrimaryHostTest extends TCKTest {
 			return;
 		}
 
-		if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
-				+ edgeNodeId)) {
+		if (topic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, Constants.TOPIC_PATH_NBIRTH,
+				edgeNodeId))) {
 
 			ByteBuffer payload = packet.getPayload().orElseGet(null);
 			birthSeq = getBdSeq(payload);
@@ -446,8 +448,8 @@ public class PrimaryHostTest extends TCKTest {
 				// any other state is wrong
 				logger.error("{} error received NBIRTH in state {}", getName(), state.toString());
 			}
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH + "/"
-				+ edgeNodeId + "/" + deviceId)) {
+		} else if (topic.equals(SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_DBIRTH, edgeNodeId, deviceId))) {
 			// found the device DBIRTH
 			if (state == TestStatus.WRONG_HOST_ONLINE) {
 				// received DBIRTH for wrong host
@@ -486,8 +488,8 @@ public class PrimaryHostTest extends TCKTest {
 				// any other state is wrong
 				logger.error("{} error received DBIRTH in state {}", getName(), state.toString());
 			}
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NDEATH + "/"
-				+ edgeNodeId)) {
+		} else if (topic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_NDEATH, edgeNodeId))) {
 			ByteBuffer payload = packet.getPayload().orElseGet(null);
 			long deathSeq = getBdSeq(payload);
 
@@ -509,8 +511,8 @@ public class PrimaryHostTest extends TCKTest {
 				}
 			}
 
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DDEATH + "/"
-				+ edgeNodeId + "/" + deviceId)) {
+		} else if (topic.equals(SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_DDEATH, edgeNodeId, deviceId))) {
 
 			logger.info("Received DDEATH in state " + state.name());
 			Utils.setResultIfNotFail(testResults, state == TestStatus.EXPECT_DEATHS || state == TestStatus.HOST_OFFLINE,

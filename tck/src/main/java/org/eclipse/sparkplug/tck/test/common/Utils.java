@@ -159,8 +159,25 @@ public class Utils {
 	}
 
 	public static PayloadOrBuilder getSparkplugPayload(PublishPacket packet) {
-		final ByteBuffer payload = packet.getPayload().orElseGet(null);
-		if (payload != null && packet.getTopic().startsWith(TOPIC_ROOT_SP_PV_4_0)) {
+		return getSparkplugPayload(packet, SparkplugTopic.parse(packet.getTopic()));
+	}
+
+	/**
+	 * Decodes the Protocol Buffers payload of a message, given its already parsed topic.
+	 * <p>
+	 * The namespace is read from the parsed topic rather than from the start of the topic string.
+	 * A Sparkplug 4 topic may carry a topic_prefix of any number of levels before the namespace
+	 * element, so a string prefix test would reject every prefixed topic and hand the caller a null
+	 * payload for a message that is perfectly valid.
+	 *
+	 * @param packet the received message
+	 * @param topic the parsed topic of that message
+	 * @return the decoded payload, or null when the message carries none or is not on the Protocol
+	 *         Buffers namespace
+	 */
+	public static PayloadOrBuilder getSparkplugPayload(PublishPacket packet, SparkplugTopic topic) {
+		final ByteBuffer payload = packet.getPayload().orElse(null);
+		if (payload != null && TOPIC_ROOT_SP_PV_4_0.equals(topic.getNamespace())) {
 			return decode(payload);
 		}
 		return null;

@@ -41,6 +41,14 @@ import com.hivemq.extension.sdk.api.annotations.Nullable;
  * tck-id-topic-structure-namespace-valid-topic-prefix forbids a topic_prefix level from being equal
  * to the namespace element string, so no earlier level can be mistaken for it.
  * <p>
+ * One consequence is that the same rule's "a topic_prefix level MUST NOT equal the namespace
+ * element string" clause cannot be enforced from a parsed topic, because deciding which levels are
+ * the topic_prefix is exactly what locating the namespace decides. For 'spPv4.0/spPv4.0/NDATA/e1'
+ * the first level is taken as the namespace, so the second becomes the message_type and the topic
+ * is reported malformed under tck-id-topic-structure instead. Counting namespace levels across the
+ * whole topic would not help either: a device_token may legitimately be the text 'spPv4.0', since
+ * tck-id-topics-device-tokens-valid allows any UTF-8 level without + or #.
+ * <p>
  * STATE is the one topic that carries no topic_prefix and no edge_node_id; it is always
  * 'spPv4.0/STATE/sparkplug_host_id' (tck-id-topics-state-single-namespace), whatever payload
  * encoding the infrastructure uses.
@@ -96,6 +104,14 @@ public final class SparkplugTopic {
 	private final @Nullable String hostApplicationId;
 	private final @NotNull List<String> deviceTokens;
 
+	// Derived once here rather than on every accessor call. Monitor asks for the topic_prefix, the
+	// device_tokens and the Edge Node descriptor on every message it handles, and the class is
+	// immutable, so joining them repeatedly only costs allocations.
+	private final @NotNull String topicPrefix;
+	private final @Nullable String deviceId;
+	private final @Nullable String edgeNodeDescriptor;
+	private final @Nullable String deviceDescriptor;
+
 	private SparkplugTopic(@NotNull String topic, @NotNull List<String> levels, int namespaceIndex,
 			@NotNull List<String> topicPrefixLevels, @Nullable String namespace, @Nullable String messageType,
 			@Nullable String edgeNodeId, @Nullable String hostApplicationId, @NotNull List<String> deviceTokens) {
@@ -108,6 +124,13 @@ public final class SparkplugTopic {
 		this.edgeNodeId = edgeNodeId;
 		this.hostApplicationId = hostApplicationId;
 		this.deviceTokens = deviceTokens;
+
+		this.topicPrefix = String.join("/", topicPrefixLevels);
+		this.deviceId = deviceTokens.isEmpty() ? null : String.join("/", deviceTokens);
+		this.edgeNodeDescriptor = (edgeNodeId == null) ? null : edgeNodeDescriptor(this.topicPrefix, edgeNodeId);
+		this.deviceDescriptor = (this.edgeNodeDescriptor == null || this.deviceId == null)
+				? null
+				: this.edgeNodeDescriptor + "/" + this.deviceId;
 	}
 
 	/**
@@ -139,7 +162,9 @@ public final class SparkplugTopic {
 			return new SparkplugTopic(rawTopic, levels, -1, List.of(), null, null, null, null, List.of());
 		}
 
-		final List<String> topicPrefixLevels = List.copyOf(levels.subList(0, namespaceIndex));
+		// levels is already immutable (List.of over the split array) and is retained by this object,
+		// so a subList view of it cannot leak or be mutated; copying it again buys nothing.
+		final List<String> topicPrefixLevels = levels.subList(0, namespaceIndex);
 		final String namespace = levels.get(namespaceIndex);
 		final String messageType = levelAt(levels, namespaceIndex + 1);
 
@@ -153,7 +178,7 @@ public final class SparkplugTopic {
 
 		final String edgeNodeId = levelAt(levels, namespaceIndex + 2);
 		final List<String> deviceTokens = (levels.size() > namespaceIndex + 3)
-				? List.copyOf(levels.subList(namespaceIndex + 3, levels.size()))
+				? levels.subList(namespaceIndex + 3, levels.size())
 				: List.of();
 
 		return new SparkplugTopic(rawTopic, levels, namespaceIndex, topicPrefixLevels, namespace, messageType,
@@ -198,6 +223,21 @@ public final class SparkplugTopic {
 	}
 
 	/**
+	 * Whether a level names a namespace that Sparkplug 4 supersedes.
+	 * <p>
+	 * 'spAv1.0' and 'spBv1.0' were the namespace constants of the deprecated Sparkplug A and of
+	 * Sparkplug B. Neither is a valid Sparkplug 4 namespace
+	 * (tck-id-topic-structure-namespace-a), so a topic published on one is reported as a
+	 * violation rather than ignored.
+	 *
+	 * @param level a single MQTT topic level
+	 * @return true when the level is a superseded Sparkplug namespace constant
+	 */
+	public static boolean isSupersededNamespace(final @Nullable String level) {
+		return Constants.TOPIC_ROOT_SP_AV_1_0.equals(level) || Constants.TOPIC_ROOT_SP_BV_1_0.equals(level);
+	}
+
+	/**
 	 * @return true when a Sparkplug namespace element was found, so the other accessors carry
 	 *         meaning. False for a non-Sparkplug topic and for a superseded namespace such as
 	 *         spBv1.0.
@@ -235,7 +275,7 @@ public final class SparkplugTopic {
 	 * @return the topic_prefix as a / delimited string, or an empty string when there is none.
 	 */
 	public @NotNull String getTopicPrefix() {
-		return String.join("/", topicPrefixLevels);
+		return topicPrefix;
 	}
 
 	/** @return the message_type verb, or null when the topic ends before it. */
@@ -262,7 +302,7 @@ public final class SparkplugTopic {
 	 * @return the device_tokens as a / delimited string, or null when the topic carries none.
 	 */
 	public @Nullable String getDeviceId() {
-		return deviceTokens.isEmpty() ? null : String.join("/", deviceTokens);
+		return deviceId;
 	}
 
 	/** @return the scope the message_type verb applies to. */
@@ -301,10 +341,7 @@ public final class SparkplugTopic {
 	 * @return the descriptor, or null when the topic carries no edge_node_id
 	 */
 	public @Nullable String getEdgeNodeDescriptor() {
-		if (edgeNodeId == null) {
-			return null;
-		}
-		return topicPrefixLevels.isEmpty() ? edgeNodeId : getTopicPrefix() + "/" + edgeNodeId;
+		return edgeNodeDescriptor;
 	}
 
 	/**
@@ -327,11 +364,7 @@ public final class SparkplugTopic {
 	 *         no Device
 	 */
 	public @Nullable String getDeviceDescriptor() {
-		final String edgeNodeDescriptor = getEdgeNodeDescriptor();
-		if (edgeNodeDescriptor == null || deviceTokens.isEmpty()) {
-			return null;
-		}
-		return edgeNodeDescriptor + "/" + getDeviceId();
+		return deviceDescriptor;
 	}
 
 	/**

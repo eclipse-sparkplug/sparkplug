@@ -19,15 +19,14 @@
         <b-container fluid="xs">
             <b-row  >
                 <b-col sm="3">
-                    <label size="sm" description="The identifiers of the Edge Node">Group ID/Edge Node ID:</label>
+                    <label size="sm" description="The identifiers of the Edge Node">Topic Prefix/Edge Node ID:</label>
                 </b-col>
                 <b-col sm="9">
                     <b-input-group class="mb-2">
                         <b-form-input
-                            :value="local.groupId"
-                            @input="update('groupId', $event)"
-                            placeholder="group_id"
-                            required
+                            :value="local.topicPrefix"
+                            @input="update('topicPrefix', $event)"
+                            placeholder="topic_prefix (optional)"
                         />
                         <b-input-group-text >/</b-input-group-text>
                         <b-form-input
@@ -53,13 +52,13 @@ export default {
     /**
      * All necessary information to determine an eon node.
      * @type {Object} sparkplugClient.eonNode
-     * @type {String} sparkplugClient.eonNode.groupId
+     * @type {String} sparkplugClient.eonNode.topicPrefix
      * @type {String} sparkplugClient.eonNode.edgeNodeId
      */
     eonNode: {
-      groupId: {
+      topicPrefix: {
         type: String,
-        required: true,
+        required: false,
         default: "",
       },
       edgeNodeId: {
@@ -81,7 +80,7 @@ export default {
         ? this.eonNode
         : {
             complete: false,
-            groupId: "",
+            topicPrefix: "",
             edgeNodeId: "",
           };
     },
@@ -97,7 +96,7 @@ export default {
     update(key, value) {
       const emitValue = tap(cloneDeep(this.local), (v) => set(v, key, value));
 
-      if (emitValue.groupId.length !== 0 && emitValue.edgeNodeId.length !== 0) {
+      if (emitValue.edgeNodeId.length !== 0) {
         this.$emit("on-updated", set(emitValue, "complete", true));
       } else {
         this.$emit("on-updated", set(emitValue, "complete", false));

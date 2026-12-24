@@ -48,6 +48,7 @@ public class HostApplication {
 	private static Logger logger = LoggerFactory.getLogger("Sparkplug");
 
 	private String brokerURI = "tcp://localhost:1883";
+	private String topicPrefix = null;
 	private String hostApplicationId = null;
 
 	private MqttClient host = null;
@@ -67,6 +68,16 @@ public class HostApplication {
 
 	public HostApplication(String brokerURI) {
 		this.brokerURI = brokerURI;
+	}
+
+	/**
+	 * @param brokerURI the MQTT Server to connect to
+	 * @param topicPrefix the topic_prefix the Edge Nodes under observation publish beneath, which
+	 *        may be empty or null when they publish with the namespace at the topic root
+	 */
+	public HostApplication(String brokerURI, String topicPrefix) {
+		this.brokerURI = brokerURI;
+		this.topicPrefix = topicPrefix;
 	}
 
 	/*
@@ -262,8 +273,15 @@ public class HostApplication {
 			logger.info("{} connected to {}", getName(), brokerURI);
 
 			try {
-				// subscribe to Sparkplug namespace
+				// Subscribe to the Sparkplug namespace at the topic root. STATE is never published
+				// beneath a topic_prefix, so this filter is needed whether or not one is in use.
 				host.subscribe(Constants.TOPIC_ROOT_SP_PV_4_0 + "/#");
+
+				// An Edge Node publishing beneath a topic_prefix is not matched by the filter above,
+				// so subscribe beneath the prefix as well when one is in use.
+				if (topicPrefix != null && !topicPrefix.isEmpty()) {
+					host.subscribe(topicPrefix + "/" + Constants.TOPIC_ROOT_SP_PV_4_0 + "/#");
+				}
 			} catch (Exception e) {
 				e.printStackTrace();
 			}

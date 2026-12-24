@@ -27,6 +27,12 @@ public class Constants {
 	public static final @NotNull String TOPIC_ROOT_SP_PV_4_0 = "spPv4.0";
 	public static final @NotNull String TOPIC_ROOT_SP_JV_4_0 = "spJv4.0";
 
+	// The namespace constants Sparkplug 4 supersedes: 'spAv1.0' for the deprecated Sparkplug A and
+	// 'spBv1.0' for Sparkplug B. Neither is a valid Sparkplug 4 namespace, so a topic published on
+	// one is a violation of tck-id-topic-structure-namespace-a rather than a topic to ignore.
+	public static final @NotNull String TOPIC_ROOT_SP_AV_1_0 = "spAv1.0";
+	public static final @NotNull String TOPIC_ROOT_SP_BV_1_0 = "spBv1.0";
+
 	// Sparkplug 4 sequence numbers are capped at this value and roll over to zero, replacing the
 	// 0-255 range of Sparkplug 3.
 	public static final long MAX_SEQ = Long.MAX_VALUE;

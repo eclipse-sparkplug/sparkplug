@@ -106,6 +106,8 @@ import com.hivemq.extension.sdk.api.packets.connect.WillPublishPacket;
 import com.hivemq.extension.sdk.api.packets.disconnect.DisconnectPacket;
 import com.hivemq.extension.sdk.api.packets.publish.PublishPacket;
 import com.hivemq.extension.sdk.api.packets.subscribe.SubscribePacket;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
+import org.eclipse.sparkplug.tck.test.common.Constants;
 
 /**
  * This is the edge node Sparkplug payload validation.
@@ -140,7 +142,7 @@ public class SendComplexDataTest extends TCKTest {
 	private @NotNull Utilities utilities = null;
 
 	private @NotNull String deviceId = null;
-	private @NotNull String groupId = null;
+	private @NotNull String topicPrefix = null;
 	private @NotNull String edgeNodeId = null;
 	private @NotNull String hostApplicationId = null;
 	private @NotNull long seqUnassigned = -1;
@@ -156,16 +158,17 @@ public class SendComplexDataTest extends TCKTest {
 
 		if (parms.length < 3) {
 			log("Not enough parameters: " + Arrays.toString(parms));
-			log(getName() + " Parameters must be: hostId groupId edgeNodeId {deviceId}");
+			log(getName() + " Parameters must be: hostId topicPrefix edgeNodeId {deviceId}");
 			throw new IllegalArgumentException();
 		}
 		hostApplicationId = parms[0];
-		groupId = parms[1];
+		topicPrefix = parms[1];
 		edgeNodeId = parms[2];
 		if (parms.length == 4) {
 			deviceId = parms[3];
 		}
-		logger.info("Parameters are HostId: {}, GroupId: {}, EdgeNodeId: {}, DeviceId: {}", hostApplicationId, groupId,
+		logger.info("Parameters are HostId: {}, TopicPrefix: {}, EdgeNodeId: {}, DeviceId: {}",
+				hostApplicationId, topicPrefix,
 				edgeNodeId, deviceId);
 
 		if (Utils.checkHostApplicationIsOnline(hostApplicationId).get()) {
@@ -215,7 +218,8 @@ public class SendComplexDataTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NDEATH,
+					edgeNodeId))) {
 				testClientId = clientId;
 				logger.info("Send data test - connect - client id is " + clientId);
 			}
@@ -249,22 +253,22 @@ public class SendComplexDataTest extends TCKTest {
 			return;
 		}
 
-		String cmd = "";
-		String[] levels = topic.split("/");
-		if (levels.length >= 3) {
-			cmd = levels[2];
-			logger.info("Looking for {}", cmd);
-		} else {
+		final SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
+		String cmd = sparkplugTopic.getMessageType();
+		if (cmd == null) {
 			return;
 		}
-		if (!levels[1].equals(groupId) || !levels[3].equals(edgeNodeId)) {
-			logger.error("GroupId {} or edgeNodeId {} not matched.", groupId, edgeNodeId);
+		logger.info("Looking for {}", cmd);
+		if (!topicPrefix.equals(sparkplugTopic.getTopicPrefix())
+				|| !edgeNodeId.equals(sparkplugTopic.getEdgeNodeId())) {
+			logger.error("TopicPrefix {} or edgeNodeId {} not matched.", topicPrefix, edgeNodeId);
 			return;
 		}
 		// ignore device messages if we don't have a deviceId
 		boolean isDataTopic = (deviceId != null && cmd.equals(TOPIC_PATH_DDATA)) || cmd.equals(TOPIC_PATH_NDATA);
 		boolean isCommandTopic = (deviceId != null && cmd.equals(TOPIC_PATH_DCMD)) || cmd.equals(TOPIC_PATH_NCMD);
-		if (deviceId != null && levels.length >= 5 && !levels[4].equals(deviceId)) {
+		if (deviceId != null && sparkplugTopic.getDeviceId() != null
+				&& !deviceId.equals(sparkplugTopic.getDeviceId())) {
 			logger.error("deviceId not matched.");
 			return;
 		}
@@ -697,10 +701,9 @@ public class SendComplexDataTest extends TCKTest {
 										PAYLOADS_TEMPLATE_PARAMETER_TYPE_VALUE);
 							}
 
-							final String topic = packet.getTopic();
-							String[] topicParts = topic.split("/");
-							if (topicParts.length > 2 && (topicParts[2].equals(TOPIC_PATH_NBIRTH)
-									|| topicParts[2].equals(TOPIC_PATH_DBIRTH))) {
+							final String messageType =
+									SparkplugTopic.parse(packet.getTopic()).getMessageType();
+							if (TOPIC_PATH_NBIRTH.equals(messageType) || TOPIC_PATH_DBIRTH.equals(messageType)) {
 
 								if (t.getIsDefinition()) {
 									testResults.put(ID_PAYLOADS_TEMPLATE_PARAMETER_TYPE_REQ,

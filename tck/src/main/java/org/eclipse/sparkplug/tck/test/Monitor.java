@@ -240,6 +240,8 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 	private boolean reportedJsonEncodingUnsupported = false;
 
+	private boolean reportedSupersededNamespace = false;
+
 	public Monitor(Results results) {
 		logger.info("Sparkplug TCK message monitor 1.0");
 		this.results = results;
@@ -280,10 +282,25 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 		this.ignoreDupHostCheck = ignoreDupHostCheck;
 	}
 
+	/**
+	 * @param topicPrefix the topic_prefix the Edge Node publishes under, empty or null when it
+	 *        publishes with the namespace at the root of the topic. This is NOT the Sparkplug 3
+	 *        group_id, which the topic namespace no longer has.
+	 * @param edgeNodeId the edge_node_id
+	 * @return whether an Edge Node with that identity has been seen to birth
+	 */
 	public boolean hasEdgeNode(String topicPrefix, String edgeNodeId) {
 		return edge_nodes.containsKey(SparkplugTopic.edgeNodeDescriptor(topicPrefix, edgeNodeId));
 	}
 
+	/**
+	 * @param topicPrefix the topic_prefix the Edge Node publishes under, empty or null when it
+	 *        publishes with the namespace at the root of the topic. This is NOT the Sparkplug 3
+	 *        group_id, which the topic namespace no longer has.
+	 * @param edgeNodeId the edge_node_id
+	 * @param deviceId the device_tokens, / delimited when there is more than one
+	 * @return whether that Device has been seen to birth under that Edge Node
+	 */
 	public boolean hasDevice(String topicPrefix, String edgeNodeId, String deviceId) {
 		logger.info("Monitor edge {} ", edge_nodes.keySet().toString());
 		String edgeId = SparkplugTopic.edgeNodeDescriptor(topicPrefix, edgeNodeId);
@@ -378,10 +395,13 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			String willTopic = willPublishPacket.getTopic();
 			SparkplugTopic sparkplugWillTopic = SparkplugTopic.parse(willTopic);
 			if (TOPIC_PATH_NDEATH.equals(sparkplugWillTopic.getMessageType())
-					&& sparkplugWillTopic.getEdgeNodeDescriptor() != null) {
+					&& sparkplugWillTopic.isWellFormed()) {
 
 				// this is an edge node connect
-				PayloadOrBuilder payload = getSparkplugPayload(willPublishPacket);
+				PayloadOrBuilder payload = Utils.getSparkplugPayload(willPublishPacket, sparkplugWillTopic);
+				if (payload == null) {
+					return;
+				}
 
 				List<Metric> metrics = payload.getContent().getMetricsList();
 				String id = sparkplugWillTopic.getEdgeNodeDescriptor();
@@ -517,18 +537,24 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 		// of the topic string: a startsWith test misses every prefixed topic.
 		final SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
 
-		// Sparkplug A and Sparkplug B are both superseded namespaces in Sparkplug 4. Flag either one
-		// as a failure of the namespace assertion rather than letting it fall through unreported,
-		// since a device still publishing on spBv1.0 is the most likely way this MUST is violated.
-		for (final String level : sparkplugTopic.getLevels()) {
-			if ("spAv1.0".equals(level) || "spBv1.0".equals(level)) {
-				log("Warning - superseded Sparkplug namespace received: " + level);
-				testResult(ID_TOPIC_STRUCTURE_NAMESPACE_A, setResult(false, TOPIC_STRUCTURE_NAMESPACE_A));
-				return;
-			}
-		}
-
 		if (!sparkplugTopic.isSparkplug()) {
+			// Sparkplug A and Sparkplug B are both superseded namespaces in Sparkplug 4. Flag either
+			// one as a failure of the namespace assertion rather than letting it fall through
+			// unreported, since a device still publishing on spBv1.0 is the most likely way this
+			// MUST is violated. Only the first level can be the namespace of such a topic: neither
+			// superseded version defined a topic_prefix. Testing every level instead would fail a
+			// conforming Sparkplug 4 topic whose device_token happens to read 'spBv1.0', which
+			// tck-id-topics-device-tokens-valid permits.
+			if (SparkplugTopic.isSupersededNamespace(sparkplugTopic.getLevels().get(0))) {
+				testResult(ID_TOPIC_STRUCTURE_NAMESPACE_A, setResult(false, TOPIC_STRUCTURE_NAMESPACE_A));
+				// Report once rather than per message: log() publishes to the TCK log topic, and a
+				// superseded Edge Node left connected publishes at its scan rate.
+				if (!reportedSupersededNamespace) {
+					reportedSupersededNamespace = true;
+					log("Warning - superseded Sparkplug namespace received: "
+							+ sparkplugTopic.getLevels().get(0));
+				}
+			}
 			return;
 		}
 
@@ -571,7 +597,12 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 		// descriptor and not the edge_node_id alone is what state is keyed on.
 		final String edgeNodeDescriptor = sparkplugTopic.getEdgeNodeDescriptor();
 
-		PayloadOrBuilder payload = getSparkplugPayload(packet);
+		PayloadOrBuilder payload = Utils.getSparkplugPayload(packet, sparkplugTopic);
+		if (payload == null) {
+			// No payload, or one the Protocol Buffers decoder rejected. There is nothing to check
+			// and nothing downstream can use, so stop rather than dereference it.
+			return;
+		}
 
 		if (payload.getHeader().hasTimestamp()) {
 			setResultIfNotFail(testResults, checkUTC(payload.getHeader().getTimestamp(), results.getConfig().UTCwindow),
@@ -673,6 +704,13 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 
 		// Each topic_prefix level is checked on its own: the prefix is zero or more MQTT topic
 		// levels, and the / that separates them is not a reserved character within the prefix.
+		//
+		// The same rule's "a topic_prefix level MUST NOT equal the namespace element string" clause
+		// is not checked here, because it cannot be: which levels are the topic_prefix is decided
+		// by where the namespace element is, so no parsed prefix level can ever equal it. A topic
+		// that violates the clause still fails, as a malformed one under tck-id-topic-structure,
+		// because the level after the namespace is then not a message_type verb. See the
+		// SparkplugTopic class javadoc.
 		boolean result = true;
 		for (final String level : topic.getTopicPrefixLevels()) {
 			if (!checkUTF8String(level)) {
@@ -682,11 +720,6 @@ public class Monitor extends TCKTest implements ClientLifecycleEventListener {
 			if (!checkMQTTChars(level)) {
 				result = false;
 				testResult(ID_INTRO_TOPIC_PREFIX_CHARS, setResult(false, INTRO_TOPIC_PREFIX_CHARS));
-			}
-			if (SparkplugTopic.isNamespace(level)) {
-				// A topic_prefix level must not be equal to the namespace element string, which is
-				// what keeps the namespace element unambiguously locatable.
-				result = false;
 			}
 		}
 		testResult(ID_TOPIC_STRUCTURE_NAMESPACE_VALID_TOPIC_PREFIX,
