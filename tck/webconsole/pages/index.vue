@@ -157,7 +157,7 @@ export default {
              * @type {String} sparkplugClient.testType
              * @type {Object} sparkplugClient.eonNode
              * @type {Boolean} sparkplugClient.eonNode.complete
-             * @type {String} sparkplugClient.eonNode.groupId
+             * @type {String} sparkplugClient.eonNode.topicPrefix
              * @type {String} sparkplugClient.eonNode.edgeNodeId
              * @type {Object} sparkplugClient.hostApplication
              * @type {Boolean} sparkplugClient.hostApplication.complete
@@ -171,7 +171,7 @@ export default {
                 },
                 eonNode: {
                     complete: false,
-                    groupId: "",
+                    topicPrefix: "",
                     edgeNodeId: "",
                 },
                 broker: {
@@ -258,6 +258,20 @@ export default {
         },
 
         /**
+         * Encodes a topic_prefix for the space separated NEW_TEST parameter list.
+         * The topic_prefix is optional in Sparkplug 4, but the TCK tokenizes the
+         * parameter list on whitespace, so an empty value would be dropped rather
+         * than passed through and every parameter after it would shift down a
+         * place. A literal pair of double quotes survives tokenization and is
+         * unquoted back to an empty string on the Java side.
+         * @param {String} topicPrefix - The topic_prefix, possibly empty.
+         * @return {String} The token to place in the parameter list.
+         */
+        topicPrefixToken: function (topicPrefix) {
+            return topicPrefix ? topicPrefix : '""';
+        },
+
+        /**
          * Start a single test.
          */
         startTestFun: function (testParameter) {
@@ -295,9 +309,6 @@ export default {
                     if (!this.sparkplugClient.hostApplication.hostId) {
                         alert("The Host Application ID parameter must be set before executing this test");
                         return;
-                    } else if (!testParameter.parameters["group_id"].parameterValue) {
-                        alert("The Edge Node Group ID parameter must be set before executing this test");
-                        return;
                     } else if (!testParameter.parameters["edge_node_id"].parameterValue) {
                         alert("The Edge Node Edge Node ID parameter must be set before executing this test");
                         return;
@@ -307,16 +318,13 @@ export default {
                     }
                     const testParameters =
                         this.sparkplugClient.hostApplication.hostId +
-                        " " + testParameter.parameters["group_id"].parameterValue +
+                        " " + this.topicPrefixToken(testParameter.parameters["topic_prefix"].parameterValue) +
                         " " + testParameter.parameters["edge_node_id"].parameterValue +
                         " " + testParameter.parameters["device_id"].parameterValue;
                     this.createTestRequest(profile, testType, testParameters);
                 } else if (["MessageOrderingTest"].includes(testType)) {
                     if (!this.sparkplugClient.hostApplication.hostId) {
                         alert("The Host Application ID parameter must be set before executing this test");
-                        return;
-                    } else if (!testParameter.parameters["group_id"].parameterValue) {
-                        alert("The Edge Node Group ID parameter must be set before executing this test");
                         return;
                     } else if (!testParameter.parameters["edge_node_id"].parameterValue) {
                         alert("The Edge Node Edge Node ID parameter must be set before executing this test");
@@ -330,7 +338,7 @@ export default {
                     }
                     const testParameters =
                         this.sparkplugClient.hostApplication.hostId +
-                        " " + testParameter.parameters["group_id"].parameterValue +
+                        " " + this.topicPrefixToken(testParameter.parameters["topic_prefix"].parameterValue) +
                         " " + testParameter.parameters["edge_node_id"].parameterValue +
                         " " + testParameter.parameters["device_id"].parameterValue +
                         " " + testParameter.parameters["reorder_timeout"].parameterValue;
@@ -360,16 +368,13 @@ export default {
                     if (!this.sparkplugClient.hostApplication.hostId) {
                         alert("The Host Application ID parameter must be set before executing this test");
                         return;
-                    } else if (!this.sparkplugClient.eonNode.groupId) {
-                        alert("The Edge Node Group ID parameter must be set before executing this test");
-                        return;
                     } else if (!this.sparkplugClient.eonNode.edgeNodeId) {
                         alert("The Edge Node Edge Node ID parameter must be set before executing this test");
                         return;
                     }
                     const testParameters =
                         this.sparkplugClient.hostApplication.hostId +
-                        " " + this.sparkplugClient.eonNode.groupId +
+                        " " + this.topicPrefixToken(this.sparkplugClient.eonNode.topicPrefix) +
                         " " + this.sparkplugClient.eonNode.edgeNodeId +
                         " " + testParameter.parameters["device_ids"].parameterValue;
                     this.createTestRequest(profile, testType, testParameters);
@@ -377,25 +382,19 @@ export default {
                     if (!this.sparkplugClient.hostApplication.hostId) {
                         alert("The Host Application ID parameter must be set before executing this test");
                         return;
-                    } else if (!this.sparkplugClient.eonNode.groupId) {
-                        alert("The Edge Node Group ID parameter must be set before executing this test");
-                        return;
                     } else if (!this.sparkplugClient.eonNode.edgeNodeId) {
                         alert("The Edge Node Edge Node ID parameter must be set before executing this test");
                         return;
                     }
                     const testParameters =
                         this.sparkplugClient.hostApplication.hostId +
-                        " " + this.sparkplugClient.eonNode.groupId +
+                        " " + this.topicPrefixToken(this.sparkplugClient.eonNode.topicPrefix) +
                         " " + this.sparkplugClient.eonNode.edgeNodeId +
                         " " + testParameter.parameters["device_id"].parameterValue;
                     this.createTestRequest(profile, testType, testParameters);
                 } else if ([ "MultipleBrokerTest"].includes(testType)) {
                     if (!this.sparkplugClient.hostApplication.hostId) {
                         alert("The Host Application ID parameter must be set before executing this test");
-                        return;
-                    } else if (!this.sparkplugClient.eonNode.groupId) {
-                        alert("The Edge Node Group ID parameter must be set before executing this test");
                         return;
                     } else if (!this.sparkplugClient.eonNode.edgeNodeId) {
                         alert("The Edge Node Edge Node ID parameter must be set before executing this test");
@@ -409,7 +408,7 @@ export default {
                     }
                     const testParameters =
                         this.sparkplugClient.hostApplication.hostId +
-                        " " + this.sparkplugClient.eonNode.groupId +
+                        " " + this.topicPrefixToken(this.sparkplugClient.eonNode.topicPrefix) +
                         " " + this.sparkplugClient.eonNode.edgeNodeId +
                         " " + testParameter.parameters["device_id"].parameterValue +
                         " " + testParameter.parameters["broker_uri"].parameterValue;
@@ -432,7 +431,7 @@ export default {
                     const testParameters =
                         this.sparkplugClient.broker.host +
                         " " + this.sparkplugClient.broker.port +
-                        " " + testParameter.parameters["group_id"].parameterValue +
+                        " " + this.topicPrefixToken(testParameter.parameters["topic_prefix"].parameterValue) +
                         " " + testParameter.parameters["edge_id"].parameterValue;
                     this.createTestRequest(profile, testType, testParameters);
                 } else {

@@ -67,6 +67,7 @@ import org.eclipse.sparkplug.impl.exception.model.Template;
 import org.eclipse.sparkplug.impl.exception.model.Template.TemplateBuilder;
 import org.eclipse.sparkplug.impl.exception.model.Value;
 import org.eclipse.sparkplug.tck.test.common.Constants;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
 import org.eclipse.sparkplug.tck.test.common.StatePayload;
 import org.jboss.test.audit.annotations.SpecVersion;
 import org.slf4j.Logger;
@@ -87,7 +88,10 @@ public class EdgeNode {
 	private static final String SW_VERSION = "v1.0.0";
 	private String brokerURI = "tcp://localhost:1883";
 
-	private String group_id = null;
+	// The Sparkplug 4 topic_prefix this simulated Edge Node publishes under. It takes the place of
+	// the Sparkplug 3 group_id, which the topic namespace no longer has; zero levels (an empty
+	// string) puts the namespace element at the root of the topic.
+	private String topic_prefix = null;
 	private String edge_node_id = null;
 	private String deviceId = null;
 
@@ -111,18 +115,18 @@ public class EdgeNode {
 		return "Sparkplug TCK Edge Node utility";
 	}
 
-	public boolean edgeNodeOnline(String hostApplicationId, String groupId, String edgeNodeId, String deviceId)
+	public boolean edgeNodeOnline(String hostApplicationId, String topicPrefix, String edgeNodeId, String deviceId)
 			throws Exception {
 		if (edge != null) {
 			logger.info("Edge node already created");
-			logger.info("Edge Node " + groupId + "/" + edgeNodeId + " successfully created");
+			logger.info("Edge Node " + topicPrefix + "/" + edgeNodeId + " successfully created");
 			return true;
 		}
 
 		edge_node_id = edgeNodeId;
-		group_id = groupId;
-		logger.info("{} Creating new edge node \"" + group_id + "/" + edge_node_id + "\"", getName());
-		edge = new MqttClient(brokerURI, "Sparkplug TCK " + group_id + " " + edge_node_id);
+		topic_prefix = topicPrefix;
+		logger.info("{} Creating new edge node \"" + topic_prefix + "/" + edge_node_id + "\"", getName());
+		edge = new MqttClient(brokerURI, "Sparkplug TCK " + topic_prefix + " " + edge_node_id);
 		edge_listener = new MessageListener();
 		edge.setCallback(edge_listener);
 
@@ -140,7 +144,8 @@ public class EdgeNode {
 		options.setKeepAliveInterval(30);
 		// options.setUserName(username);
 		// options.setPassword(password.toCharArray());
-		options.setWill(TOPIC_ROOT_SP_PV_4_0 + "/" + group_id + "/NDEATH/" + edge_node_id, deathBytes, 0, false);
+		options.setWill(SparkplugTopic.nodeTopic(topic_prefix, TOPIC_ROOT_SP_PV_4_0, Constants.TOPIC_PATH_NDEATH,
+				edge_node_id), deathBytes, 0, false);
 
 		edge.connect(options);
 
@@ -176,14 +181,16 @@ public class EdgeNode {
 		}
 
 		// subscribe to NCMD topic
-		edge.subscribe(TOPIC_ROOT_SP_PV_4_0 + "/" + group_id + "/NCMD/" + edge_node_id);
+		edge.subscribe(SparkplugTopic.nodeTopic(topic_prefix, TOPIC_ROOT_SP_PV_4_0, Constants.TOPIC_PATH_NCMD,
+				edge_node_id));
 
 		// issue NBIRTH for the edge node
 		byte[] payload = createNodeBirthPayload();
 		MqttMessage mqttmessage = new MqttMessage(payload);
-		edge_topic = edge.getTopic(TOPIC_ROOT_SP_PV_4_0 + "/" + group_id + "/NBIRTH/" + edge_node_id);
+		edge_topic = edge.getTopic(SparkplugTopic.nodeTopic(topic_prefix, TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_NBIRTH, edge_node_id));
 		edge_topic.publish(mqttmessage);
-		logger.info("Edge Node " + group_id + "/" + edge_node_id + " successfully created");
+		logger.info("Edge Node " + topic_prefix + "/" + edge_node_id + " successfully created");
 
 		// Create the device
 		return deviceCreate(deviceId);
@@ -197,7 +204,8 @@ public class EdgeNode {
 		// The intention here is to "disconnect" without sending the MQTT disconnect
 		// Will this work?
 		// Publishing NDEATH - cause we gracefully disconnect
-		String deathTopic = TOPIC_ROOT_SP_PV_4_0 + "/" + group_id + "/NDEATH/" + edge_node_id;
+		String deathTopic = SparkplugTopic.nodeTopic(topic_prefix, TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_NDEATH, edge_node_id);
 		logger.debug("Disconnecting with NDEATH topic: {}", deathTopic);
 		edge.publish(deathTopic, deathBytes, 0, false);
 		edge.disconnect(0);
@@ -210,7 +218,8 @@ public class EdgeNode {
 		byte[] payload = createDeviceDeathPayload();
 
 		logger.info("Publishing DDEATH for device {}", deviceId);
-		edge.publish(TOPIC_ROOT_SP_PV_4_0 + "/" + group_id + "/DDEATH/" + edge_node_id + "/" + deviceId, payload, 0,
+		edge.publish(SparkplugTopic.deviceTopic(topic_prefix, TOPIC_ROOT_SP_PV_4_0, Constants.TOPIC_PATH_DDEATH,
+				edge_node_id, deviceId), payload, 0,
 				false);
 		deviceId = null;
 	}
@@ -226,7 +235,8 @@ public class EdgeNode {
 
 		SparkplugBPayload nodePayload = new SparkplugBPayload(new Date(), nodeMetrics, getNextSeqNum(), null, null);
 
-		edge.publish(TOPIC_ROOT_SP_PV_4_0 + "/" + group_id + "/NDATA/" + edge_node_id,
+		edge.publish(SparkplugTopic.nodeTopic(topic_prefix, TOPIC_ROOT_SP_PV_4_0, Constants.TOPIC_PATH_NDATA,
+				edge_node_id),
 				new SparkplugBPayloadEncoder().getBytes(nodePayload), 0, false);
 		return true;
 	}
@@ -236,7 +246,8 @@ public class EdgeNode {
 	}
 
 	public boolean publishDeviceData(SparkplugBPayload devicePayload) throws Exception {
-		edge.publish(TOPIC_ROOT_SP_PV_4_0 + "/" + group_id + "/DDATA/" + edge_node_id + "/" + deviceId,
+		edge.publish(SparkplugTopic.deviceTopic(topic_prefix, TOPIC_ROOT_SP_PV_4_0, Constants.TOPIC_PATH_DDATA,
+				edge_node_id, deviceId),
 				new SparkplugBPayloadEncoder().getBytes(devicePayload), 0, false);
 		return true;
 	}
@@ -293,7 +304,8 @@ public class EdgeNode {
 		byte[] payload = createDeviceBirthPayload();
 		MqttMessage mqttmessage = new MqttMessage(payload);
 		device_topic = edge
-				.getTopic(TOPIC_ROOT_SP_PV_4_0 + "/" + group_id + "/DBIRTH/" + edge_node_id + "/" + deviceId);
+				.getTopic(SparkplugTopic.deviceTopic(topic_prefix, TOPIC_ROOT_SP_PV_4_0,
+						Constants.TOPIC_PATH_DBIRTH, edge_node_id, deviceId));
 		device_topic.publish(mqttmessage);
 
 		logger.info("Device {} successfully created", deviceId);

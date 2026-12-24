@@ -72,6 +72,7 @@ import com.hivemq.extension.sdk.api.services.Services;
 import com.hivemq.extension.sdk.api.services.builder.Builders;
 import com.hivemq.extension.sdk.api.services.publish.Publish;
 import com.hivemq.extension.sdk.api.services.publish.PublishService;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
 
 @SpecVersion(
 		spec = "sparkplug",
@@ -88,7 +89,7 @@ public class EdgeSessionTerminationTest extends TCKTest {
 					ID_OPERATIONAL_BEHAVIOR_EDGE_NODE_TERMINATION_HOST_ACTION_DDEATH_DEVICES_TAGS_STALE);
 	private @NotNull String deviceId;
 	private @NotNull String edgeNodeId;
-	private @NotNull String groupId;
+	private @NotNull String topicPrefix;
 	private @NotNull String hostApplicationId;
 	private int assertion_count = 0;
 	private final ManagedExtensionExecutorService executorService = Services.extensionExecutorService();
@@ -107,11 +108,12 @@ public class EdgeSessionTerminationTest extends TCKTest {
 
 		if (params.length < 3) {
 			log("Not enough parameters: " + Arrays.toString(params));
-			log("Parameters to host edge node death test must be: host_application_id edge_node_id device_id");
+			log("Parameters to host edge node death test must be: host_application_id topic_prefix"
+					+ " edge_node_id device_id");
 			throw new IllegalArgumentException();
 		}
 		hostApplicationId = params[0];
-		groupId = params[1];
+		topicPrefix = params[1];
 		edgeNodeId = params[2];
 		deviceId = params[3];
 		logger.info("Parameters are HostApplicationId: {}, EdgeNodeId: {}, DeviceId: {}", hostApplicationId, edgeNodeId,
@@ -124,7 +126,7 @@ public class EdgeSessionTerminationTest extends TCKTest {
 			throw new IllegalStateException();
 		}
 
-		if (utilities.getMonitor().hasDevice(groupId, edgeNodeId, deviceId)) {
+		if (utilities.getMonitor().hasDevice(topicPrefix, edgeNodeId, deviceId)) {
 			logger.info("Edge node {} and device {} already connected, using those.", edgeNodeId, deviceId);
 			realDevice = true;
 			state = TestStatus.KILLING_DEVICE;
@@ -132,7 +134,7 @@ public class EdgeSessionTerminationTest extends TCKTest {
 			// If no real edge node is available, we use a simulated one
 			state = TestStatus.CONNECTING_DEVICE;
 			try {
-				utilities.getEdgeNode().edgeNodeOnline(hostApplicationId, groupId, edgeNodeId, deviceId);
+				utilities.getEdgeNode().edgeNodeOnline(hostApplicationId, topicPrefix, edgeNodeId, deviceId);
 			} catch (Exception e) {
 				throw new IllegalStateException(e);
 			}
@@ -210,11 +212,11 @@ public class EdgeSessionTerminationTest extends TCKTest {
 	public void publish(String clientId, PublishPacket packet) {
 		logger.debug("Test {} - PUBLISH - topic: {}, state: {} ", getName(), packet.getTopic(), state);
 
-		if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH
-				+ "/" + edgeNodeId)) {
+		if (packet.getTopic().equals(SparkplugTopic.nodeTopic(topicPrefix, Constants.TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_NBIRTH, edgeNodeId))) {
 			logger.info("{} NBIRTH received", getName());
-		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/"
-				+ Constants.TOPIC_PATH_DBIRTH + "/" + edgeNodeId + "/" + deviceId)) {
+		} else if (packet.getTopic().equals(SparkplugTopic.deviceTopic(topicPrefix, Constants.TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_DBIRTH, edgeNodeId, deviceId))) {
 			logger.info("{} DBIRTH received", getName());
 
 			// Now force an DDEATH from the edge node.
@@ -232,8 +234,8 @@ public class EdgeSessionTerminationTest extends TCKTest {
 					}
 				}, 2, TimeUnit.SECONDS);
 			}
-		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/"
-				+ Constants.TOPIC_PATH_DDEATH + "/" + edgeNodeId + "/" + deviceId)) {
+		} else if (packet.getTopic().equals(SparkplugTopic.deviceTopic(topicPrefix, Constants.TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_DDEATH, edgeNodeId, deviceId))) {
 			logger.info("Test: {} expected DDEATH found", getName());
 
 			consolePrompt("Immediately after receiving an DDEATH from an Edge Node, Host Applications "
@@ -242,8 +244,8 @@ public class EdgeSessionTerminationTest extends TCKTest {
 
 			state = DDEATH_MESSAGE_RECEIVED;
 			assertion_count = 1;
-		} else if (packet.getTopic().equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/"
-				+ Constants.TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+		} else if (packet.getTopic().equals(SparkplugTopic.nodeTopic(topicPrefix, Constants.TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_NDEATH, edgeNodeId))) {
 			logger.info("Test: {} expected NDEATH found", getName());
 
 			consolePrompt("Immediately after receiving an NDEATH from an Edge Node, Host Applications MUST mark the "

@@ -66,6 +66,7 @@ import com.hivemq.extension.sdk.api.packets.subscribe.SubscribePacket;
 import com.hivemq.extension.sdk.api.packets.subscribe.Subscription;
 import com.hivemq.extension.sdk.api.services.Services;
 import com.hivemq.extension.sdk.api.services.publish.PublishService;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
 
 /**
  * This is the edge node Sparkplug session establishment.
@@ -116,7 +117,7 @@ public class SessionEstablishmentTest extends TCKTest {
 
 	private @NotNull String testClientId = null;
 	private @NotNull String hostApplicationId;
-	private @NotNull String groupId;
+	private @NotNull String topicPrefix;
 	private @NotNull String edgeNodeId;
 	private @NotNull boolean ncmdFound = false;
 	private @NotNull boolean dcmdFound = false;
@@ -142,15 +143,16 @@ public class SessionEstablishmentTest extends TCKTest {
 
 		if (parms.length < 3) {
 			log("Not enough parameters: " + Arrays.toString(parms));
-			log("Parameters to edge session establishment test must be: hostApplicationId groupId edgeNodeId [deviceIds]");
+			log("Parameters to edge session establishment test must be: hostApplicationId topicPrefix"
+					+ " edgeNodeId [deviceIds]");
 			throw new IllegalArgumentException();
 		}
 
 		hostApplicationId = parms[0];
-		groupId = parms[1];
+		topicPrefix = parms[1];
 		edgeNodeId = parms[2];
 
-		// Initialize DeviceIds - Param: 0=host_application_id 1=group_id 2=edge_node_id 3=[device_ids]
+		// Initialize DeviceIds - Param: 0=host_application_id 1=topic_prefix 2=edge_node_id 3=[device_ids]
 		if (parms.length > 3) {
 			for (int i = 3; i < parms.length; i++) {
 				logger.debug("Add to deviceIds device: {} ", parms[i]);
@@ -166,7 +168,7 @@ public class SessionEstablishmentTest extends TCKTest {
 			testResults.put(ID_TOPICS_DBIRTH_TIMESTAMP_1, NOT_EXECUTED);
 		}
 		logger.info("Host application id: {}, Group id: {}, Edge node id: {}, Device ids: {}", hostApplicationId,
-				groupId, edgeNodeId, deviceIds.keySet());
+				topicPrefix, edgeNodeId, deviceIds.keySet());
 
 		if (Utils.checkHostApplicationIsOnline(hostApplicationId).get()) {
 			logger.info("Host Application is online, so using that");
@@ -239,7 +241,8 @@ public class SessionEstablishmentTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NDEATH,
+					edgeNodeId))) {
 				testClientId = clientId;
 				logger.info("Edge session establishment test - connect - client id is " + clientId);
 				testResults.put(ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_WILL_MESSAGE_TOPIC,
@@ -295,20 +298,24 @@ public class SessionEstablishmentTest extends TCKTest {
 			return; // ignore subscriptions from any other client
 		}
 
-		// Example: spPv4.0/Group1/DBIRTH/Edge1/Device1
+		// Example: [topic_prefix/]spPv4.0/DBIRTH/Edge1/Device1
 		List<Subscription> subscriptions = packet.getSubscriptions();
 		for (Subscription s : subscriptions) {
-			String[] levels = s.getTopicFilter().split("/");
+			SparkplugTopic subscribedTopic = SparkplugTopic.parse(s.getTopicFilter());
 
-			if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(TOPIC_PATH_STATE)
-					&& levels[2].equals(hostApplicationId)) {
+			// STATE is never prefixed (tck-id-topics-state-single-namespace).
+			if (TOPIC_ROOT_SP_PV_4_0.equals(subscribedTopic.getNamespace()) && subscribedTopic.isState()
+					&& subscribedTopic.isWellFormed()
+					&& hostApplicationId.equals(subscribedTopic.getHostApplicationId())) {
 				stateFound = true;
 			} else if (testClientId != null && testClientId.equals(clientId)) {
-				if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(groupId)) {
-					if (levels[2].equals(TOPIC_PATH_NCMD) && levels[3].equals(edgeNodeId)) {
+				if (TOPIC_ROOT_SP_PV_4_0.equals(subscribedTopic.getNamespace())
+						&& topicPrefix.equals(subscribedTopic.getTopicPrefix())
+						&& edgeNodeId.equals(subscribedTopic.getEdgeNodeId())) {
+					if (TOPIC_PATH_NCMD.equals(subscribedTopic.getMessageType())) {
 						ncmdFound = true;
 					}
-					if (levels[2].equals(TOPIC_PATH_DCMD) && levels[3].equals(edgeNodeId)) {
+					if (TOPIC_PATH_DCMD.equals(subscribedTopic.getMessageType())) {
 						dcmdFound = true;
 					}
 				}
@@ -330,16 +337,17 @@ public class SessionEstablishmentTest extends TCKTest {
 		if (testClientId != null && testClientId.equals(clientId)) {
 			logger.info("Edge session establishment test - publish -  to topic: {} ", packet.getTopic());
 			String topic = packet.getTopic();
-			String[] topicLevels = topic.split("/");
+			SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
 
-			if (!(topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0) && topicLevels[1].equals(groupId))) {
+			if (!(TOPIC_ROOT_SP_PV_4_0.equals(sparkplugTopic.getNamespace())
+					&& topicPrefix.equals(sparkplugTopic.getTopicPrefix()))) {
 				logger.info("Skip - Edge session establishment test for this topic");
 				return;
 			}
 
-			// Example: spPv4.0/Group0/DBIRTH/Edge0/Device0
-			if (topicLevels[2].equals(TOPIC_PATH_NBIRTH)) {
-				if (topicLevels[3].equals(edgeNodeId)) {
+			// Example: [topic_prefix/]spPv4.0/DBIRTH/Edge0/Device0
+			if (TOPIC_PATH_NBIRTH.equals(sparkplugTopic.getMessageType())) {
+				if (edgeNodeId.equals(sparkplugTopic.getEdgeNodeId())) {
 					checkNBirth(packet);
 					logger.debug("Check Req: Birth certificates must be first");
 					boolean bValid = !(ndataFound || ddataFound);
@@ -353,14 +361,15 @@ public class SessionEstablishmentTest extends TCKTest {
 					nbirthFound = true;
 				}
 			}
-			if (topicLevels[2].equals(TOPIC_PATH_DBIRTH) && topicLevels[3].equals(edgeNodeId)) {
-				String device = topicLevels[topicLevels.length - 1];
+			if (TOPIC_PATH_DBIRTH.equals(sparkplugTopic.getMessageType())
+					&& edgeNodeId.equals(sparkplugTopic.getEdgeNodeId())) {
+				String device = sparkplugTopic.getDeviceId();
 				logger.debug("Start check for Device {} ", device);
 				deviceIds.put(device, true);
 				checkDBirth(packet);
-			} else if (topicLevels[2].equals(TOPIC_PATH_NDATA)) {
+			} else if (TOPIC_PATH_NDATA.equals(sparkplugTopic.getMessageType())) {
 				ndataFound = true;
-			} else if (topicLevels[2].equals(TOPIC_PATH_DDATA)) {
+			} else if (TOPIC_PATH_DDATA.equals(sparkplugTopic.getMessageType())) {
 				ddataFound = true;
 			}
 
@@ -598,7 +607,8 @@ public class SessionEstablishmentTest extends TCKTest {
 
 		// Topic check
 		String topic = packet.getTopic();
-		nbirthTopic = topic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId);
+		nbirthTopic = topic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NBIRTH,
+				edgeNodeId));
 		testResults.put(ID_MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_NBIRTH_TOPIC,
 				setResult(nbirthTopic, MESSAGE_FLOW_EDGE_NODE_BIRTH_PUBLISH_NBIRTH_TOPIC));
 		testResults.put(ID_TOPICS_NBIRTH_TOPIC, setResult(nbirthTopic, TOPICS_NBIRTH_TOPIC));
@@ -807,11 +817,13 @@ public class SessionEstablishmentTest extends TCKTest {
 
 		// Topic check
 		String topic = packet.getTopic();
-		String[] topicLevels = topic.split("/");
+		SparkplugTopic dbirthTopic = SparkplugTopic.parse(topic);
 
-		boolean goodTopic = topicLevels.length >= 5 && topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0)
-				&& topicLevels[1].equals(groupId) && topicLevels[2].equals(TOPIC_PATH_DBIRTH)
-				&& topicLevels[3].equals(edgeNodeId) && deviceIds.keySet().contains(topicLevels[4]);
+		boolean goodTopic = dbirthTopic.isWellFormed() && TOPIC_ROOT_SP_PV_4_0.equals(dbirthTopic.getNamespace())
+				&& topicPrefix.equals(dbirthTopic.getTopicPrefix())
+				&& TOPIC_PATH_DBIRTH.equals(dbirthTopic.getMessageType())
+				&& edgeNodeId.equals(dbirthTopic.getEdgeNodeId())
+				&& deviceIds.keySet().contains(dbirthTopic.getDeviceId());
 
 		testResults.put(ID_MESSAGE_FLOW_DEVICE_BIRTH_PUBLISH_DBIRTH_TOPIC,
 				setResult(goodTopic, MESSAGE_FLOW_DEVICE_BIRTH_PUBLISH_DBIRTH_TOPIC));

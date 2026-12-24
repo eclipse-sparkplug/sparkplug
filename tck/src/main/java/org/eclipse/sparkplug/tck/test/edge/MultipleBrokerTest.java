@@ -71,6 +71,7 @@ import com.hivemq.extension.sdk.api.packets.subscribe.SubscribePacket;
 import com.hivemq.extension.sdk.api.packets.subscribe.Subscription;
 import com.hivemq.extension.sdk.api.services.ManagedExtensionExecutorService;
 import com.hivemq.extension.sdk.api.services.Services;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
 
 @SpecVersion(
 		spec = "sparkplug",
@@ -85,7 +86,7 @@ public class MultipleBrokerTest extends TCKTest {
 					ID_OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT);
 
 	private @NotNull String deviceId = null;
-	private @NotNull String groupId = null;
+	private @NotNull String topicPrefix = null;
 	private @NotNull String edgeNodeId = null;
 	private @NotNull String hostApplicationId = null;
 	private @NotNull String brokerURL = null;
@@ -113,11 +114,12 @@ public class MultipleBrokerTest extends TCKTest {
 
 		if (parms.length < 4) {
 			log("Not enough parameters: " + Arrays.toString(parms));
-			log("Parameters to edge multiple broker test must be: hostApplicationId, groupId edgeNodeId {deviceId} brokerURL");
+			log("Parameters to edge multiple broker test must be: hostApplicationId, topicPrefix"
+					+ " edgeNodeId {deviceId} brokerURL");
 			throw new IllegalArgumentException();
 		}
 		hostApplicationId = parms[0];
-		groupId = parms[1];
+		topicPrefix = parms[1];
 		edgeNodeId = parms[2];
 		if (parms.length == 4) {
 			brokerURL = parms[3];
@@ -125,8 +127,8 @@ public class MultipleBrokerTest extends TCKTest {
 			deviceId = parms[3];
 			brokerURL = parms[4];
 		}
-		logger.info("Parameters are HostApplicationId: {}, GroupId: {}, EdgeNodeId: {}, DeviceId: {} BrokerURL: {}",
-				hostApplicationId, groupId, edgeNodeId, deviceId, brokerURL);
+		logger.info("Parameters are HostApplicationId: {}, TopicPrefix: {}, EdgeNodeId: {}, DeviceId: {} BrokerURL: {}",
+				hostApplicationId, topicPrefix, edgeNodeId, deviceId, brokerURL);
 
 		// check host is offline
 		final AtomicBoolean hostOnline = checkHostApplicationIsOnline(hostApplicationId);
@@ -136,7 +138,7 @@ public class MultipleBrokerTest extends TCKTest {
 		}
 
 		// subscribe to second server, and check Host is online on both
-		broker2 = new HostApplication(brokerURL);
+		broker2 = new HostApplication(brokerURL, topicPrefix);
 
 		state = TestStatus.NONE;
 		// start fake host on server 1 and 2, check that edge node connects and subscribes
@@ -297,7 +299,8 @@ public class MultipleBrokerTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NDEATH,
+					edgeNodeId))) {
 				edgeNodeTestClientId = clientId;
 				logger.info("{} - connect - client id is {}", getName(), clientId);
 			}
@@ -322,12 +325,15 @@ public class MultipleBrokerTest extends TCKTest {
 
 		List<Subscription> subscriptions = packet.getSubscriptions();
 		for (Subscription s : subscriptions) {
-			String[] levels = s.getTopicFilter().split("/");
+			SparkplugTopic subscribedTopic = SparkplugTopic.parse(s.getTopicFilter());
 
 			logger.debug(">>>> subscription to " + s.getTopicFilter());
 
-			if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(TOPIC_PATH_STATE)
-					&& levels[2].equals(hostApplicationId)) {
+			// STATE is never prefixed: spPv4.0/STATE/sparkplug_host_id, whatever the payload
+			// encoding in use (tck-id-topics-state-single-namespace).
+			if (TOPIC_ROOT_SP_PV_4_0.equals(subscribedTopic.getNamespace()) && subscribedTopic.isState()
+					&& subscribedTopic.isWellFormed()
+					&& hostApplicationId.equals(subscribedTopic.getHostApplicationId())) {
 
 				if (state == TestStatus.HOST_ONLINE) {
 					Utils.setResult(testResults, true,
@@ -349,13 +355,15 @@ public class MultipleBrokerTest extends TCKTest {
 		final String topic = packet.getTopic();
 		logger.info("{} test - PUBLISH - topic: {}, state: {} ", getName(), topic, state);
 
-		if (!topic.startsWith(TOPIC_ROOT_SP_PV_4_0)) {
+		// Gate on the parsed namespace rather than on the raw topic string: a topic published
+		// beneath a topic_prefix does not start with the namespace element.
+		if (!TOPIC_ROOT_SP_PV_4_0.equals(SparkplugTopic.parse(topic).getNamespace())) {
 			// ignore non Sparkplug messages
 			return;
 		}
 
-		if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
-				+ edgeNodeId)) {
+		if (topic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, Constants.TOPIC_PATH_NBIRTH,
+				edgeNodeId))) {
 			// found the edge NBIRTH
 			nbirthReceived = true;
 			if (state == TestStatus.HOST_ONLINE) {
@@ -398,8 +406,8 @@ public class MultipleBrokerTest extends TCKTest {
 				Utils.setResult(testResults, false, ID_OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT,
 						OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT);
 			}
-		} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH + "/"
-				+ edgeNodeId + "/" + deviceId)) {
+		} else if (deviceId != null && topic.equals(SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_DBIRTH, edgeNodeId, deviceId))) {
 			// found the device DBIRTH
 			dbirthReceived = true;
 			if (state == TestStatus.HOST_ONLINE) {
@@ -438,8 +446,8 @@ public class MultipleBrokerTest extends TCKTest {
 				Utils.setResult(testResults, false, ID_OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT,
 						OPERATIONAL_BEHAVIOR_EDGE_NODE_BIRTH_SEQUENCE_WAIT);
 			}
-		} else if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NDEATH + "/"
-				+ edgeNodeId)) {
+		} else if (topic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NDEATH,
+				edgeNodeId))) {
 
 			if (state == TestStatus.ENDING) {
 
@@ -453,8 +461,8 @@ public class MultipleBrokerTest extends TCKTest {
 						ID_OPERATIONAL_BEHAVIOR_PRIMARY_APPLICATION_STATE_WITH_MULTIPLE_SERVERS_WALK,
 						OPERATIONAL_BEHAVIOR_PRIMARY_APPLICATION_STATE_WITH_MULTIPLE_SERVERS_WALK);
 			}
-		} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DDEATH + "/"
-				+ edgeNodeId + "/" + deviceId)) {
+		} else if (deviceId != null && topic.equals(SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0,
+				Constants.TOPIC_PATH_DDEATH, edgeNodeId, deviceId))) {
 
 			if (state == TestStatus.ENDING) {
 
@@ -482,11 +490,11 @@ public class MultipleBrokerTest extends TCKTest {
 		while (msg != null) {
 			logger.info("Message found {}", msg.getTopic()); // , new String(msg.getMqttMessage().getPayload()));
 			String topic = msg.getTopic();
-			if (topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_NBIRTH + "/"
-					+ edgeNodeId)) {
+			if (topic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, Constants.TOPIC_PATH_NBIRTH,
+					edgeNodeId))) {
 				nbirth_found = true;
-			} else if (deviceId != null && topic.equals(Constants.TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + Constants.TOPIC_PATH_DBIRTH
-					+ "/" + edgeNodeId + "/" + deviceId)) {
+			} else if (deviceId != null && topic.equals(SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0,
+					Constants.TOPIC_PATH_DBIRTH, edgeNodeId, deviceId))) {
 				dbirth_found = true;
 			}
 			msg = broker2.getNextMessage();

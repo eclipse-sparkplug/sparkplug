@@ -82,7 +82,7 @@ export default {
      * @type {String} sparkplugClient.clientType
      * @type {Object} sparkplugClient.eonNode
      * @type {Boolean} sparkplugClient.eonNode.complete
-     * @type {String} sparkplugClient.eonNode.groupId
+     * @type {String} sparkplugClient.eonNode.topicPrefix
      * @type {String} sparkplugClient.eonNode.edgeNodeId
      * @type {Object} sparkplugClient.hostApplication
      * @type {Boolean} sparkplugClient.hostApplication.complete
@@ -117,7 +117,7 @@ export default {
                 required: true,
                 default: false,
             },
-            groupId: {
+            topicPrefix: {
                 type: String,
                 required: true,
                 default: "",
@@ -159,7 +159,7 @@ export default {
                   hostId: "",
               },
               eonNode: {
-                  groupId: "", edgeNodeId: "",
+                  topicPrefix: "", edgeNodeId: "",
               },
               broker: {
                   host: "localhost", port: 1883,

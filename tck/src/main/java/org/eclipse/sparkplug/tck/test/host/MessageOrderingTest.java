@@ -77,6 +77,8 @@ import com.hivemq.extension.sdk.api.packets.subscribe.SubscribePacket;
 import com.hivemq.extension.sdk.api.services.ManagedExtensionExecutorService;
 import com.hivemq.extension.sdk.api.services.Services;
 import com.hivemq.extension.sdk.api.services.publish.PublishService;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
+import org.eclipse.sparkplug.tck.test.common.Constants;
 
 @SpecVersion(
 		spec = "sparkplug",
@@ -88,7 +90,7 @@ public class MessageOrderingTest extends TCKTest {
 			List.of(ID_OPERATIONAL_BEHAVIOR_HOST_REORDERING_PARAM, ID_OPERATIONAL_BEHAVIOR_HOST_REORDERING_START,
 					ID_OPERATIONAL_BEHAVIOR_HOST_REORDERING_REBIRTH, ID_OPERATIONAL_BEHAVIOR_HOST_REORDERING_SUCCESS);
 	private @NotNull String deviceId;
-	private @NotNull String groupId;
+	private @NotNull String topicPrefix;
 	private @NotNull String edgeNodeId;
 	private @NotNull String hostApplicationId;
 	private @NotNull int reorderTimeout;
@@ -114,17 +116,18 @@ public class MessageOrderingTest extends TCKTest {
 
 		if (params.length < 5) {
 			log("Not enough parameters: " + Arrays.toString(params));
-			log(getName() + "Parameters must be: hostApplicationId, groupId edgeNodeId deviceId reorderTimeout");
+			log(getName() + "Parameters must be: hostApplicationId, topicPrefix edgeNodeId deviceId reorderTimeout");
 			throw new IllegalArgumentException();
 		}
 		hostApplicationId = params[0];
-		groupId = params[1];
+		topicPrefix = params[1];
 		edgeNodeId = params[2];
 		deviceId = params[3];
 		reorderTimeout = Integer.valueOf(params[4]); // in milliseconds
 		logger.info(
-				"Parameters are HostApplicationId: {}, GroupId: {}, EdgeNodeId: {}, DeviceId: {} Reorder Timeout: {}",
-				hostApplicationId, groupId, edgeNodeId, deviceId, reorderTimeout);
+				"Parameters are HostApplicationId: {}, TopicPrefix: {}, EdgeNodeId: {}, DeviceId: {}"
+						+ " Reorder Timeout: {}",
+				hostApplicationId, topicPrefix, edgeNodeId, deviceId, reorderTimeout);
 
 		final AtomicBoolean hostOnline = checkHostApplicationIsOnline(hostApplicationId);
 
@@ -139,7 +142,7 @@ public class MessageOrderingTest extends TCKTest {
 			@Override
 			public void run() {
 				try {
-					utilities.getEdgeNode().edgeNodeOnline(hostApplicationId, groupId, edgeNodeId, deviceId);
+					utilities.getEdgeNode().edgeNodeOnline(hostApplicationId, topicPrefix, edgeNodeId, deviceId);
 				} catch (Exception e) {
 					logger.error("Failed to start simulated edge node", e);
 					theTCK.endTest();
@@ -186,7 +189,8 @@ public class MessageOrderingTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NDEATH,
+					edgeNodeId))) {
 				testClientId = clientId;
 				logger.info("{} Connect - edge client id is {} ", getName(), clientId);
 			}
@@ -220,7 +224,7 @@ public class MessageOrderingTest extends TCKTest {
 		logger.info("{} - PUBLISH - topic: {}, state: {} ", getName(), packet.getTopic(), state);
 
 		if (packet.getTopic()
-				.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId)) {
+				.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NBIRTH, edgeNodeId))) {
 			// the edge node birth
 			if (state == TestStatus.EXPECT_NODE_BIRTH) {
 				logger.info("{} node birth received", getName());
@@ -233,7 +237,8 @@ public class MessageOrderingTest extends TCKTest {
 				theTCK.endTest();
 			}
 		} else if (packet.getTopic().equals(
-				TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DBIRTH + "/" + edgeNodeId + "/" + deviceId)) {
+				SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_DBIRTH, edgeNodeId,
+						deviceId))) {
 			// device id birth
 			if (state == TestStatus.EXPECT_DEVICE_BIRTH) {
 				logger.info("{} device birth received", getName());
@@ -258,10 +263,11 @@ public class MessageOrderingTest extends TCKTest {
 				theTCK.endTest();
 			}
 		} else if (packet.getTopic().equals(
-				TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DDATA + "/" + edgeNodeId + "/" + deviceId)) {
+				SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_DDATA, edgeNodeId,
+						deviceId))) {
 
 		} else if (packet.getTopic()
-				.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NCMD + "/" + edgeNodeId)) {
+				.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NCMD, edgeNodeId))) {
 			if (state == TestStatus.EXPECT_NODE_REBIRTH) {
 				// this should be a device rebirth as a result of a missing message
 
@@ -291,7 +297,7 @@ public class MessageOrderingTest extends TCKTest {
 									@Override
 									public void run() {
 										try {
-											utilities.getEdgeNode().edgeNodeOnline(hostApplicationId, groupId,
+											utilities.getEdgeNode().edgeNodeOnline(hostApplicationId, topicPrefix,
 													edgeNodeId, deviceId);
 										} catch (Exception e) {
 											logger.error("Failed to start simulated edge node", e);

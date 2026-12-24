@@ -60,6 +60,7 @@ import com.hivemq.extension.sdk.api.packets.disconnect.DisconnectPacket;
 import com.hivemq.extension.sdk.api.packets.publish.PublishPacket;
 import com.hivemq.extension.sdk.api.packets.subscribe.SubscribePacket;
 import com.hivemq.extension.sdk.api.services.Services;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
 
 @SpecVersion(
 		spec = "sparkplug",
@@ -73,7 +74,7 @@ public class AwareBrokerTest extends TCKTest {
 	private TCK theTCK = null;
 	private @NotNull String host;
 	private @NotNull String port;
-	private @NotNull String groupId;
+	private @NotNull String topicPrefix;
 	private @NotNull String edgeNodeId;
 	private boolean bNBirthChecked = false;
 	private boolean bDBirthChecked = false;
@@ -91,12 +92,12 @@ public class AwareBrokerTest extends TCKTest {
 		theTCK = aTCK;
 		if (params.length < 4) {
 			log("Not enough parameters: " + Arrays.toString(params));
-			log("Parameters must be: host and port, groupId and egdeNodeId ");
+			log("Parameters must be: host and port, topicPrefix and edgeNodeId ");
 			throw new IllegalArgumentException();
 		}
 		host = params[0];
 		port = params[1];
-		groupId = params[2];
+		topicPrefix = params[2];
 		edgeNodeId = params[3];
 
 		Services.extensionExecutorService().submit(new Runnable() {
@@ -145,7 +146,11 @@ public class AwareBrokerTest extends TCKTest {
 
 		if (clientId.equals("AwareTestSubscriber")) {
 			logger.info("AWARE:: Broker - {} - connect - clientId: {}", getName(), clientId);
-			createSubscriptionToSysTopic(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/#");
+			// A Sparkplug 4 namespace sits beneath its topic_prefix, so the wildcard follows the
+			// namespace element rather than a group_id level.
+			createSubscriptionToSysTopic(topicPrefix.isEmpty()
+					? TOPIC_ROOT_SP_PV_4_0 + "/#"
+					: topicPrefix + "/" + TOPIC_ROOT_SP_PV_4_0 + "/#");
 		}
 	}
 
@@ -185,24 +190,25 @@ public class AwareBrokerTest extends TCKTest {
 	}
 
 	private boolean isUsedTopic(String topic) {
-		final String[] topicLevels = topic.split("/");
-		boolean isSparkplugTopic = topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0);
-		if (isSparkplugTopic && topicLevels[1].equals(groupId) && topicLevels[3].equals(edgeNodeId)) {
-			logger.debug("AWARE:: Broker - Found a topic for used group and edge nodes {}", topic);
+		final SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
+		if (TOPIC_ROOT_SP_PV_4_0.equals(sparkplugTopic.getNamespace())
+				&& topicPrefix.equals(sparkplugTopic.getTopicPrefix())
+				&& edgeNodeId.equals(sparkplugTopic.getEdgeNodeId())) {
+			logger.debug("AWARE:: Broker - Found a topic for the used topic_prefix and edge node {}", topic);
 			return true;
 		}
 
-		logger.error("AWARE:: Broker - Skip not the used group and edge nodes {}", topic);
+		logger.error("AWARE:: Broker - Skip not the used topic_prefix and edge node {}", topic);
 		return false;
 	}
 
 	private void checkPublishOnSysTopic(Boolean isRetain, String packetTopic) {
 		final String sparkplugTopic = packetTopic.substring(SPARKPLUG_AWARE_ROOT.length());
-		final String[] topicLevels = sparkplugTopic.split("/");
+		final String messageType = SparkplugTopic.parse(sparkplugTopic).getMessageType();
 
 		final boolean ok = isUsedTopic(sparkplugTopic);
-		boolean isNBIRTHTopic = ok && topicLevels[2].equals(TOPIC_PATH_NBIRTH);
-		boolean isDBIRTHTopic = ok && topicLevels[2].equals(TOPIC_PATH_DBIRTH);
+		boolean isNBIRTHTopic = ok && TOPIC_PATH_NBIRTH.equals(messageType);
+		boolean isDBIRTHTopic = ok && TOPIC_PATH_DBIRTH.equals(messageType);
 
 		if (!isNBIRTHTopic && !isDBIRTHTopic) {
 			logger.error("AWARE:: Broker - Skip no (N|D)BIRTH sys-topic {}", packetTopic);
@@ -310,7 +316,8 @@ public class AwareBrokerTest extends TCKTest {
 	}
 
 	public void createSubscriptionToSysTopic(String origin) {
-		logger.info("AWARE:: Broker - {} - create subscription to sys topic for {} {}", getName(), groupId, edgeNodeId);
+		logger.info("AWARE:: Broker - {} - create subscription to sys topic for {} {}",
+				getName(), topicPrefix, edgeNodeId);
 		final String topic = SPARKPLUG_AWARE_ROOT + origin;
 		final Mqtt3Subscription subscription =
 				Mqtt3Subscription.builder().topicFilter(topic).qos(MqttQos.AT_LEAST_ONCE).build();

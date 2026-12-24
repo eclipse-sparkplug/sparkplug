@@ -77,6 +77,8 @@ import com.hivemq.extension.sdk.api.packets.general.MqttVersion;
 import com.hivemq.extension.sdk.api.packets.general.Qos;
 import com.hivemq.extension.sdk.api.packets.publish.PublishPacket;
 import com.hivemq.extension.sdk.api.packets.subscribe.SubscribePacket;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
+import org.eclipse.sparkplug.tck.test.common.Constants;
 
 /**
  * This is the edge node Sparkplug session termination test
@@ -105,7 +107,7 @@ public class SessionTerminationTest extends TCKTest {
 	private @NotNull String testClientId = null;
 	private @NotNull MqttVersion testMqttVersion = null;
 	private @NotNull String hostApplicationId;
-	private @NotNull String groupId;
+	private @NotNull String topicPrefix;
 	private @NotNull String edgeNodeId;
 	private @NotNull String deviceId = null;
 
@@ -123,19 +125,20 @@ public class SessionTerminationTest extends TCKTest {
 
 		if (parms.length < 3) {
 			log("Not enough parameters: " + Arrays.toString(parms));
-			log("Parameters to edge session termination test must be: hostApplicationId groupId edgeNodeId {deviceId}");
+			log("Parameters to edge session termination test must be: hostApplicationId topicPrefix"
+					+ " edgeNodeId {deviceId}");
 			throw new IllegalArgumentException();
 		}
 
 		hostApplicationId = parms[0];
-		groupId = parms[1];
+		topicPrefix = parms[1];
 		edgeNodeId = parms[2];
 		if (parms.length == 4) {
 			deviceId = parms[3];
 		}
 
 		logger.info("Host application id: {}, Group id: {}, Edge node id: {}, Device id: {}", hostApplicationId,
-				groupId, edgeNodeId, deviceId);
+				topicPrefix, edgeNodeId, deviceId);
 
 		if (Utils.checkHostApplicationIsOnline(hostApplicationId).get()) {
 			logger.info("Host Application is online, so using that");
@@ -193,7 +196,8 @@ public class SessionTerminationTest extends TCKTest {
 		if (willPublishPacketOptional.isPresent()) {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			String willTopic = willPublishPacket.getTopic();
-			if (willTopic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NDEATH + "/" + edgeNodeId)) {
+			if (willTopic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NDEATH,
+					edgeNodeId))) {
 				testClientId = clientId;
 				testMqttVersion = packet.getMqttVersion();
 				logger.info("Edge session termination test - connect - client id is " + clientId);
@@ -302,8 +306,8 @@ public class SessionTerminationTest extends TCKTest {
 			id = ID_OPERATIONAL_BEHAVIOR_DEVICE_DDEATH)
 
 	public void publish(final @NotNull String clientId, final @NotNull PublishPacket packet) {
-		// topics namespace/group_id/NDEATH/edge_node_id
-		// namespace/group_id/DDEATH/edge_node_id/device_id
+		// topics [topic_prefix/]namespace/NDEATH/edge_node_id
+		// [topic_prefix/]namespace/DDEATH/edge_node_id/device_tokens
 
 		logger.info("Edge session termination test - publish - to topic: {} ", packet.getTopic());
 
@@ -313,10 +317,12 @@ public class SessionTerminationTest extends TCKTest {
 		}
 
 		String topic = packet.getTopic();
-		String[] topicLevels = topic.split("/");
+		SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
 
-		if (topicLevels.length == 4 && topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0) && topicLevels[1].equals(groupId)
-				&& topicLevels[2].equals("NDEATH") && topicLevels[3].equals(edgeNodeId)) {
+		if (TOPIC_ROOT_SP_PV_4_0.equals(sparkplugTopic.getNamespace())
+				&& topicPrefix.equals(sparkplugTopic.getTopicPrefix())
+				&& TOPIC_PATH_NDEATH.equals(sparkplugTopic.getMessageType())
+				&& edgeNodeId.equals(sparkplugTopic.getEdgeNodeId()) && sparkplugTopic.isWellFormed()) {
 			ndeathFound = true;
 
 			testResults.put(ID_OPERATIONAL_BEHAVIOR_EDGE_NODE_INTENTIONAL_DISCONNECT_NDEATH,
@@ -329,9 +335,11 @@ public class SessionTerminationTest extends TCKTest {
 			testResults.put(ID_TOPICS_NDEATH_TOPIC, setResult(ndeathFound, TOPICS_NDEATH_TOPIC));
 		}
 
-		if (topicLevels.length == 5 && topicLevels[0].equals(TOPIC_ROOT_SP_PV_4_0) && topicLevels[1].equals(groupId)
-				&& topicLevels[2].equals("DDEATH") && topicLevels[3].equals(edgeNodeId)
-				&& topicLevels[4].equals(deviceId)) {
+		if (TOPIC_ROOT_SP_PV_4_0.equals(sparkplugTopic.getNamespace())
+				&& topicPrefix.equals(sparkplugTopic.getTopicPrefix())
+				&& Constants.TOPIC_PATH_DDEATH.equals(sparkplugTopic.getMessageType())
+				&& edgeNodeId.equals(sparkplugTopic.getEdgeNodeId())
+				&& deviceId != null && deviceId.equals(sparkplugTopic.getDeviceId())) {
 			ddeathFound = true;
 
 			testResults.put(ID_OPERATIONAL_BEHAVIOR_DEVICE_DDEATH,

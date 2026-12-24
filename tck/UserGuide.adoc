@@ -150,7 +150,10 @@ To run a specific test:
 1. Select the Host Application profile
 2. Add the Sparkplug Host Application ID to use (this is always needed)
 3. Now select the profile you want to use
-4. For the Edge Node profile, fill in the Group and Edge Node ID fields
+4. For the Edge Node profile, fill in the Topic Prefix and Edge Node ID fields. Sparkplug 4 replaced
+the group_id element with an optional topic_prefix of zero or more topic levels that precede the
+namespace, so leave the Topic Prefix field empty for an Edge Node that publishes with the namespace
+at the root of the topic
 5. Select the test you want to run
 6. Follow the instructions provided
 

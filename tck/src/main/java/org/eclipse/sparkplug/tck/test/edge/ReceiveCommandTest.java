@@ -63,7 +63,7 @@ import org.slf4j.LoggerFactory;
  * We send a rebirth command to an edge node and a device so we can
  * test the behavior of the those edge nodes and devices.
  *
- * The parameters are the group_id, edge_node_id and device_id to use.
+ * The parameters are the topic_prefix, edge_node_id and device_tokens to use.
  *
  * The edge node must start in the online state, potentially after running
  * the edge node session establishment test.
@@ -89,6 +89,8 @@ import com.hivemq.extension.sdk.api.services.builder.Builders;
 import com.hivemq.extension.sdk.api.services.publish.Publish;
 import com.hivemq.extension.sdk.api.services.publish.PublishService;
 import com.hivemq.extension.sdk.api.services.session.ClientService;
+import org.eclipse.sparkplug.tck.test.common.SparkplugTopic;
+import org.eclipse.sparkplug.tck.test.common.Constants;
 
 @SpecVersion(
 		spec = "sparkplug",
@@ -107,7 +109,7 @@ public class ReceiveCommandTest extends TCKTest {
 
 	private @NotNull TestStatus state = null;
 	private @NotNull String deviceId = null;
-	private @NotNull String groupId = null;
+	private @NotNull String topicPrefix = null;
 	private @NotNull String edgeNodeId = null;
 	private @NotNull String hostApplicationId = null;
 	private @NotNull long deathBdSeq = -1;
@@ -126,19 +128,19 @@ public class ReceiveCommandTest extends TCKTest {
 
 		if (params.length < 3) {
 			log("Not enough parameters: " + Arrays.toString(params));
-			log("Parameters to edge receive command test must be: hostApplicationId groupId edgeNodeId {deviceId}");
+			log("Parameters to edge receive command test must be: hostApplicationId topicPrefix edgeNodeId {deviceId}");
 			throw new IllegalArgumentException();
 		}
 		state = TestStatus.NONE;
 		deathBdSeq = -1;
 		hostApplicationId = params[0];
-		groupId = params[1];
+		topicPrefix = params[1];
 		edgeNodeId = params[2];
 		if (params.length == 4) {
 			deviceId = params[3];
 		}
 		logger.info("Host application id: {}, Group id: {}, Edge node id: {}, Device id: {}", hostApplicationId,
-				groupId, edgeNodeId, deviceId);
+				topicPrefix, edgeNodeId, deviceId);
 
 		// indicate we are testing the receipt of NBIRTH and DBIRTH messages after a rebirth command
 		// set this assertion value to false by default, then track the receipt of both NBIRTH and DBIRTH messages for
@@ -194,13 +196,14 @@ public class ReceiveCommandTest extends TCKTest {
 	}
 
 	private void sendRebirth(boolean isNode) {
-		String topicName = TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/";
+		String topicName;
 		if (isNode) {
 			state = TestStatus.SENDING_NODE_REBIRTH;
-			topicName += TOPIC_PATH_NCMD + "/" + edgeNodeId;
+			topicName = SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NCMD, edgeNodeId);
 		} else {
 			state = TestStatus.SENDING_DEVICE_REBIRTH;
-			topicName = TOPIC_PATH_DCMD + "/" + edgeNodeId + "/" + deviceId;
+			topicName = SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_DCMD, edgeNodeId,
+					deviceId);
 		}
 
 		byte[] payload = null;
@@ -265,9 +268,9 @@ public class ReceiveCommandTest extends TCKTest {
 			WillPublishPacket willPublishPacket = willPublishPacketOptional.get();
 			logger.debug("Edge - Receive Command test - CONNECT ClientId {} on and will topic {}", clientId,
 					willPublishPacket.getTopic());
-			String[] topicParts = willPublishPacket.getTopic().split("/");
-			if (topicParts.length >= 4) {
-				String will_edge_node_id = topicParts[3];
+			SparkplugTopic willTopic = SparkplugTopic.parse(willPublishPacket.getTopic());
+			if (willTopic.getEdgeNodeId() != null) {
+				String will_edge_node_id = willTopic.getEdgeNodeId();
 				boolean bIsEqual = edgeNodeId.equals(will_edge_node_id);
 				if (bIsEqual) {
 					edgeNodeClientId = clientId;
@@ -319,7 +322,8 @@ public class ReceiveCommandTest extends TCKTest {
 		logger.info("Edge - Receive Command test - PUBLISH - topic: {}, state: {} ", topic, state);
 
 		if (state == TestStatus.EXPECT_NODE_BIRTH
-				&& topic.equals(TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_NBIRTH + "/" + edgeNodeId)) {
+				&& topic.equals(SparkplugTopic.nodeTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_NBIRTH,
+						edgeNodeId))) {
 			if (deviceId == null) {
 				log("Edge " + edgeNodeId + " is now online, sending rebirth");
 				sendRebirth(true);
@@ -328,14 +332,18 @@ public class ReceiveCommandTest extends TCKTest {
 				state = TestStatus.EXPECT_DEVICE_BIRTH;
 			}
 		} else if (state == TestStatus.EXPECT_DEVICE_BIRTH && topic.equals(
-				TOPIC_ROOT_SP_PV_4_0 + "/" + groupId + "/" + TOPIC_PATH_DBIRTH + "/" + edgeNodeId + "/" + deviceId)) {
+				SparkplugTopic.deviceTopic(topicPrefix, TOPIC_ROOT_SP_PV_4_0, TOPIC_PATH_DBIRTH, edgeNodeId,
+						deviceId))) {
 			log("Device " + deviceId + " is now online, sending rebirth");
 			sendRebirth(true);
 		} else if (state == TestStatus.SENDING_NODE_REBIRTH) {
-			String[] levels = topic.split("/");
+			SparkplugTopic sparkplugTopic = SparkplugTopic.parse(topic);
 
-			if (levels[0].equals(TOPIC_ROOT_SP_PV_4_0) && levels[1].equals(groupId) && levels[3].equals(edgeNodeId)) {
-				if (levels.length == 4 && levels[2].equals(TOPIC_PATH_NBIRTH)) {
+			if (TOPIC_ROOT_SP_PV_4_0.equals(sparkplugTopic.getNamespace())
+					&& topicPrefix.equals(sparkplugTopic.getTopicPrefix())
+					&& edgeNodeId.equals(sparkplugTopic.getEdgeNodeId())) {
+				if (TOPIC_PATH_NBIRTH.equals(sparkplugTopic.getMessageType())
+						&& sparkplugTopic.isWellFormed()) {
 					log("Node birth received - ClientId  " + clientId);
 					edgeNodeClientId = clientId;
 					bNBirth = true;
@@ -354,19 +362,21 @@ public class ReceiveCommandTest extends TCKTest {
 									deathBdSeq, birthSeq);
 						}
 					}
-				} else if (levels.length == 5 && levels[2].equals(TOPIC_PATH_DBIRTH) && levels[4].equals(deviceId)) {
-					log("Device birth received for device: " + levels[4]);
+				} else if (TOPIC_PATH_DBIRTH.equals(sparkplugTopic.getMessageType())
+						&& deviceId != null && deviceId.equals(sparkplugTopic.getDeviceId())) {
+					log("Device birth received for device: " + sparkplugTopic.getDeviceId());
 					bDBirth = true;
 
-				} else if (levels[2].equals(TOPIC_PATH_NDATA)) {
-					logger.error("Data received for edge node: {}", levels[3]);
+				} else if (TOPIC_PATH_NDATA.equals(sparkplugTopic.getMessageType())) {
+					logger.error("Data received for edge node: {}", sparkplugTopic.getEdgeNodeId());
 					logger.debug(
 							"Check Req: {} When an Edge Node receives a Rebirth Request, it MUST immediately stop sending DATA messages.",
 							ID_OPERATIONAL_BEHAVIOR_REBIRTH_ACTION_1);
 					testResults.put(ID_OPERATIONAL_BEHAVIOR_REBIRTH_ACTION_1,
 							setResult(false, OPERATIONAL_BEHAVIOR_REBIRTH_ACTION_1));
-				} else if (levels[2].equals(TOPIC_PATH_DDATA)) {
-					logger.error("Data received for edge node: {} and device id: {} ", levels[3], levels[4]);
+				} else if (TOPIC_PATH_DDATA.equals(sparkplugTopic.getMessageType())) {
+					logger.error("Data received for edge node: {} and device id: {} ", sparkplugTopic.getEdgeNodeId(),
+							sparkplugTopic.getDeviceId());
 					logger.debug(
 							"Check Req: {}When an Edge Node receives a Rebirth Request, it MUST immediately stop sending DATA messages.",
 							ID_OPERATIONAL_BEHAVIOR_REBIRTH_ACTION_1);

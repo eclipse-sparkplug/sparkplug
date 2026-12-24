@@ -282,7 +282,7 @@ export default {
                             simulated Edge Node will be used.`,
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
-                            "Set the Group, Edge Node and Device Id of the Edge Node/Device to be used.",
+                            "Set the Topic Prefix, Edge Node and Device Id of the Edge Node/Device to be used.",
                             "Start the Host Application, if it is not yet running.",
                             "Optionally start your Edge Node implementation.",
                             "Start this test.",
@@ -291,10 +291,10 @@ export default {
                             "If the test does not stop automatically, press the \"Stop Test\" button."
                         ],
                         parameters: {
-                            group_id: {
-                                parameterReadableName: "Group Id",
+                            topic_prefix: {
+                                parameterReadableName: "Topic Prefix",
                                 parameterValue: "",
-                                parameterDescription: "The Group Id of the Edge Node",
+                                parameterDescription: "The topic_prefix the Edge Node publishes under; empty for none",
                             },
                             edge_node_id: {
                                 parameterReadableName: "Edge Node Id",
@@ -322,23 +322,25 @@ export default {
                             This is mainly a manual check, as there is no programmatic way to query Sparkplug host applications. You
                             will be presented with a sequence of questions, to which you should respond with OK or FAIL.
 
-                            This test use a simulated Edge Node and Device, so ensure the Group, Edge Node and Device IDs you use are
+                            This test use a simulated Edge Node and Device, so ensure the Topic Prefix,
+                            Edge Node and Device IDs
+                            you use are
                             not being used already.
                             `,
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
                             "Start the Host Application, if it is not yet running.",
-                            "Set the Group, Edge Node and Device Id of the Edge Node/Device to be used.",
+                            "Set the Topic Prefix, Edge Node and Device Id of the Edge Node/Device to be used.",
                             "Start this test.",
                             "Answer each of the questions, having checked the Host Application responses.",
                             "Wait until the test is finished and check the results.",
                             "If the test does not stop automatically, press the \"Stop Test\" button."
                         ],
                         parameters: {
-                            group_id: {
-                                parameterReadableName: "Group Id",
+                            topic_prefix: {
+                                parameterReadableName: "Topic Prefix",
                                 parameterValue: "",
-                                parameterDescription: "The Group Id of the Edge Node",
+                                parameterDescription: "The topic_prefix the Edge Node publishes under; empty for none",
                             },
                             edge_node_id: {
                                 parameterReadableName: "Edge Node Id",
@@ -373,10 +375,10 @@ export default {
                             "If the test does not stop automatically, press the \"Stop Test\" button."
                         ],
                         parameters: {
-                            group_id: {
-                                parameterReadableName: "Group Id",
+                            topic_prefix: {
+                                parameterReadableName: "Topic Prefix",
                                 parameterValue: "",
-                                parameterDescription: "The Group Id of the Edge Node",
+                                parameterDescription: "The topic_prefix the Edge Node publishes under; empty for none",
                             },
                             edge_node_id: {
                                 parameterReadableName: "Edge Node Id",
@@ -464,7 +466,7 @@ export default {
                         Devices are optional, but you must enter their Sparkplug IDs for them to be tested.`,
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
-                            "Set the Host App, Group, Edge Node and optionally Device ids.",
+                            "Set the Host App, Topic Prefix, Edge Node and optionally Device ids.",
                             "Ensure the Host App is started, if you are using a real one.",
                             "Start this test.",
                             "Connect the Edge Node (and Devices).",
@@ -494,7 +496,7 @@ export default {
                         Devices are optional, but you must enter their Sparkplug IDs for them to be tested.`,
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
-                            "Set a Device Id if used by the configured Host, Group and Edge.",
+                            "Set a Device Id if used by the configured Host, Topic Prefix and Edge.",
                             "Connect the Host Application to the broker, if you are using one.",
                             "Start this test.",
                             "Connect the Edge Node (and Device).",
@@ -524,7 +526,7 @@ export default {
                         A device is optional, but you must enter its Sparkplug ID for it to be tested.`,
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
-                            "Set Device Id if used by the configured Group and Edge.",
+                            "Set Device Id if used by the configured Topic Prefix and Edge.",
                             "Ensure the Edge Node is not connected to the broker.",
                             "Start this test.",
                             "Connect the Edge Node and send data from the Edge Node and Device.",
@@ -554,7 +556,7 @@ export default {
                         A device is optional, but you must enter its Sparkplug ID for it to be tested.`,
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
-                            "Set Device Id if used by the configured Group and Edge.",
+                            "Set Device Id if used by the configured Topic Prefix and Edge.",
                             "Ensure the Edge Node is not connected to the broker.",
                             "Start this test.",
                             "Connect the Edge Node and send data from the Edge Node (and Device).",
@@ -584,7 +586,7 @@ export default {
                                       A device is optional, but you must enter its Sparkplug ID for it to be tested.`,
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
-                            "Set Device Id if used by the configured Group and Edge.",
+                            "Set Device Id if used by the configured Topic Prefix and Edge.",
                             "Ensure the Host Application and Edge Node are not connected.",
                             "Start this test.",
                             "Start the Edge Node.",
@@ -616,7 +618,7 @@ export default {
                                       A device is optional, but you must enter its Sparkplug ID for it to be tested.`,
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
-                            "Set Device Id if used by the configured Group and Edge.",
+                            "Set Device Id if used by the configured Topic Prefix and Edge.",
                             "Ensure no Host Application is connected to the HiveMQ broker.",
                             "Start the edge node to test.",
                             "Start this test.",
@@ -648,7 +650,7 @@ export default {
                             "Connect this console to the HiveMQ broker.",
                             "Start a second MQTT broker listening on a different port.",
                             "Ensure no Host Application is connected to either broker.",
-                            "Set Device Id if used by the configured Group and Edge.",
+                            "Set Device Id if used by the configured Topic Prefix and Edge.",
                             "Set the broker URI of the second broker.",
                             "Start the Edge Node implementation to test.",
                             "Start this test.",
@@ -704,7 +706,7 @@ export default {
                         requirements: [
                             "Connect this console to the HiveMQ broker.",
                             "Ensure the correct Broker TCP/IP address is set.",
-                            "Enter the Group and Edge Node ids to use.",
+                            "Enter the Topic Prefix and Edge Node id to use.",
                             "Start this test.",
                             "Connect an Edge Node to trigger a birth message for the Edge and its Devices.",
                             "End the Edge Node to trigger DEATH messages.",
@@ -712,10 +714,10 @@ export default {
                             "If the test does not stop automatically, press the \"Stop Test\" button."
                         ],
                         parameters: {
-                            group_id: {
-                                parameterReadableName: "Group Id",
+                            topic_prefix: {
+                                parameterReadableName: "Topic Prefix",
                                 parameterValue: "",
-                                parameterDescription: "The Id of the group of the edge node",
+                                parameterDescription: "The topic_prefix the Edge Node publishes under; empty for none",
                             },
                             edge_id: {
                                 parameterReadableName: "EdgeNode Id",
