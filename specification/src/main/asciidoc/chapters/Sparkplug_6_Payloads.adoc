@@ -1849,11 +1849,16 @@ field instead.
 *** [tck-testable tck-id-payloads-command-definition-arguments]#[yellow-background]*[tck-id-payloads-command-definition-arguments] If
 a command accepts inputs, the Command Definition MUST include an argument definition for every
 argument that can be supplied when the command is invoked.*#
-**** A command that accepts no inputs MAY omit the arguments field.
+*** [tck-testable tck-id-payloads-command-definition-no-arguments]#[yellow-background]*[tck-id-payloads-command-definition-no-arguments] A
+Command Definition for a command that accepts no inputs MUST carry no argument definitions.*#
 *** [tck-testable tck-id-payloads-command-definition-results]#[yellow-background]*[tck-id-payloads-command-definition-results] If
 a command returns outputs, the Command Definition MUST include a result definition for every result
 that will be returned in the command response.*#
-**** A command that returns no outputs MAY omit the results field.
+*** [tck-testable tck-id-payloads-command-definition-no-results]#[yellow-background]*[tck-id-payloads-command-definition-no-results] A
+Command Definition for a command that returns no outputs MUST carry no result definitions.*#
+**** Non-normative comment: a command that neither accepts inputs nor returns outputs is defined by
+a Command Definition that carries neither, which is the normal way to declare an action a Host
+Application invokes for its effect rather than for a value.
 *** [tck-testable tck-id-payloads-command-definition-no-correlation]#[yellow-background]*[tck-id-payloads-command-definition-no-correlation] A
 Command Definition MUST omit the correlation_id and status fields.*#
 
@@ -1872,6 +1877,18 @@ publish a Command Response carrying a non-zero status code instead.*#
 Command Request MUST supply argument values that are datatype compatible with the corresponding
 Command Definition carried in the NMETA or DMETA that the Edge Node or Device currently
 references.*#
+*** [tck-testable tck-id-payloads-command-request-no-arguments]#[yellow-background]*[tck-id-payloads-command-request-no-arguments] A
+Command Request MUST supply no argument values for a command whose Command Definition carries no
+argument definitions.*#
+*** [tck-testable tck-id-payloads-command-request-unexpected-arguments]#[yellow-background]*[tck-id-payloads-command-request-unexpected-arguments] An
+Edge Node or Device MUST NOT execute a Command Request that supplies an argument value the
+corresponding Command Definition does not define, and SHOULD publish a Command Response carrying a
+non-zero status code instead.*#
+**** Non-normative comment: this is the same outcome already defined above for a Command Request
+that names no command the Edge Node or Device can resolve. A Request carrying arguments a command
+does not define is rejected the same way and for the same reason: the Host Application and the Edge
+Node disagree about the command's signature, so executing it would act on an intent neither has
+established.
 *** [tck-testable tck-id-payloads-command-request-correlation]#[yellow-background]*[tck-id-payloads-command-request-correlation] A
 Command Request MUST include a correlation_id.*#
 *** [tck-testable tck-id-payloads-command-request-no-status]#[yellow-background]*[tck-id-payloads-command-request-no-status] A
@@ -1896,6 +1913,24 @@ Command Response MUST include a status.*#
 *** [tck-testable tck-id-payloads-command-response-results]#[yellow-background]*[tck-id-payloads-command-response-results] On
 successful execution of a command that defines results, a Command Response MUST include a result
 value for every result included in the corresponding Command Definition.*#
+*** [tck-testable tck-id-payloads-command-response-no-results]#[yellow-background]*[tck-id-payloads-command-response-no-results] A
+Command Response MUST carry no result values for a command whose Command Definition carries no
+result definitions.*#
+**** Non-normative comment: a Command Response for such a command still carries the correlation_id
+and the status that the two assertions above require, so the Host Application learns that the
+command ran and whether it succeeded. The status is the whole of the response.
+
+* *Absent and Empty Argument and Result Lists*
+** [tck-not-testable tck-id-payloads-command-empty-absent]#[yellow-background]*[tck-id-payloads-command-empty-absent] Carrying
+no argument definitions, no argument values, no result definitions and no result values are each
+the same thing as omitting the corresponding field. An implementation MUST NOT read a distinction
+between the two.*#
+*** Non-normative comment: arguments and results are repeated fields, and a repeated field has no
+presence, so an empty list and an absent field are the same encoding in Google Protocol Buffers and
+cannot be told apart. The assertion exists so that the JSON encoding, where the two could be
+written differently, does not acquire a distinction the Protocol Buffers encoding is unable to
+carry. The link:#payloads_json_overview[JSON encoding] already requires a field that is not present
+to be omitted rather than written as an empty array.
 
 * *Templates as Arguments and Results*
 ** An argument or a result MAY be a Template, so that a command can take or return a structured
