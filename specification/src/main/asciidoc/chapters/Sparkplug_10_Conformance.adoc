@@ -294,6 +294,12 @@ republish metadata on a $sparkplug topic. Metric structure discovery is provided
 retained NMETA and DMETA messages on their normal Sparkplug topics. NBIRTH and DBIRTH messages
 continue to be published with the MQTT retain flag set to false and are not retained.
 
+A Sparkplug Aware MQTT Server is therefore a Sparkplug Compliant MQTT Server that additionally
+enforces the uniqueness of Sparkplug identities among the clients connected to it, as the following
+section requires, and that may offer the optional NDEATH timestamp behavior below. No other behavior
+is required of it, and in particular it is not required to decode a Sparkplug payload unless it
+offers that optional behavior.
+
 * [tck-testable tck-id-conformance-mqtt-aware-basic]#[yellow-background]*[tck-id-conformance-mqtt-aware-basic] A
 Sparkplug Aware MQTT Server MUST support all aspects of a Sparkplug Compliant MQTT Server*#
 * [tck-testable tck-id-conformance-mqtt-aware-encoding-both]#[yellow-background]*[tck-id-conformance-mqtt-aware-encoding-both] A
@@ -307,3 +313,70 @@ on the other namespace silently unserved.
 * [tck-testable tck-id-conformance-mqtt-aware-ndeath-timestamp]#[yellow-background]*[tck-id-conformance-mqtt-aware-ndeath-timestamp] A
 Sparkplug Aware MQTT Server MAY replace the timestamp of NDEATH messages. If it does, it MUST set
 the timestamp to the UTC time at which it attempts to deliver the NDEATH to subscribed clients*#
+
+[[conformance_sparkplug_aware_mqtt_server_identity_uniqueness]]
+===== Enforcing Sparkplug Identity Uniqueness
+
+This specification requires an Edge Node Descriptor to be unique across a Sparkplug infrastructure,
+and a Sparkplug Host Application ID to be unique among all Sparkplug Host Application IDs in that
+infrastructure. Neither requirement is self-enforcing. A duplicated configuration, a deployment
+template applied twice, or a client that disregards the rule all produce two MQTT clients claiming
+one Sparkplug identity, and the resulting faults are expensive to diagnose because the symptoms do
+not point at the cause.
+
+An Edge Node's Death Certificate is registered as a Will Message on its NDEATH topic, and a Sparkplug
+Host Application's is registered as a Will Message on its STATE topic. A Sparkplug Aware MQTT Server
+therefore has, in the Will registrations of its connected clients, the set of Sparkplug identities
+currently claimed on it, and can refuse a second claim on one of them.
+
+* [tck-testable tck-id-conformance-mqtt-aware-identity-duplicate-refuse]#[yellow-background]*[tck-id-conformance-mqtt-aware-identity-duplicate-refuse] A
+Sparkplug Aware MQTT Server MUST refuse an MQTT CONNECT packet that registers a Will Message on an
+NDEATH or STATE topic whose Sparkplug identity is already claimed by the Will Message of a currently
+connected client.*#
+** The Sparkplug identity claimed by a Will Message registered on an NDEATH topic is the Edge Node
+Descriptor that topic carries, and the identity claimed by a Will Message registered on a STATE topic
+is the sparkplug_host_id that topic carries.
+** Non-normative comment: the refusal is expressible on both supported MQTT versions. An MQTT v5.0
+Server has the CONNACK Reason Code 0x90, 'Topic Name invalid', which is defined for a Will Topic that
+is well formed but not accepted by the Server. An MQTT v3.1.1 Server has the CONNACK return code
+0x02, 'Identifier rejected'. In both cases the refused client is told at connect time and can report
+it, which is the outcome that matters to whoever has to diagnose the fault.
+* [tck-testable tck-id-conformance-mqtt-aware-identity-duplicate-identity]#[yellow-background]*[tck-id-conformance-mqtt-aware-identity-duplicate-identity] A
+Sparkplug Aware MQTT Server MUST compare the Sparkplug identity that a Will Message topic carries,
+and MUST NOT determine a duplicate claim by comparing Will Message topic strings.*#
+** Non-normative comment: the two are not equivalent. An Edge Node Descriptor excludes the namespace,
+so a Will Message on 'spPv4.0/NDEATH/e1' and one on 'spJv4.0/NDEATH/e1' claim the same Edge Node
+Descriptor while differing as topic strings. Comparing topic strings would admit the second claim.
+* [tck-testable tck-id-conformance-mqtt-aware-identity-duplicate-disconnected]#[yellow-background]*[tck-id-conformance-mqtt-aware-identity-duplicate-disconnected] A
+Sparkplug Aware MQTT Server MUST NOT refuse an MQTT CONNECT packet on the basis of a Will Message
+registered by a client that is not currently connected.*#
+** Non-normative comment: MQTT associates a Will Message with the Network Connection rather than with
+the Session, so a client that is no longer connected holds no Will registration to conflict with. A
+Session that is present in the MQTT Server's session state but disconnected, whether or not it has
+expired, therefore presents no duplicate claim. This includes the MQTT v5.0 case in which a Will
+Message is still pending publication under a Will Delay Interval: the connection that registered it
+has already ended.
+* [tck-not-testable tck-id-conformance-mqtt-aware-identity-duplicate-report]#[yellow-background]*[tck-id-conformance-mqtt-aware-identity-duplicate-report] A
+Sparkplug Aware MQTT Server that refuses an MQTT CONNECT packet for a duplicate Sparkplug identity
+SHOULD report the refusal, and that report SHOULD identify the Sparkplug identity, the MQTT Client ID
+of the refused client, and the MQTT Client ID of the client already holding the claim.*#
+** Non-normative comment: nothing in Sparkplug consumes this report, so no format is prescribed and
+the reporting surface is a matter for the MQTT Server. The content is named because a report that
+states only that a duplicate occurred does not tell an operator which two clients to go and look at,
+which is the same reasoning that puts a client_id in a STATE payload.
+
+Non-normative comment: the enforcement an MQTT Server can provide is necessarily limited to the
+clients connected to it, and this bounds the two identities differently. A Sparkplug Host Application
+maintains a session with every MQTT Server in the infrastructure, so two instances sharing a
+sparkplug_host_id are both present on every Server and the duplicate claim is seen. An Edge Node must
+not be connected to more than one MQTT Server at a time, so two Edge Nodes sharing an Edge Node
+Descriptor are seen only where they have selected the same Server. In the common case of a duplicated
+configuration this is the usual outcome, because a duplicated configuration carries the same list of
+MQTT Servers in the same order.
+
+Non-normative comment: refusing a connection is not without cost, and the cost is not symmetric.
+Refusing an Edge Node affects that Edge Node. Refusing a Sparkplug Host Application affects every Edge
+Node connected to that MQTT Server, which loses its Primary Host Application, and prevents the Host
+Application from performing the corrective republishing that the Operational Behavior chapter
+requires of it, because that too requires a connection. An infrastructure that cannot accept this is
+served by a Sparkplug Compliant MQTT Server, which has no such requirement.
