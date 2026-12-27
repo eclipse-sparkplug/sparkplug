@@ -29,7 +29,7 @@ MQTT enabled infrastructure requires that one or more MQTT Servers are present i
 infrastructure. The only requirement that the Eclipse Sparkplug specification places on the
 selection of an MQTT Server component in the architecture is it is required to be compliant with a
 subset of the MQTT specification. Specifically it must meet the requirements defined in the
-link:#conformance_mqtt_server[MQTT Server Conformance Section]. The MQTT Server should
+<<conformance_mqtt_server,MQTT Server Conformance Section>>. The MQTT Server should
 also be sized to properly manage all MQTT message traffic.
 
 One can implement the use (if required) of multiple MQTT servers for redundancy, high availability,
@@ -64,8 +64,8 @@ or Device's other metric definitions. A Host Application invokes a command using
 request/response exchange so that returned data and error codes can be reliably matched back to the
 request. Commands
 are optional. An Edge Node or Device may expose no commands at all. The structure and behavior of
-commands are defined in the link:#payloads_p_command[Command Section] and the
-link:#operational_behavior_commands_typed[Typed Commands and Command Responses Section].
+commands are defined in the <<payloads_p_command,Command Section>> and the
+<<operational_behavior_commands_typed,Typed Commands and Command Responses Section>>.
 
 [[components_mqtt_sparkplug_enabled_component]]
 === MQTT/Sparkplug Enabled Component

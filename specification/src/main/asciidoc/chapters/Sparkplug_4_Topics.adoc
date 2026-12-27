@@ -37,9 +37,9 @@ using the Sparkplug specification MUST use the following topic namespace structu
   [topic_prefix/]namespace/message_type/edge_node_id/[device_tokens]
 
 The topic_prefix is an optional element of zero or more MQTT topic levels that precede the
-namespace element (see the link:#topics_topic_prefix_element[topic_prefix Element]). The
+namespace element (see the <<topics_topic_prefix_element,topic_prefix Element>>). The
 device_tokens are trailing topic levels present only on Device-scoped ('D') messages, where they
-identify the Sparkplug Device (see the link:#topics_device_tokens_element[device_tokens Element]).
+identify the Sparkplug Device (see the <<topics_device_tokens_element,device_tokens Element>>).
 Note that earlier versions of
 Sparkplug placed a required group_id element immediately after the namespace token. The group_id has been
 removed and its role is subsumed by the optional topic_prefix.
@@ -50,7 +50,7 @@ removed and its role is subsumed by the optional topic_prefix.
 The namespace element of the topic namespace is the first Sparkplug-defined element and defines both
 the structure of the remaining namespace elements as well as the encoding used for the associated
 payload data. The namespace element MAY be preceded by an optional topic_prefix of any number of
-levels (see the link:#topics_topic_prefix_element[topic_prefix Element]). When no topic_prefix is
+levels (see the <<topics_topic_prefix_element,topic_prefix Element>>). When no topic_prefix is
 used the namespace element is at the root of the topic. Sparkplug defines two payload encodings,
 each with its own namespace constant: spPv4.0 for the Google Protocol Buffers encoding, and spJv4.0
 for a JSON encoding. Earlier payload definitions A (now deprecated) and B used the 'spAv1.0' and
@@ -76,7 +76,7 @@ Non-normative comment: Topics are written with the spPv4.0 namespace element thr
 remainder of this specification. Every such topic applies equally to the spJv4.0 namespace with
 that element substituted, because the two namespaces share one topic structure. The encoding of the
 payload carried on a topic is determined by the namespace element of that topic, as required in the
-link:#payloads_json_encoding_selection[Encoding Selection] section.
+<<payloads_json_encoding_selection,Encoding Selection>> section.
 
 [tck-testable tck-id-topics-state-single-namespace]#[yellow-background]*[tck-id-topics-state-single-namespace] The
 STATE topic is the one exception. A STATE message MUST be published on
@@ -301,7 +301,7 @@ An Edge Node makes its complete metric structure available as a full NMETA publi
 retain flag set to true, so the MQTT Server retains it and delivers it to any subscriber, including
 while the Edge Node is offline. The Edge Node only needs to publish the full NMETA when the MQTT
 Server does not already have one retained with the current definition identifier (see
-link:#operational_behavior_reconnect_optimization[Reconnect Optimization]). When a full NMETA is
+<<operational_behavior_reconnect_optimization,Reconnect Optimization>>). When a full NMETA is
 published as part of a BIRTH sequence, it precedes the NBIRTH that references it. When the metric
 structure changes while the Edge Node is online, the change is published as an NMMETA (see below).
 
@@ -312,7 +312,7 @@ structure changes while the Edge Node is online, the change is published as an N
 Metadata topic for a Sparkplug Edge Node MUST be of the form
 '[topic_prefix/]namespace/NMETA/edge_node_id'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section.*#
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section.*#
 
 [[payloads_desc_nmeta]]
 ====== Payload (NMETA)
@@ -327,7 +327,7 @@ MUST include a definition identifier that is the content hash of the Edge Node m
 contains.*#
 * [tck-testable tck-id-topics-nmeta-metric-reqs]#[yellow-background]*[tck-id-topics-nmeta-metric-reqs] A
 full NMETA MUST include every metric the Edge Node will report on, other than file publish metrics,
-which the link:#payloads_p_file_publishing[File Publishing] section exempts.*#
+which the <<payloads_p_file_publishing,File Publishing>> section exempts.*#
 * [tck-testable tck-id-topics-nmeta-cmd-metrics]#[yellow-background]*[tck-id-topics-nmeta-cmd-metrics] A
 full NMETA MUST include the definition of every Command-datatype metric the Edge Node exposes,
 including its command argument and result definitions.*#
@@ -367,8 +367,8 @@ for discovery.
 * [tck-testable tck-id-topics-nmmeta-topic]#[yellow-background]*[tck-id-topics-nmmeta-topic] The
 Modified Metadata topic for a Sparkplug Edge Node MUST be of the form
 '[topic_prefix/]namespace/NMMETA/edge_node_id' where the namespace, optional topic_prefix, and
-edge_node_id are as defined in the link:#topics_sparkplug_topic_namespace_elements[Topic Namespace
-Elements] section.*#
+edge_node_id are as defined in the <<topics_sparkplug_topic_namespace_elements,Topic Namespace
+Elements>> section.*#
 
 [[payloads_desc_nmmeta]]
 ====== Payload (NMMETA)
@@ -404,7 +404,7 @@ MUST include a bd_seq number matching the bd_seq of the current MQTT session.*#
 Birth Certificate topic for a Sparkplug Edge Node MUST be of the form
 '[topic_prefix/]namespace/NBIRTH/edge_node_id'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section.*#
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section.*#
 
 [[payloads_desc_nbirth]]
 ====== Payload (NBIRTH)
@@ -446,7 +446,7 @@ metric reported in an NBIRTH MUST be described by the NMETA referenced by the sh
 identifier.*#
 * [tck-testable tck-id-topics-nbirth-no-metadata]#[yellow-background]*[tck-id-topics-nbirth-no-metadata] The
 NBIRTH MUST NOT be used to convey a definition component of a metric. These are conveyed only
-in the NMETA and NMMETA, as the link:#payloads_p_metric[Metric] section describes.*#
+in the NMETA and NMMETA, as the <<payloads_p_metric,Metric>> section describes.*#
 * [tck-testable tck-id-topics-nbirth-bdseq-included]#[yellow-background]*[tck-id-topics-nbirth-bdseq-included] A
 bd_seq number MUST be included in the payload, and it MUST match the bd_seq number included in the
 immediately prior MQTT CONNECT packet's Will Message.*#
@@ -491,7 +491,7 @@ examples of Property metrics.
 Birth Certificate topic for a Sparkplug Edge Node MUST be of the form
 '[topic_prefix/]namespace/NREBIRTH/edge_node_id'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section.*#
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section.*#
 
 [[payloads_desc_nrebirth]]
 ====== Payload (NREBIRTH)
@@ -532,11 +532,11 @@ metric reported in an NREBIRTH MUST be described by the NMETA referenced by the 
 identifier.*#
 * [tck-testable tck-id-topics-nrebirth-no-metadata]#[yellow-background]*[tck-id-topics-nrebirth-no-metadata] The
 NREBIRTH MUST NOT be used to convey a definition component of a metric. These are conveyed only
-in the NMETA and NMMETA, as the link:#payloads_p_metric[Metric] section describes.*#
+in the NMETA and NMMETA, as the <<payloads_p_metric,Metric>> section describes.*#
 * [tck-testable tck-id-topics-nrebirth-templates-in-nmeta]#[yellow-background]*[tck-id-topics-nrebirth-templates-in-nmeta] An
 NREBIRTH MUST NOT include Template definitions. The Template definitions that apply to this Edge Node
 and to its Sparkplug Devices are carried in the Edge Node's NMETA, as required in the
-link:#payloads_desc_nmeta[Payload (NMETA)] section.*#
+<<payloads_desc_nmeta,Payload (NMETA)>> section.*#
 ** Non-normative comment: an NREBIRTH is a value-carrying message. Requiring it to restate the
 Template definitions would defeat the Reconnect Optimization for every Edge Node that uses Templates,
 since the retained NMETA already makes those definitions available to any subscriber, including a Host
@@ -594,7 +594,7 @@ is not necessary to send the same data again on a periodic basis.
 Edge Node data topic for a Sparkplug Edge Node MUST be of the form
 '[topic_prefix/]namespace/NDATA/edge_node_id'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section.*#
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section.*#
 
 The payload of NDATA messages will contain any RBE or time based metric Edge Node values that need
 to be reported to any subscribing MQTT clients.
@@ -623,7 +623,7 @@ message.*#
 * [tck-testable tck-id-topics-ndata-metrics-defined]#[yellow-background]*[tck-id-topics-ndata-metrics-defined] Every
 metric reported in an NDATA MUST be described by the NMETA referenced by the definition identifier
 the NDATA carries, other than a file publish metric, which the
-link:#payloads_p_file_publishing[File Publishing] section exempts.*#
+<<payloads_p_file_publishing,File Publishing>> section exempts.*#
 ** Non-normative comment: this is the NDATA counterpart to the rule requiring every metric reported
 in an NBIRTH to be described by the referenced NMETA. An Edge Node whose metric structure changes
 while it is online publishes an NMMETA, which advances the definition identifier, so the added
@@ -650,7 +650,7 @@ when the NDEATH message was received.
 Edge Node Death Certificate topic for a Sparkplug Edge Node MUST be of the form
 '[topic_prefix/]namespace/NDEATH/edge_node_id'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section.*#
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section.*#
   
 [[payloads_desc_ndeath]]
 ====== Payload (NDEATH)
@@ -661,7 +661,7 @@ simple payload that MUST only include a bd_seq number, so that the NDEATH event 
 with the Sparkplug session it terminates.*#
 ** The bd_seq number in the NDEATH matches the bd_seq number carried in the NMETA, NBIRTH, and any
 NREBIRTH published in that same MQTT session. A Host Application correlates the NDEATH against
-whichever of those messages it holds, as required in the link:#payloads_p_ndeath[NDEATH] section.
+whichever of those messages it holds, as required in the <<payloads_p_ndeath,NDEATH>> section.
 Since this is typically published by the MQTT Server on behalf of the Edge Node, information about
 the current state of the Edge Node and its devices is not and cannot be known. As a result,
 [tck-testable tck-id-topics-ndeath-seq]#[yellow-background]*[tck-id-topics-ndeath-seq] An NDEATH
@@ -687,7 +687,7 @@ metric list.
 Edge Node command topic for a Sparkplug Edge Node MUST be of the form
 '[topic_prefix/]namespace/NCMD/edge_node_id'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section.*#
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section.*#
   
 [[payloads_desc_ncmd]]
 ====== Payload (NCMD)
@@ -718,7 +718,7 @@ result of an Edge Node level Command that was invoked with an NCMD message.
 Edge Node command response topic for a Sparkplug Edge Node MUST be of the form
 '[topic_prefix/]namespace/NRESP/edge_node_id'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section.*#
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section.*#
 
 [[payloads_desc_nresp]]
 ====== Payload (NRESP)
@@ -757,9 +757,9 @@ full DMETA is published with the MQTT retain flag set to true.
 * [tck-testable tck-id-topics-dmeta-topic]#[yellow-background]*[tck-id-topics-dmeta-topic] The Metadata
 topic for a Sparkplug Device MUST be of the form
 '[topic_prefix/]namespace/DMETA/edge_node_id/device_tokens' where the namespace, optional
-topic_prefix, and edge_node_id are as defined in the link:#topics_sparkplug_topic_namespace_elements[Topic
-Namespace Elements] section, and the device_tokens identify the Sparkplug Device as defined in the
-link:#topics_device_tokens_element[Expanded MQTT Topic Namespace] section.*#
+topic_prefix, and edge_node_id are as defined in the <<topics_sparkplug_topic_namespace_elements,Topic
+Namespace Elements>> section, and the device_tokens identify the Sparkplug Device as defined in the
+<<topics_device_tokens_element,Expanded MQTT Topic Namespace>> section.*#
 
 [[payloads_desc_dmeta]]
 ====== Payload (DMETA)
@@ -803,9 +803,9 @@ true.
 * [tck-testable tck-id-topics-dmmeta-topic]#[yellow-background]*[tck-id-topics-dmmeta-topic] The
 Modified Metadata topic for a Sparkplug Device MUST be of the form
 '[topic_prefix/]namespace/DMMETA/edge_node_id/device_tokens' where the namespace, optional
-topic_prefix, and edge_node_id are as defined in the link:#topics_sparkplug_topic_namespace_elements[Topic
-Namespace Elements] section, and the device_tokens identify the Sparkplug Device as defined in the
-link:#topics_device_tokens_element[Expanded MQTT Topic Namespace] section.*#
+topic_prefix, and edge_node_id are as defined in the <<topics_sparkplug_topic_namespace_elements,Topic
+Namespace Elements>> section, and the device_tokens identify the Sparkplug Device as defined in the
+<<topics_device_tokens_element,Expanded MQTT Topic Namespace>> section.*#
 
 [[payloads_desc_dmmeta]]
 ====== Payload (DMMETA)
@@ -854,9 +854,9 @@ received.
 Device Birth topic for a Sparkplug Device MUST be of the form
 '[topic_prefix/]namespace/DBIRTH/edge_node_id/device_tokens'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section, and the
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section, and the
 device_tokens identify the Sparkplug Device, as defined in the
-link:#topics_device_tokens_element[Expanded MQTT Topic Namespace] section.*#
+<<topics_device_tokens_element,Expanded MQTT Topic Namespace>> section.*#
 
 [[payloads_desc_dbirth]]
 ====== Payload (DBIRTH)
@@ -890,7 +890,7 @@ metric reported in a DBIRTH MUST be described by the DMETA referenced by the sha
 identifier.*#
 * [tck-testable tck-id-topics-dbirth-no-metadata]#[yellow-background]*[tck-id-topics-dbirth-no-metadata] The
 DBIRTH MUST NOT be used to convey a definition component of a metric. These are conveyed only
-in the DMETA and DMMETA, as the link:#payloads_p_metric[Metric] section describes.*#
+in the DMETA and DMMETA, as the <<payloads_p_metric,Metric>> section describes.*#
 * [tck-testable tck-id-topics-dbirth-bdseq]#[yellow-background]*[tck-id-topics-dbirth-bdseq] The
 DBIRTH MUST include a bd_seq number matching the bd_seq of the current MQTT session.*#
 
@@ -934,9 +934,9 @@ this device. The 'online' state of this device should be set to TRUE along with 
 Device Rebirth topic for a Sparkplug Device MUST be of the form
 '[topic_prefix/]namespace/DREBIRTH/edge_node_id/device_tokens'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section, and the
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section, and the
 device_tokens identify the Sparkplug Device, as defined in the
-link:#topics_device_tokens_element[Expanded MQTT Topic Namespace] section.*#
+<<topics_device_tokens_element,Expanded MQTT Topic Namespace>> section.*#
 
 [[payloads_desc_drebirth]]
 ====== Payload (DREBIRTH)
@@ -978,7 +978,7 @@ metric reported in a DREBIRTH MUST be described by the DMETA referenced by the s
 identifier.*#
 * [tck-testable tck-id-topics-drebirth-no-metadata]#[yellow-background]*[tck-id-topics-drebirth-no-metadata] The
 DREBIRTH MUST NOT be used to convey a definition component of a metric. These are conveyed only
-in the DMETA and DMMETA, as the link:#payloads_p_metric[Metric] section describes.*#
+in the DMETA and DMMETA, as the <<payloads_p_metric,Metric>> section describes.*#
 * [tck-testable tck-id-topics-drebirth-bdseq]#[yellow-background]*[tck-id-topics-drebirth-bdseq] The
 DREBIRTH MUST include a bd_seq number matching the bd_seq of the current MQTT session.*#
 
@@ -1018,9 +1018,9 @@ typically unnecessary.
 Device data topic for a Sparkplug Device MUST be of the form
 '[topic_prefix/]namespace/DDATA/edge_node_id/device_tokens'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section, and the
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section, and the
 device_tokens identify the Sparkplug Device, as defined in the
-link:#topics_device_tokens_element[Expanded MQTT Topic Namespace] section.*#
+<<topics_device_tokens_element,Expanded MQTT Topic Namespace>> section.*#
 
 The payload of DDATA messages can contain one or more metric values that need to be reported.
 
@@ -1047,7 +1047,7 @@ DDATA MUST include the Device’s metrics that have changed since the last DBIRT
 * [tck-testable tck-id-topics-ddata-metrics-defined]#[yellow-background]*[tck-id-topics-ddata-metrics-defined] Every
 metric reported in a DDATA MUST be described by the DMETA referenced by the definition identifier
 the DDATA carries, other than a file publish metric, which the
-link:#payloads_p_file_publishing[File Publishing] section exempts.*#
+<<payloads_p_file_publishing,File Publishing>> section exempts.*#
 ** Non-normative comment: this is the DDATA counterpart to the rule requiring every metric reported
 in a DBIRTH to be described by the referenced DMETA. A Device whose metric structure changes while
 it is online publishes a DMMETA, which advances the definition identifier, so the added metric is
@@ -1074,9 +1074,9 @@ DDEATH message was received.
 Device Death Certificate topic for a Sparkplug Device MUST be of the form
 '[topic_prefix/]namespace/DDEATH/edge_node_id/device_tokens'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section, and the
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section, and the
 device_tokens identify the Sparkplug Device as defined in the
-link:#topics_device_tokens_element[Expanded MQTT Topic Namespace] section.*#
+<<topics_device_tokens_element,Expanded MQTT Topic Namespace>> section.*#
   
 [[payloads_desc_ddeath]]
 ====== Payload (DDEATH)
@@ -1105,10 +1105,10 @@ means sending a new metric value to an associated metric included in the DBIRTH 
 Device command topic for a Sparkplug Device MUST be of the form
 '[topic_prefix/]namespace/DCMD/edge_node_id/device_tokens'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section, and the
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section, and the
 device_tokens identify the target Sparkplug Device and MUST match the device_tokens used by that
-Device's DDATA messages as defined in the link:#topics_device_tokens_element[Expanded MQTT Topic
-Namespace] section.*#
+Device's DDATA messages as defined in the <<topics_device_tokens_element,Expanded MQTT Topic
+Namespace>> section.*#
   
 [[payloads_desc_dcmd]]
 ====== Payload (DCMD)
@@ -1139,9 +1139,9 @@ result of a Device level Command that was invoked with a DCMD message.
 Device command response topic for a Sparkplug Device MUST be of the form
 '[topic_prefix/]namespace/DRESP/edge_node_id/device_tokens'
 where the namespace, the optional topic_prefix, and the edge_node_id are as defined in the
-link:#topics_sparkplug_topic_namespace_elements[Topic Namespace Elements] section, and the
+<<topics_sparkplug_topic_namespace_elements,Topic Namespace Elements>> section, and the
 device_tokens identify the Sparkplug Device as defined in the
-link:#topics_device_tokens_element[Expanded MQTT Topic Namespace] section.*#
+<<topics_device_tokens_element,Expanded MQTT Topic Namespace>> section.*#
 
 [[payloads_desc_dresp]]
 ====== Payload (DRESP)
@@ -1219,9 +1219,9 @@ Server immediately after successfully subscribing its own spPv4.0/STATE/sparkplu
 Birth Certificate Payload MUST be JSON UTF-8 data. It MUST include four key/value pairs. One key
 MUST be 'online' and it's value is a boolean 'true'. One key MUST be 'timestamp' and the value MUST
 be a numeric value representing the current UTC time in nanoseconds since Epoch. One key MUST be
-'bd_seq' and the value MUST be as defined in the link:#payloads_p_state_bd_seq[STATE bd_seq Number]
+'bd_seq' and the value MUST be as defined in the <<payloads_p_state_bd_seq,STATE bd_seq Number>>
 section. One key MUST be 'client_id' and the value MUST be the MQTT Client ID of the MQTT session in
-which the message was published, as defined in the link:#payloads_p_state_client_id[STATE client_id]
+which the message was published, as defined in the <<payloads_p_state_client_id,STATE client_id>>
 section.*#
 * [tck-testable tck-id-host-topic-phid-birth-payload-timestamp]#[yellow-background]*[tck-id-host-topic-phid-birth-payload-timestamp] The
 timestamp metric value MUST be the same timestamp value set in the immediately prior MQTT CONNECT
@@ -1260,10 +1260,10 @@ Sparkplug Host Application MUST provide a Will message in the MQTT CONNECT packe
 STATE Death Certificate Payload MUST be JSON UTF-8 data. It MUST include four key/value pairs. One
 key MUST be 'online' and it's value is a boolean 'false'. One key MUST be 'timestamp' and the value
 MUST be a numeric value representing the current UTC time in nanoseconds since Epoch. One key MUST
-be 'bd_seq' and the value MUST be as defined in the link:#payloads_p_state_bd_seq[STATE bd_seq
-Number] section. One key MUST be 'client_id' and the value MUST be the MQTT Client ID of the MQTT
-session in which the message was published, as defined in the link:#payloads_p_state_client_id[STATE
-client_id] section.*#
+be 'bd_seq' and the value MUST be as defined in the <<payloads_p_state_bd_seq,STATE bd_seq
+Number>> section. One key MUST be 'client_id' and the value MUST be the MQTT Client ID of the MQTT
+session in which the message was published, as defined in the <<payloads_p_state_client_id,STATE
+client_id>> section.*#
 * [tck-testable tck-id-host-topic-phid-death-payload-timestamp-connect]#[yellow-background]*[tck-id-host-topic-phid-death-payload-connect] The
 Death Certificate's used in the MQTT CONNECT packet Will message MUST use a timestamp value that
 represents the current UTC time at the time of the CONNECT packet is sent to the MQTT Server.*#

@@ -44,7 +44,7 @@ connect to the next available MQTT Server where STATE for the Primary Host Appli
 === Timestamps in Sparkplug
 
 An important aspect of Sparkplug is its use of time. All timestamps are in Coordinated Universal
-Time (UTC), as required in the link:#payloads_p_payload_header[Header] section. In order to ensure
+Time (UTC), as required in the <<payloads_p_payload_header,Header>> section. In order to ensure
 this is the case, all Sparkplug Edge Nodes and Sparkplug Host Applications need an accurate
 mechanism for ensuring their clocks remain accurate. This is typically left to the system operating
 system using technologies such as Network Time Protocol (NTP). Regardless of the mechanism used,
@@ -160,15 +160,15 @@ Application's own published messages back to it, so the Host Application is deli
 messages published by other MQTT clients and by the MQTT Server on its behalf. With 'No Local' set
 to 0, which is the MQTT 5.0 default and the only behavior MQTT 3.1.1 provides, the Host Application
 is also delivered the STATE messages it publishes itself and has to recognize them, as required in
-the link:#operational_behavior_host_application_own_state[Host Application Handling of STATE
-Messages on its Own Host Application ID] section. Both are conformant, and the externally observable
+the <<operational_behavior_host_application_own_state,Host Application Handling of STATE
+Messages on its Own Host Application ID>> section. Both are conformant, and the externally observable
 behavior of the Host Application is the same either way.
 +
 Non-normative comment: these are the MQTT 5.0 defaults, and they are the behavior MQTT 3.1.1 always
 provides. They are stated explicitly because the Host Application relies on the RETAIN flag of a
 delivered STATE message to tell a retained value from a live publish, as described in the
-link:#operational_behavior_host_application_own_state[Host Application Handling of STATE Messages on
-its Own Host Application ID] section. With 'Retain As Published' set to 1 the MQTT Server would
+<<operational_behavior_host_application_own_state,Host Application Handling of STATE Messages on
+its Own Host Application ID>> section. With 'Retain As Published' set to 1 the MQTT Server would
 preserve the publisher's RETAIN flag, and because STATE messages are always published with the
 retain flag set, every delivered STATE message would arrive with RETAIN set to 1 and the distinction
 would be lost. With 'Retain Handling' set to 2 the Host Application would never be delivered the
@@ -185,9 +185,9 @@ Host Application Birth Certificate Payload MUST be JSON UTF-8 data. It MUST incl
 pairs. One key MUST be 'online' and its value is a boolean 'true'. One key MUST be 'timestamp' and
 the value MUST be the same value set in the immediately prior MQTT CONNECT packet's Will Message
 payload. One key MUST be 'bd_seq' and the value MUST be as defined in the
-link:#payloads_p_state_bd_seq[STATE bd_seq Number] section. One key MUST be 'client_id' and the
+<<payloads_p_state_bd_seq,STATE bd_seq Number>> section. One key MUST be 'client_id' and the
 value MUST be the MQTT Client ID of the MQTT session in which the message was published, as defined
-in the link:#payloads_p_state_client_id[STATE client_id] section.*#
+in the <<payloads_p_state_client_id,STATE client_id>> section.*#
 +
 [tck-testable tck-id-message-flow-phid-sparkplug-state-publish-payload-timestamp]#[yellow-background]*[tck-id-message-flow-phid-sparkplug-state-publish-payload-timestamp] The
 timestamp value in the Host Application Birth Certificate payload MUST be the same value set in the
@@ -235,7 +235,7 @@ than or equal to the timestamp value of the most recent online STATE message the
 has published on that MQTT Server.*#
 ** Non-normative comment: Edge Nodes MUST NOT act on an offline STATE message whose timestamp is
 older than the last online STATE timestamp they honored (see the
-link:#operational_behavior_edge_node_session_termination[Edge Node Session Termination] section). If
+<<operational_behavior_edge_node_session_termination,Edge Node Session Termination>> section). If
 a Host Application were to publish an online STATE message with a timestamp newer than the one in
 its registered Will Message, its own Death Certificate would be older than that online STATE message
 and Edge Nodes would ignore it. The Host Application's death would become undetectable, and Edge
@@ -251,7 +251,7 @@ topic at the time the Host Application subscribed from a message published while
 Application was already subscribed.
 
 The requirements in this section and in the
-link:#operational_behavior_host_application_own_state_restoring[Restoring the Retained STATE Value]
+<<operational_behavior_host_application_own_state_restoring,Restoring the Retained STATE Value>>
 section apply only while a Host Application is in the part of its MQTT session in which its own
 online STATE message is the value that should be retained on its STATE topic.
 
@@ -289,8 +289,8 @@ already retained on its own topic begins its session having already lost the tim
 Edge Nodes holding the retained timestamp will not honor its online STATE message, and its
 registered Will Message is below that timestamp, so its own Death Certificate would also be ignored.
 Reconnecting is the only way to obtain a newer timestamp, for the reason given in the
-link:#operational_behavior_host_application_own_state_will_invariant[Will Message Timestamp
-Invariant] section.
+<<operational_behavior_host_application_own_state_will_invariant,Will Message Timestamp
+Invariant>> section.
 ** Non-normative comment: this condition arises when another MQTT client published on the topic
 while this Host Application was offline, and also when this Host Application's own system clock has
 moved backwards relative to its previous session. The required action is the same in both cases.
@@ -319,8 +319,8 @@ ended and the Host Application is by then no longer connected to receive it.
 ** Non-normative comment: a Host Application that uses the MQTT 5.0 'No Local' subscription option
 on its own STATE topic is never delivered its own published STATE messages at all, so this
 requirement has no effect for it. See the
-link:#operational_behavior_primary_host_application_session_establishment[Host Application Session
-Establishment] section.
+<<operational_behavior_primary_host_application_session_establishment,Host Application Session
+Establishment>> section.
 * [tck-testable tck-id-operational-behavior-hid-state-foreign-client-id]#[yellow-background]*[tck-id-operational-behavior-hid-state-foreign-client-id] A
 Sparkplug Host Application MUST treat a STATE message delivered on its own Host Application ID whose
 client_id is not its own MQTT Client ID for that MQTT Server, or whose bd_seq number is not the
@@ -335,8 +335,8 @@ underlying cause is a configuration error rather than a hostile client.
 Sparkplug Host Application MUST treat any other STATE message delivered on its own Host Application
 ID with the MQTT RETAIN flag set to 0 as having been published by another MQTT client, and MUST act
 on every STATE message it has determined to have been published by another MQTT client as required
-in the link:#operational_behavior_host_application_own_state_restoring[Restoring the Retained STATE
-Value] section.*#
+in the <<operational_behavior_host_application_own_state_restoring,Restoring the Retained STATE
+Value>> section.*#
 ** Non-normative comment: a Host Application publishes on its own STATE topic at most twice in an
 MQTT session. Its registered Will Message is released by the MQTT Server only when the session ends,
 at which point the Host Application is no longer connected to receive it. Any other live STATE
@@ -348,7 +348,7 @@ A STATE message carrying this Host Application's own client_id and current bd_se
 from its own registered Will Message.
 ** Non-normative comment: the RETAIN flag identifies when a message was published relative to the
 Host Application's own subscription. It does not identify the publisher, and it is not an
-authentication mechanism. See the link:#security_implementation_notes_acls[Access Control Lists]
+authentication mechanism. See the <<security_implementation_notes_acls,Access Control Lists>>
 section.
 
 [[operational_behavior_host_application_own_state_restoring]]
@@ -418,7 +418,7 @@ not resolve the condition.*#
 client that repeatedly publishes on a Host Application's STATE topic can otherwise drive an
 unbounded sequence of reconnects. Rate limiting bounds that. It does not prevent the underlying
 condition; restricting publish access to the STATE topic does, as described in the
-link:#security_implementation_notes_acls[Access Control Lists] section.
+<<security_implementation_notes_acls,Access Control Lists>> section.
 ** Non-normative comment: reconnecting is considerably more disruptive than republishing. Ending an
 MQTT session always announces the Host Application as offline, either through the Death Certificate
 it publishes before a clean disconnect or through the Will Message the MQTT Server releases, so
@@ -526,7 +526,7 @@ timestamp has been received, referred to in the requirement above.
 *** Non-normative comment: the RETAIN flag does not indicate which client published a STATE message.
 An Edge Node cannot use it to distinguish a Death Certificate released by the MQTT Server on behalf
 of a Primary Host Application from an identical message published by another client. See the
-link:#security_implementation_notes_acls[Access Control Lists] section.
+<<security_implementation_notes_acls,Access Control Lists>> section.
 ** [tck-testable tck-id-message-flow-edge-node-birth-publish-phid-wait-absent]#[yellow-background]*[tck-id-message-flow-edge-node-birth-publish-phid-wait-absent] If
 no STATE message is retained on the configured Primary Host Application's STATE topic, an Edge Node
 that is configured to wait for that Primary Host Application MUST NOT consider it to be online, and
@@ -538,9 +538,9 @@ Node from a Primary Host Application that has never been started.
 set to the Primary Host Application's STATE topic removes the retained value, which leaves every
 Edge Node that connects afterwards waiting indefinitely. The Primary Host Application detects and
 repairs this while it is connected, as required in the
-link:#operational_behavior_host_application_own_state[Host Application Handling of STATE Messages on
-its Own Host Application ID] section, but it cannot do so while it is offline. See the
-link:#security_implementation_notes_acls[Access Control Lists] section.
+<<operational_behavior_host_application_own_state,Host Application Handling of STATE Messages on
+its Own Host Application ID>> section, but it cannot do so while it is offline. See the
+<<security_implementation_notes_acls,Access Control Lists>> section.
 ** [tck-testable tck-id-message-flow-edge-node-birth-publish-phid-wait-malformed]#[yellow-background]*[tck-id-message-flow-edge-node-birth-publish-phid-wait-malformed] An
 Edge Node MUST ignore a STATE message delivered on the configured Primary Host Application's STATE
 topic whose payload is zero length, is not valid JSON UTF-8 data, or does not contain all of the
@@ -614,7 +614,7 @@ with a single MQTT Server. The steps outlined in the session diagram are defined
 . The Edge Node MQTT Client will attempt to create an MQTT connection to the available MQTT
 Server(s) using the MQTT CONNECT Control Packet.
 The Death Certificate constructed into the Will Topic and Will Payload follows the format defined
-in section on link:#payloads_p_ndeath[NDEATH messages].
+in section on <<payloads_p_ndeath,NDEATH messages>>.
 
 . The subscription to NCMD level topics ensures that Edge Node targeted messages from the Primary
 Host Application are delivered. The subscription to DCMD ensures that device targeted messages from
@@ -624,7 +624,7 @@ state of the Primary Host Application. At this point the Edge Node has fully com
 required for establishing a valid MQTT Session with the Primary Host Application.
 
 . Once an MQTT Session has been established, the Edge Node MQTT client MUST publish an application
-level NBIRTH as defined link:#topics_birth_message_nbirth[here]. At this point, the Primary Host
+level NBIRTH as defined <<topics_birth_message_nbirth,here>>. At this point, the Primary Host
 Application will have all the information required to build out the Edge Node metric structure and
 show the Edge Node in an 'online' state once it publishes its NBIRTH and DBIRTH messages.
 
@@ -885,7 +885,7 @@ unavailable.
 . Assuming the Primary Host Application established MQTT Session with the MQTT Server(s).
 
 . The Session Establishment of the associated Sparkplug Edge Node is described in
-link:#operational_behavior_edge_node_session_establishment[Edge Node Session Establishment]. This
+<<operational_behavior_edge_node_session_establishment,Edge Node Session Establishment>>. This
 flow diagram assumes that the Edge Node session has already been established with the Primary Host
 Application. Depending on the target platform, the Edge Node may be a physical "Edge of Network"
 gateway device polling physical legacy devices via Modbus, AB, DNP3.0, HART, etc, an MQTT enabled
@@ -897,10 +897,10 @@ metrics to publish to the MQTT infrastructure.
 . State #4 in the session diagram represents the state at which the Edge Node is ready to report all
 of its metric data to the MQTT Server(s) as defined in Sparkplug. It is the responsibility of the
 Edge Node (logical or physical) to put this information in the form defined in
-link:#payloads_p_dbirth[DBIRTH messages]. Upon receiving the DBIRTH message, the Primary Host
+<<payloads_p_dbirth,DBIRTH messages>>. Upon receiving the DBIRTH message, the Primary Host
 Application can build out the proper metric structure and set the Sparkplug Device to 'online'.
 
-. Following the Sparkplug Specification in link:#payloads_p_ddata[Device Data Messages] (DDATA), all
+. Following the Sparkplug Specification in <<payloads_p_ddata,Device Data Messages>> (DDATA), all
 subsequent metrics are published to the Primary Host Application on a Report by Exception (RBE)
 basis using the DDATA message format. Time based reporting is not explicitly disallowed by the
 Sparkplug Specification but it is discouraged and often unnecessary.
@@ -978,8 +978,8 @@ stream by a Host Application that subscribes to all of them. The descriptor sequ
 validated by any Host Application that subscribes to all of the messages of the Descriptors it
 consumes. A Host Application that subscribes to only a subset of an Edge Node's messages MUST use
 descriptor_seq as described in the
-link:#operational_behavior_host_application_partial_subscriptions[Host Applications with Partial
-Subscriptions] section. Throughout the remainder of this section, 'sequence number' refers to
+<<operational_behavior_host_application_partial_subscriptions,Host Applications with Partial
+Subscriptions>> section. Throughout the remainder of this section, 'sequence number' refers to
 whichever of the two sequence numbers the Host Application is tracking.
 
 Because these MQTT messages are sent on different topics, it
@@ -1038,7 +1038,7 @@ A Host Application with partial subscriptions is still a Sparkplug Host Applicat
 requirement defined for Host Applications elsewhere in this specification continues to apply to it.
 Narrowing applies only to the Sparkplug message topics that a Host Application consumes from Edge
 Nodes. It never applies to the Host Application's own STATE topic, which MUST always be subscribed
-as described in the link:#topics_birth_message_state[Birth Certificate Topic (STATE)] section.
+as described in the <<topics_birth_message_state,Birth Certificate Topic (STATE)>> section.
 
 [[operational_behavior_host_partial_subscriptions_selecting]]
 ==== Selecting the Subscriptions
@@ -1124,7 +1124,7 @@ the Edge Node's NDEATH. An Edge Node is not required to publish a DDEATH for eac
 before its session ends, and when the session is lost rather than terminated intentionally it has no
 opportunity to do so. The Devices beneath that Edge Node go offline by implication of the NDEATH, as
 described in the
-link:#operational_behavior_edge_node_session_termination[Edge Node Session Termination] section.
+<<operational_behavior_edge_node_session_termination,Edge Node Session Termination>> section.
 
 A Host Application that subscribed only to a Device's own topics would therefore receive nothing at
 all when the Edge Node reporting that Device goes offline. The Device's DDATA messages would simply
@@ -1138,7 +1138,7 @@ receipt of an NDEATH that it has correlated to the Sparkplug session it currentl
 Node, a Host Application with partial subscriptions MUST mark the Devices of interest beneath that Edge
 Node as offline and MUST mark their metrics as STALE, using the current Host Application's system UTC
 time, exactly as required in the
-link:#operational_behavior_edge_node_session_termination[Edge Node Session Termination] section. It
+<<operational_behavior_edge_node_session_termination,Edge Node Session Termination>> section. It
 MUST do so whether or not it subscribes to any other message from that Edge Node.*#
 ** Correlation is by bd_seq number, as required below. A Host Application's narrow subscriptions never
 exempt it from acting on a correlated NDEATH.
@@ -1237,8 +1237,8 @@ NDATA, NMETA, NMMETA, and NRESP messages that also advance the Edge Node Descrip
 being delivered to it. Adding the optional NMETA subscription described above does not change this.
 * [tck-testable tck-id-operational-behavior-host-partial-descriptor-seq-reorder]#[yellow-background]*[tck-id-operational-behavior-host-partial-descriptor-seq-reorder] The
 Reorder Timeout behavior defined in the
-link:#operational_behavior_host_application_message_ordering[Sparkplug Host Application Message
-Ordering] section MUST be applied per Sparkplug Descriptor when a Host Application is tracking
+<<operational_behavior_host_application_message_ordering,Sparkplug Host Application Message
+Ordering>> section MUST be applied per Sparkplug Descriptor when a Host Application is tracking
 descriptor_seq, and a Reorder Timeout on one Descriptor's stream MUST NOT be interpreted as a gap on
 any other Descriptor's stream.*#
 
@@ -1296,12 +1296,12 @@ receive them.
 Host Application with partial subscriptions that requires a rebirth of a single Sparkplug Device
 MUST issue the Rebirth Request to the Edge Node that reports that Device, on a topic of the form
 '[topic_prefix/]spPv4.0/REBIRTH/edge_node_id', following the rules in the
-link:#operational_behavior_rebirth[Rebirth Requests] section. There is no Device scoped Rebirth
+<<operational_behavior_rebirth,Rebirth Requests>> section. There is no Device scoped Rebirth
 Request.*#
 * [tck-testable tck-id-operational-behavior-host-partial-rebirth-rate]#[yellow-background]*[tck-id-operational-behavior-host-partial-rebirth-rate] A
 Host Application with partial subscriptions SHOULD be more conservative about issuing Rebirth
 Requests to any single Edge Node than the bound in the
-link:#operational_behavior_rebirth[Rebirth Requests] section requires of every Host Application.*#
+<<operational_behavior_rebirth,Rebirth Requests>> section requires of every Host Application.*#
 ** Non-normative comment: because the cost of a Rebirth Request is borne by the whole Edge Node and
 by every consumer of it, a Host Application that is interested in one Device out of many should be
 correspondingly conservative about requesting rebirths. The rate bound itself is stated once in the
@@ -1332,7 +1332,7 @@ Edge Nodes configured with a Primary Host Application MUST subscribe to this STA
 [tck-testable tck-id-operational-behavior-primary-application-state-with-multiple-servers-state]#[yellow-background]*[tck-id-operational-behavior-primary-application-state-with-multiple-servers-state] Regardless
 of the number of MQTT Servers in a Sparkplug Infrastructure, every time a Primary Host Application
 establishes a new MQTT Session with an MQTT Server, the STATE Birth Certificate defined in the
-link:#payloads_desc_state_birth[STATE description section] MUST be the first message that is published
+<<payloads_desc_state_birth,STATE description section>> MUST be the first message that is published
 after a successful MQTT Session is established with each MQTT Server.*#
 
 Sparkplug Edge Nodes in an infrastructure that provides multiple MQTT Servers can establish a
@@ -1414,7 +1414,7 @@ We’ll start this section with a description of how metric information is publi
 Host Application from an Edge Node in the MQTT infrastructure. The definition of an Edge Node is
 generic in that it can represent both physical "Edge of Network Gateway" devices that are
 interfacing with existing legacy equipment and a logical MQTT endpoint for devices that natively
-implement the Sparkplug Specification. The link:#payloads_p_nbirth[NBIRTH Section] defines the Edge
+implement the Sparkplug Specification. The <<payloads_p_nbirth,NBIRTH Section>> defines the Edge
 Node Birth Certificate MQTT Payload and the fact that it can provide any number of metrics that will
 be exposed in the Primary Host Application. Some examples of these will be "read only" such as:
 
@@ -1508,9 +1508,9 @@ Death Certificate Payload MUST be JSON UTF-8 data. It MUST include four key/valu
 MUST be 'online' and it's value is a boolean 'false'. One key MUST be 'timestamp' and the value MUST
 be the same value that was used for the timestamp in its own prior MQTT CONNECT packet Will Message
 payload. One key MUST be 'bd_seq' and the value MUST be as defined in the
-link:#payloads_p_state_bd_seq[STATE bd_seq Number] section. One key MUST be 'client_id' and the
+<<payloads_p_state_bd_seq,STATE bd_seq Number>> section. One key MUST be 'client_id' and the
 value MUST be the MQTT Client ID of the MQTT session in which the message was published, as defined
-in the link:#payloads_p_state_client_id[STATE client_id] section.*#
+in the <<payloads_p_state_client_id,STATE client_id>> section.*#
 * [tck-testable tck-id-operational-behavior-host-application-connect-will-qos]#[yellow-background]*[tck-id-operational-behavior-host-application-connect-will-qos] The
 MQTT Will Message's MQTT QoS MUST be 1 (at least once).*#
 * [tck-testable tck-id-operational-behavior-host-application-connect-will-retained]#[yellow-background]*[tck-id-operational-behavior-host-application-connect-will-retained] The
@@ -1530,9 +1530,9 @@ Birth Certificate Payload MUST be JSON UTF-8 data. It MUST include four key/valu
 MUST be 'online' and it's value is a boolean 'true'. One key MUST be 'timestamp' and the value MUST
 match the timestamp value that was used in the immediately prior MQTT CONNECT packet Will Message
 payload. One key MUST be 'bd_seq' and the value MUST be as defined in the
-link:#payloads_p_state_bd_seq[STATE bd_seq Number] section. One key MUST be 'client_id' and the
+<<payloads_p_state_bd_seq,STATE bd_seq Number>> section. One key MUST be 'client_id' and the
 value MUST be the MQTT Client ID of the MQTT session in which the message was published, as defined
-in the link:#payloads_p_state_client_id[STATE client_id] section.*#
+in the <<payloads_p_state_client_id,STATE client_id>> section.*#
 * [tck-testable tck-id-operational-behavior-host-application-connect-birth-qos]#[yellow-background]*[tck-id-operational-behavior-host-application-connect-birth-qos] The
 Host Application's Birth MQTT QoS MUST be 1 (at least once).*#
 * [tck-testable tck-id-operational-behavior-host-application-connect-birth-retained]#[yellow-background]*[tck-id-operational-behavior-host-application-connect-birth-retained] The
@@ -1562,9 +1562,9 @@ Death Certificate Payload registered as the MQTT Will Message in the MQTT CONNEC
 JSON UTF-8 data. It MUST include four key/value pairs. One key MUST be 'online' and it's value is a
 boolean 'false'. One key MUST be 'timestamp' and the value MUST be a numeric value representing the
 current UTC time in nanoseconds since Epoch. One key MUST be 'bd_seq' and the value MUST be as
-defined in the link:#payloads_p_state_bd_seq[STATE bd_seq Number] section. One key MUST be
+defined in the <<payloads_p_state_bd_seq,STATE bd_seq Number>> section. One key MUST be
 'client_id' and the value MUST be the MQTT Client ID of the MQTT session in which the message was
-published, as defined in the link:#payloads_p_state_client_id[STATE client_id] section.*#
+published, as defined in the <<payloads_p_state_client_id,STATE client_id>> section.*#
 * [tck-testable tck-id-operational-behavior-host-application-death-qos]#[yellow-background]*[tck-id-operational-behavior-host-application-death-qos] The
 Sparkplug Host Application's Death MQTT QoS MUST be 1 (at least once).*#
 * [tck-testable tck-id-operational-behavior-host-application-death-retained]#[yellow-background]*[tck-id-operational-behavior-host-application-death-retained] The
@@ -1637,7 +1637,7 @@ consuming application that declines a payload because it exceeds those limits MU
 payload as malformed, and MUST NOT apply the message to the state it holds for the Sparkplug
 Descriptor the message refers to.*#
 ** Non-normative comment: this is the disposition the
-link:#payloads_p_compression[Compression] section already defines for a payload whose compression
+<<payloads_p_compression,Compression>> section already defines for a payload whose compression
 algorithm a consuming application does not support, and it is reused here rather than a second one
 being introduced. The header is never compressed, so a consuming application that declines a payload
 still knows which Sparkplug Descriptor and which sequence numbers it pertained to, and can issue a
@@ -1652,7 +1652,7 @@ silently departing from the specification.
 
 Non-normative comment: declining a payload is not the same as declining a value. A Document that
 exceeds the bounds a consuming application sets is one bad metric, and the
-link:#payloads_p_document[Document] section requires the remaining metrics of the payload to be
+<<payloads_p_document,Document>> section requires the remaining metrics of the payload to be
 processed. The rule here is for a payload that cannot be processed at all, where there is no
 remainder to go on with.
 
@@ -1672,10 +1672,10 @@ Rules for Edge Node data (NBIRTH and NDATA) messages:
 * [tck-testable tck-id-operational-behavior-data-publish-nbirth]#[yellow-background]*[tck-id-operational-behavior-data-publish-nbirth] The
 metrics an Edge Node may report within an established Sparkplug session are those described by the
 NMETA that the session's current definition identifier references, together with file publish
-metrics, which the link:#payloads_p_file_publishing[File Publishing] section exempts. An Edge Node
+metrics, which the <<payloads_p_file_publishing,File Publishing>> section exempts. An Edge Node
 MUST NOT report any other metric that this NMETA does not describe, and MUST add a metric by
 publishing an NMMETA that carries it with an operation of ADD, as the
-link:#metadata_message_nmmeta[Modified Metadata Message (NMMETA)] section describes, before
+<<metadata_message_nmmeta,Modified Metadata Message (NMMETA)>> section describes, before
 reporting a value for it.*#
 ** Non-normative comment: in Sparkplug 3 this rule required the NBIRTH to carry every metric that
 would ever be published within the session, because the NBIRTH was itself the definition. In this
@@ -1703,17 +1703,17 @@ payload.*#
 all metrics defined in an NMETA, the value carried in subsequent NBIRTH, NREBIRTH, and NDATA
 messages MUST use the TypedValue field that the datatype declared for that metric in the NMETA maps
 to, and MUST carry that declared datatype in the TypedValue, as the
-link:#payloads_p_typedvalue[TypedValue] section requires. If either does not hold, the Host
+<<payloads_p_typedvalue,TypedValue>> section requires. If either does not hold, the Host
 Application MUST NOT apply any metric value from that message, and MUST send a rebirth request to
 the offending Edge Node, following the rules in the
-link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+<<operational_behavior_rebirth,Rebirth Requests>> section.*#
 ** Non-normative comment: the message is discarded whole rather than metric by metric. A payload
 that misdescribes one of its own values gives no basis for trusting the others, and applying the
 rest would mask the fault rather than surface it.
 ** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
 which a rebirth does not itself change, so an Edge Node that reports from the same misdescribed
 source will keep mismatching however often it is asked. How often a Host Application may ask is
-bounded by the link:#operational_behavior_rebirth[Rebirth Requests] section, which applies to this
+bounded by the <<operational_behavior_rebirth,Rebirth Requests>> section, which applies to this
 rule as it does to every other that requires a Rebirth Request.
 
 Rules for Device data (DBIRTH and DDATA) messages:
@@ -1721,10 +1721,10 @@ Rules for Device data (DBIRTH and DDATA) messages:
 * [tck-testable tck-id-operational-behavior-data-publish-dbirth]#[yellow-background]*[tck-id-operational-behavior-data-publish-dbirth] The
 metrics a Device may report within an established Sparkplug session are those described by the DMETA
 that the Device's current definition identifier references, together with file publish metrics,
-which the link:#payloads_p_file_publishing[File Publishing] section exempts. A Device MUST NOT
+which the <<payloads_p_file_publishing,File Publishing>> section exempts. A Device MUST NOT
 report any other metric that this DMETA does not describe, and MUST add a metric by publishing a
 DMMETA that carries it with an operation of ADD, as the
-link:#metadata_message_dmmeta[Modified Metadata Message (DMMETA)] section describes, before
+<<metadata_message_dmmeta,Modified Metadata Message (DMMETA)>> section describes, before
 reporting a value for it.*#
 ** Non-normative comment: as for the Edge Node rule above, this was stated in Sparkplug 3 against
 the DBIRTH, which was then the definition. It is stated here against the DMETA, which a DMMETA can
@@ -1753,17 +1753,17 @@ payload.*#
 all metrics defined in a DMETA, the value carried in subsequent DBIRTH, DREBIRTH, and DDATA
 messages MUST use the TypedValue field that the datatype declared for that metric in the DMETA maps
 to, and MUST carry that declared datatype in the TypedValue, as the
-link:#payloads_p_typedvalue[TypedValue] section requires. If either does not hold, the Host
+<<payloads_p_typedvalue,TypedValue>> section requires. If either does not hold, the Host
 Application MUST NOT apply any metric value from that message, and MUST send a rebirth request to
 the offending Edge Node, following the rules in the
-link:#operational_behavior_rebirth[Rebirth Requests] section.*#
+<<operational_behavior_rebirth,Rebirth Requests>> section.*#
 ** Non-normative comment: the message is discarded whole rather than metric by metric. A payload
 that misdescribes one of its own values gives no basis for trusting the others, and applying the
 rest would mask the fault rather than surface it.
 ** Non-normative comment: a mismatch is evaluated against the declaration in the NMETA or DMETA,
 which a rebirth does not itself change, so an Edge Node that reports from the same misdescribed
 source will keep mismatching however often it is asked. How often a Host Application may ask is
-bounded by the link:#operational_behavior_rebirth[Rebirth Requests] section, which applies to this
+bounded by the <<operational_behavior_rebirth,Rebirth Requests>> section, which applies to this
 rule as it does to every other that requires a Rebirth Request.
 
 [[operational_behavior_historical_backlog]]
@@ -1775,7 +1775,7 @@ to an MQTT Server while that Host Application is offline, since it waits for an 
 before publishing its BIRTH sequence. An Edge Node that buffers values during such a period delivers
 them once it is able to publish again. Those values are
 reported in messages carrying the is_historical flag described in the
-link:#payloads_p_payload_header[Header] section, and this section governs how they are delivered.
+<<payloads_p_payload_header,Header>> section, and this section governs how they are delivered.
 
 An Edge Node is not required to buffer values at all. The requirements below bind an Edge Node that
 does.
@@ -1896,7 +1896,7 @@ application then holds to the conservative reading required above, which is what
 case.
 ** Non-normative comment: the flag marks the end of a delivery and makes no claim that the delivery
 is gap-free. An Edge Node that discarded values on reaching the bound required in the
-link:#operational_behavior_historical_backlog_bound[Bounding the Buffer] section, or under either of
+<<operational_behavior_historical_backlog_bound,Bounding the Buffer>> section, or under either of
 the discard rules above, delivers what it kept and sets the flag on the last message of that
 delivery. A consuming application cannot learn from this flag whether values were discarded, and
 nothing on the wire reports that they were.
@@ -2009,8 +2009,8 @@ an Edge Node that never serves the request does not leave the Host Application u
 again.*#
 ** Non-normative comment: the specification does not fix the value. A Host Application that provides
 a configurable Reorder Timeout, as the
-link:#operational_behavior_host_application_message_ordering[Sparkplug Host Application Message
-Ordering] section describes, already has a timeout of the right order for this purpose, but that
+<<operational_behavior_host_application_message_ordering,Sparkplug Host Application Message
+Ordering>> section describes, already has a timeout of the right order for this purpose, but that
 parameter is optional and this bound is not.
 * [tck-testable tck-id-operational-behavior-rebirth-single]#[yellow-background]*[tck-id-operational-behavior-rebirth-single] While
 a Rebirth Request to an Edge Node is outstanding, a Host Application MUST NOT send another Rebirth
@@ -2125,7 +2125,7 @@ an Edge Node or Device includes as Command metrics in its META. A command is a c
 with a typed signature: it declares the inputs it accepts and the outputs it returns. Invoking a
 command follows a correlated request/response pattern so that the result, including any returned
 data or error code, can be reliably matched back to the request that produced it. The structure of a
-Command metric is defined in the link:#payloads_p_command[Command Section].
+Command metric is defined in the <<payloads_p_command,Command Section>>.
 
 The general flow is: a Host Application publishes an NCMD or DCMD that targets a Command metric and
 includes the argument values and a correlation_id. The Edge Node executes the command, and the Edge
@@ -2171,7 +2171,7 @@ correlation_id, and re-issue the request with a new correlation_id if no respons
 === Alarms
 
 An Edge Node or Device that reports alarms publishes them as metrics whose value is an Alarm
-Template Instance, as the link:#payloads_p_alarms[Alarms] section of the Payloads chapter describes.
+Template Instance, as the <<payloads_p_alarms,Alarms>> section of the Payloads chapter describes.
 This section states how those metrics behave over a Sparkplug session.
 
 [[operational_behavior_alarms_publishing]]
@@ -2196,7 +2196,7 @@ a payload carries more than one transition of the same alarm and those transitio
 change time, the publishing application MUST place them in the order in which the transitions
 occurred.*#
 ** Non-normative comment: metrics that share a value change time MAY appear in any order and a
-consuming application MUST NOT reorder them, as the link:#payloads_p_payload_content[Content]
+consuming application MUST NOT reorder them, as the <<payloads_p_payload_content,Content>>
 section states. The consumer side is therefore already guaranteed, and only the publisher needs
 binding. An acknowledgement and a clear landing in the same millisecond is a real case.
 * [tck-testable tck-id-operational-behavior-alarm-shelved-publish]#[yellow-background]*[tck-id-operational-behavior-alarm-shelved-publish] An
@@ -2222,7 +2222,7 @@ identifiers it holds against those the BIRTH carries, and any it holds that the 
 have ended.
 
 The same applies to an NREBIRTH or DREBIRTH, which carries the current value of every metric as the
-link:#operational_behavior_rebirth[Rebirth] section requires. A Host Application that joins an
+<<operational_behavior_rebirth,Rebirth>> section requires. A Host Application that joins an
 established session, or that recovers by requesting a Rebirth, never receives that session's BIRTH,
 so a reconciliation that happened only on a BIRTH would never happen for it at all.
 
@@ -2239,7 +2239,7 @@ occurrences it holds for any other Sparkplug Descriptor.*#
 consuming application MUST treat an occurrence reported with active false and acknowledged true as
 ended, on receiving the message that reports it so.*#
 ** Non-normative comment: this is the primary signal, and it needs no later message. Both axes being
-satisfied is what ends an occurrence, as the link:#payloads_p_alarm_states[Alarm States] section
+satisfied is what ends an occurrence, as the <<payloads_p_alarm_states,Alarm States>> section
 states, so the message reporting the transition that satisfied them already says the occurrence
 ended, and says how. Waiting for the omission instead would leave a consuming application showing an
 operator an occurrence that is both cleared and acknowledged until the alarm next changes, which for
@@ -2262,7 +2262,7 @@ true now. A backlog delivered after a reconnection reports each buffered transit
 occurrence set as it stood at that transition, which for every transition but the last omits
 occurrences that are outstanding today, including ones the BIRTH has just reported. Closing against
 it would retire them. The requirement that a consuming application
-link:#payloads_p_payload_header[not read a historical value as a metric's current value] already
+<<payloads_p_payload_header,not read a historical value as a metric's current value>> already
 implies this, but both rules are stated as instructions to the consuming application, so the
 exclusion is stated in them rather than left to be inferred.
 * [tck-not-testable tck-id-operational-behavior-alarm-birth-capability]#[yellow-background]*[tck-id-operational-behavior-alarm-birth-capability] An
@@ -2293,15 +2293,15 @@ it, and a consuming application sees it end rather than see it acknowledged, sin
 acknowledgement was published. An implementation for which that is unacceptable retains its
 outstanding occurrences across a restart.
 ** Non-normative comment: a shelf lost in a restart is treated the same way and is governed by the
-link:#payloads_p_alarm[Alarm] section, which requires such an Edge Node to report shelved as false
+<<payloads_p_alarm,Alarm>> section, which requires such an Edge Node to report shelved as false
 in the BIRTH that follows. A shelf survives a new session, so a reconnection does not end one; a
 restart is the case carved out, for the reason given there.
 Non-normative comment: a buffered alarm transition is historical data and is delivered as the
-link:#operational_behavior_historical_backlog[Delivering a Backlog] section describes, so
+<<operational_behavior_historical_backlog,Delivering a Backlog>> section describes, so
 backlog_complete marks the end of the alarm history for that Descriptor with no alarm-specific
 mechanism. No alarm-specific ordering rule is needed against the BIRTH either: a buffered transition
-carries the is_historical flag, and link:#payloads_p_payload_header[a consuming application may not
-read a historical value as a metric's current value], so it cannot be mistaken for a later statement
+carries the is_historical flag, and <<payloads_p_payload_header,a consuming application may not
+read a historical value as a metric's current value>>, so it cannot be mistaken for a later statement
 of the outstanding set than the one the BIRTH made.
 
 [[operational_behavior_alarms_stale]]
@@ -2315,14 +2315,14 @@ or when a Host Application loses its own connection, apply to alarm metrics as t
 Applied without this rule, a consuming application that read a stale alarm metric as no longer
 alarming would drop live alarms every time an Edge Node restarted.
 ** Non-normative comment: the next BIRTH is what ends an occurrence, as the
-link:#operational_behavior_alarms_birth[Alarms in BIRTH Messages] section states.
+<<operational_behavior_alarms_birth,Alarms in BIRTH Messages>> section states.
 
 [[operational_behavior_alarms_commands]]
 ==== Acknowledging and Shelving
 
 A Host Application acknowledges an occurrence or shelves an alarm by invoking the Command the Edge
 Node or Device declares for it, following the rules in the
-link:#operational_behavior_commands_typed[Typed Commands and Command Responses] section.
+<<operational_behavior_commands_typed,Typed Commands and Command Responses>> section.
 
 * [tck-testable tck-id-operational-behavior-alarm-ack-idempotent]#[yellow-background]*[tck-id-operational-behavior-alarm-ack-idempotent] An
 AcknowledgeAlarm request naming an occurrence that the Edge Node or Device still holds and that is

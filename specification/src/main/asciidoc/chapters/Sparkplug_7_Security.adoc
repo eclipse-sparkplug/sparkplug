@@ -171,14 +171,14 @@ granting it publish access names its own STATE topic specifically. An entry of t
 'spPv4.0/STATE/#' would additionally grant it publish access to every other Host Application's STATE
 topic, which would let it displace their retained STATE values. The consequences of that are
 described in the
-link:#operational_behavior_host_application_own_state_limits[Limits of Retained STATE Restoration]
+<<operational_behavior_host_application_own_state_limits,Limits of Retained STATE Restoration>>
 section.
 
 A Host Application that only consumes data needs neither the REBIRTH, NCMD, nor DCMD publish
 entries. A Host Application that is interested in a single Sparkplug Device rather than a whole
 namespace can narrow the subscription accordingly, as described in the
-link:#operational_behavior_host_application_partial_subscriptions[Host Applications with Partial
-Subscriptions] section, though it must retain the subscriptions that section requires.
+<<operational_behavior_host_application_partial_subscriptions,Host Applications with Partial
+Subscriptions>> section, though it must retain the subscriptions that section requires.
 
 By using ACLs in this way, the access each Edge Node has is restricted to only topics that it should
 be able to publish and subscribe on. If the client credentials for some Edge Node were to be
@@ -192,7 +192,7 @@ Host Application's STATE topic and is never granted publish access to it. This i
 is the single most important ACL in a Sparkplug infrastructure. Restricting publish access on a
 Sparkplug Host Application's STATE topic to that Host Application alone is the only measure that
 prevents the conditions described in the
-link:#operational_behavior_host_application_own_state_limits[Limits of Retained STATE Restoration]
+<<operational_behavior_host_application_own_state_limits,Limits of Retained STATE Restoration>>
 section, rather than recovering from them after they have occurred.
 
 The STATE topic is the mechanism by which Edge Nodes decide whether their Primary Host Application
@@ -204,8 +204,8 @@ while it is in fact absent and cause Edge Nodes to keep publishing to a Host App
 there.
 
 A Host Application detects and repairs displacement of its own retained STATE value while it is
-connected, as required in the link:#operational_behavior_host_application_own_state[Host Application
-Handling of STATE Messages on its Own Host Application ID] section. That mechanism is recovery, not
+connected, as required in the <<operational_behavior_host_application_own_state,Host Application
+Handling of STATE Messages on its Own Host Application ID>> section. That mechanism is recovery, not
 prevention. It cannot close the interval between a spurious publish and the repair, and it cannot
 act at all while the Host Application is offline, because a Host Application that is not connected
 cannot correct its own retained value. An ACL restricting publish access to the STATE topic is the
@@ -241,22 +241,22 @@ themselves.
 ==== Payload Content
 
 The notes above address who may publish and subscribe on which topic. Some of the datatypes defined
-in the link:#payloads_p_datatypes[Datatypes] section also raise considerations about what a payload
+in the <<payloads_p_datatypes,Datatypes>> section also raise considerations about what a payload
 carries.
 
-A link:#payloads_p_location[Location] metric is personal data in many jurisdictions whenever the
+A <<payloads_p_location,Location>> metric is personal data in many jurisdictions whenever the
 position can be associated with an individual, which is usually the case for a vehicle, a handheld
 device, or any other person operated asset. The topics carrying it warrant ACLs narrowed to the
 consumers that need them, in addition to the encrypted transport described above, and that data
 deserves the same treatment on retention and access as any other personal data a deployment holds.
 
-The contents of a link:#payloads_p_document[Document] are supplied by an Edge Node and are not
+The contents of a <<payloads_p_document,Document>> are supplied by an Edge Node and are not
 validated by Sparkplug. A Document is required to be a JSON object or array precisely so that a
 consuming application can index into it, and the keys and values it finds there frequently reach
 user interfaces, queries, file paths, and tag paths. A consuming application should treat them as
 untrusted input.
 
-The free-text members of an link:#payloads_p_alarms[Alarm] are the same class of hazard arriving by
+The free-text members of an <<payloads_p_alarms,Alarm>> are the same class of hazard arriving by
 a different route. The message of an occurrence, the label and description of the alarm itself, and
 the occurrence id that a consuming application holds as a key and echoes back when it acknowledges,
 are supplied by an Edge Node, are not validated by Sparkplug, and are near-certain to be rendered in
@@ -272,7 +272,7 @@ or DCMD to a Sparkplug Descriptor can request a shelf on any alarm that Descript
 access control this chapter describes is granted by topic, so it cannot separate a ShelveAlarm
 request from any other command on the same Descriptor: the right to command an Edge Node includes
 the right to silence it. An Edge Node or Device may bound this by enforcing a maximum shelf
-duration, which the link:#payloads_p_alarms[Alarms] section permits, and the alarm's shelved,
+duration, which the <<payloads_p_alarms,Alarms>> section permits, and the alarm's shelved,
 shelf_expiration and shelved_by members report a shelf to every consuming application, so a
 suppression is visible rather than silent.
 
