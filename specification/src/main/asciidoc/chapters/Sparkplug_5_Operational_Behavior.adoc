@@ -2086,6 +2086,13 @@ NREBIRTH  and DREBIRTH payload MUST include the current values for all metrics t
 into the existing DATA stream.*#
 * After the new REBIRTH sequence is published, the Edge Node MAY continue sending DATA messages.
 
+Non-normative comment: every bound stated above applies to one Sparkplug Host Application, so
+several of them can each send a Rebirth Request to one Edge Node at about the same time without any
+of them breaking a rule. A Sparkplug Aware MQTT Server bounds the total, delivering one such request
+to an Edge Node at a time, as the
+link:#conformance_sparkplug_aware_mqtt_server_rebirth_coalescing[Coalescing Rebirth Requests] section
+of the Conformance chapter requires. A Sparkplug Compliant MQTT Server delivers every one of them.
+
 Sparkplug commands are used to 'write' to outputs on Sparkplug Edge Nodes or Devices. Often these
 are PLCs or RTUs with writable outputs. NCMD and DCMD messages can be used for these writes. The
 general flow is for a Host Application to send a command message, the Edge Device receives the message
