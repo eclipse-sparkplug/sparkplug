@@ -1194,18 +1194,20 @@ Application.*#
 * [tck-testable tck-id-host-topic-phid-birth-sub-required]#[yellow-background]*[tck-id-host-topic-phid-birth-sub-required] The
 Sparkplug Host Application MUST subscribe to its own spPv4.0/STATE/sparkplug_host_id and the
 appropriate spPv4.0 topic(s) immediately after successfully connecting to the MQTT Server.*#
-** An 'appropriate' spPv4.0 topic could simply be 'spPv4.0/#' when no topic_prefix is in use.
-However, when Edge Nodes publish beneath a topic_prefix it makes sense for a Host Application to
-subscribe beneath that prefix, for example subscribing to 'my/prefix/spPv4.0/#'; the Host
+** An 'appropriate' spPv4.0 topic could simply be `pass:[spPv4.0/#]` when no topic_prefix is in
+use. However, when Edge Nodes publish beneath a topic_prefix it makes sense for a Host Application
+to subscribe beneath that prefix, for example subscribing to `pass:[my/prefix/spPv4.0/#]`; the Host
 Application must know the topic_prefix a priori. A Host Application could even issue a subscription
-to only a single Sparkplug Edge Node using this: '[topic_prefix/]spPv4.0/+/EdgeNode1/#', where the +
-matches the message_type element that now immediately follows the namespace. A Sparkplug Host
-Application could subscribe to a combination of specific topic_prefixes and/or Edge Nodes as well.
-Note that the STATE topic is never prefixed and always remains at 'spPv4.0/STATE/sparkplug_host_id'.
+to only a single Sparkplug Edge Node using this: `pass:[[topic_prefix/\]spPv4.0/+/EdgeNode1/#]`,
+where the `pass:[+]` matches the message_type element that now immediately follows the namespace. A
+Sparkplug Host Application could subscribe to a combination of specific topic_prefixes and/or Edge
+Nodes as well. Note that the STATE topic is never prefixed and always remains at
+`pass:[spPv4.0/STATE/sparkplug_host_id]`.
 ** For dynamic discovery, a Host Application that does not know the topic_prefixes in use in advance
-can subscribe at each prefix depth in turn - 'spPv4.0/#' (no prefix), '+/spPv4.0/#' (a one-level
-prefix), '+/+/spPv4.0/#' (a two-level prefix), '+/+/+/spPv4.0/#' (a three-level prefix), and so on -
-to discover Sparkplug namespaces published beneath any topic_prefix.
+can subscribe at each prefix depth in turn - `pass:[spPv4.0/#]` (no prefix), `pass:[+/spPv4.0/#]` (a
+one-level prefix), `pass:[+/+/spPv4.0/#]` (a two-level prefix), `pass:[+/+/+/spPv4.0/#]` (a
+three-level prefix), and so on - to discover Sparkplug namespaces published beneath any
+topic_prefix.
 * [tck-testable tck-id-host-topic-phid-birth-required]#[yellow-background]*[tck-id-host-topic-phid-birth-required] The
 Sparkplug Host Application MUST publish a Sparkplug Host Application BIRTH message to the MQTT
 Server immediately after successfully subscribing its own spPv4.0/STATE/sparkplug_host_id topic.*#
