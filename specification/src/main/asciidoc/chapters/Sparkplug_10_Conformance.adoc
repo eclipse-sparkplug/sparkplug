@@ -295,10 +295,11 @@ retained NMETA and DMETA messages on their normal Sparkplug topics. NBIRTH and D
 continue to be published with the MQTT retain flag set to false and are not retained.
 
 A Sparkplug Aware MQTT Server is therefore a Sparkplug Compliant MQTT Server that additionally
-enforces the uniqueness of Sparkplug identities among the clients connected to it, as the following
-section requires, and that may offer the optional NDEATH timestamp behavior below. No other behavior
-is required of it, and in particular it is not required to decode a Sparkplug payload unless it
-offers that optional behavior.
+enforces the uniqueness of Sparkplug identities among the clients connected to it and coalesces the
+Rebirth Requests it carries to an Edge Node, as the following sections require, and that may offer
+the optional NDEATH timestamp behavior below. No other behavior is required of it, and in particular
+it is not required to decode a Sparkplug payload: both required behaviors are determined from the
+topic alone.
 
 * [tck-testable tck-id-conformance-mqtt-aware-basic]#[yellow-background]*[tck-id-conformance-mqtt-aware-basic] A
 Sparkplug Aware MQTT Server MUST support all aspects of a Sparkplug Compliant MQTT Server*#
@@ -380,3 +381,49 @@ Node connected to that MQTT Server, which loses its Primary Host Application, an
 Application from performing the corrective republishing that the Operational Behavior chapter
 requires of it, because that too requires a connection. An infrastructure that cannot accept this is
 served by a Sparkplug Compliant MQTT Server, which has no such requirement.
+
+
+[[conformance_sparkplug_aware_mqtt_server_rebirth_coalescing]]
+===== Coalescing Rebirth Requests
+
+The rate at which a Sparkplug Host Application may send Rebirth Requests is bounded by the
+link:#operational_behavior_rebirth[Rebirth Requests] section, but every bound there applies to one
+Host Application: a single outstanding request at a time, a timeout on that request, and a reduced
+rate where a condition persists. None of them bounds the total across Host Applications. Several
+Host Applications that each observe the rules exactly can therefore each send a Rebirth Request to
+one Edge Node at about the same time, most obviously when they start together after an outage and
+each receives a DATA message before any BIRTH. Serving each of them costs the Edge Node a pause in
+DATA publishing and a republication of the current value of every metric it carries.
+
+An MQTT Server is the only participant that sees all of those requests, and because a Rebirth
+Request uses the REBIRTH verb on its own topic, an MQTT Server determines that a message is one from
+the topic alone.
+
+* [tck-testable tck-id-conformance-mqtt-aware-rebirth-coalesce]#[yellow-background]*[tck-id-conformance-mqtt-aware-rebirth-coalesce] While
+a Rebirth Request that a Sparkplug Aware MQTT Server has delivered to an Edge Node is outstanding,
+the MQTT Server MUST NOT deliver another Rebirth Request addressed to that Edge Node.*#
+** Non-normative comment: this changes nothing a Sparkplug Host Application can observe. An NREBIRTH
+names no requester, so a Host Application already cannot tell whether the one it receives answers its
+own Rebirth Request or another Host Application's, and a single NREBIRTH already satisfies every Host
+Application whose request is outstanding, because each of them is subscribed to that Edge Node's
+messages and is delivered it.
+* [tck-testable tck-id-conformance-mqtt-aware-rebirth-outstanding]#[yellow-background]*[tck-id-conformance-mqtt-aware-rebirth-outstanding] A
+Rebirth Request is outstanding at a Sparkplug Aware MQTT Server from the moment the MQTT Server
+delivers it to the Edge Node until the MQTT Server publishes an NREBIRTH, an NBIRTH, or an NDEATH
+for that Edge Node, or until a timeout the MQTT Server defines elapses, whichever happens first.*#
+** Non-normative comment: these are the same events that end a Host Application's outstanding state,
+for the same reasons. The MQTT Server observes them directly, because it delivers them.
+* [tck-testable tck-id-conformance-mqtt-aware-rebirth-timeout]#[yellow-background]*[tck-id-conformance-mqtt-aware-rebirth-timeout] A
+Sparkplug Aware MQTT Server MUST bound the time for which it treats a Rebirth Request as
+outstanding.*#
+** Non-normative comment: without a bound, an Edge Node that never serves the first request would be
+unreachable by any Rebirth Request from any Host Application for as long as its session lasted, which
+is the situation in which reaching it matters most. The specification does not fix the value. A bound
+of the same order as the one a Host Application applies to its own request is the useful choice,
+since a longer one would withhold requests a Host Application has already given up on and reissued.
+
+Non-normative comment: an MQTT Server coalesces Rebirth Requests; it does not answer them. An
+NREBIRTH must carry the current value of every metric, must carry a sequence number that continues
+the Edge Node's DATA stream, and must carry the bd_seq number of the Edge Node's current session.
+Sparkplug retains no value-carrying message, so an MQTT Server holds none of these. Only the Edge
+Node can produce an NREBIRTH, and what an MQTT Server reduces is how many it is asked for.
