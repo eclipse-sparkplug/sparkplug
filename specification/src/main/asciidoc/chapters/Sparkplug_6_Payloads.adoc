@@ -4270,7 +4270,7 @@ Consider the following Sparkplug B payload in the NCMD message shown above:
 ----
 
 The NCMD payload tells the Edge Node to write true to the 'DIGITAL_OUT_1' metric. As a result, the
-DIGITAL_OUT_1 alue should turn true and result in a NDATA message back to the MQTT Server after the
+DIGITAL_OUT_1 value should turn true and result in a NDATA message back to the MQTT Server after the
 DIGITAL_OUT_1 is successfully set to true.
 
 An NCMD message MAY also invoke a strongly typed Command that was included in the NMETA. In this
