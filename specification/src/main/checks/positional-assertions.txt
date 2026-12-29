@@ -1,0 +1,27 @@
+# Normative assertions that refer to their surroundings by position, one tck-id per line.
+# checkAssertionReferences fails on any assertion not listed here, and on a line whose assertion
+# no longer breaks the rule. Reword an assertion, then delete its line. Do not add to this list.
+tck-id-topic-structure
+tck-id-operational-behavior-hid-state-window
+tck-id-operational-behavior-host-application-termination
+tck-id-operational-behavior-historical-rebirth-resume
+tck-id-payloads-metric-component-groups
+tck-id-payloads-quality-severity-valid
+tck-id-payloads-quality-recognized-codes
+tck-id-payloads-alarm-occurrence-members
+tck-id-payloads-alarm-occurrence-members-closed
+tck-id-payloads-alarm-members
+tck-id-payloads-alarm-members-closed
+tck-id-payloads-alarm-reserved-names
+tck-id-payloads-alarm-ack-definition
+tck-id-payloads-alarm-shelve-definition
+tck-id-payloads-alarm-shelve-duration
+tck-id-payloads-defid-hash
+tck-id-payloads-nrebirth-seq-2
+tck-id-payloads-file-single-metric-data
+tck-id-payloads-file-ack-status-metric
+tck-id-payloads-file-ack-error
+tck-id-payloads-json-namespace-encoding
+tck-id-payloads-json-unknown-not-metric
+tck-id-payloads-json-schema-valid
+tck-id-topic-structure-namespace-a
