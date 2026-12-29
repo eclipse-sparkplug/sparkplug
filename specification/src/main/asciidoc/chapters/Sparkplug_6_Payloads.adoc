@@ -3369,6 +3369,68 @@ value in the location_value field of its TypedValue.
 *** Google Protocol Buffer Type: string
 *** Sparkplug enum value: 37
 
+[[payloads_p_datatype_range]]
+==== Datatype Range
+
+Each Sparkplug DataType that denotes a number of a given width represents a defined set of values,
+as the <<payloads_p_datatype_details,Datatype Details>> section states for each one. The
+requirements below state what a publishing application sends and what a consuming application does
+with a value outside that set. They apply in both encodings, and wherever a value carries a
+datatype: a Metric, an element of an array, a DataSet.DataSetValue, a Template.Parameter and a
+PropertyValue.
+
+* [tck-testable tck-id-payloads-datatype-range-publish]#[yellow-background]*[tck-id-payloads-datatype-range-publish] A
+publishing application MUST NOT publish a value that is outside the range of values representable by
+the datatype carried with it. For an array type this applies to every element of the array.*#
+* [tck-testable tck-id-payloads-datatype-range-no-reinterpret]#[yellow-background]*[tck-id-payloads-datatype-range-no-reinterpret] A
+consuming application MUST NOT clamp, truncate or otherwise reinterpret a value that is outside the
+range of its datatype as a value within that range.*#
+* [tck-testable tck-id-payloads-datatype-range-quality]#[yellow-background]*[tck-id-payloads-datatype-range-quality] A
+consuming application that receives a value outside the range of its datatype MUST treat the Metric
+whose value it forms as carrying a value whose quality severity is Bad, as defined in the
+<<payloads_p_quality_severity,Severity>> section, whatever quality that Metric itself carries. This
+applies to the Metric's own value, to an element of an array, to a DataSet.DataSetValue and to a
+Template.Parameter.*#
+* [tck-testable tck-id-payloads-datatype-range-property]#[yellow-background]*[tck-id-payloads-datatype-range-property] A
+consuming application that receives a PropertyValue outside the range of its datatype MUST NOT apply
+that property, and MUST NOT treat the value of the Metric carrying it as Bad on that basis alone.*#
+* [tck-testable tck-id-payloads-datatype-range-payload]#[yellow-background]*[tck-id-payloads-datatype-range-payload] A
+consuming application MUST continue to process the remaining Metrics of a payload that carries a
+value outside the range of its datatype, and MUST NOT treat the payload as malformed on that
+basis.*#
+
+Non-normative comment: the severity is Bad rather than Uncertain because there is no usable value to
+give the application. Uncertain denotes a value that is usable but whose accuracy or currency is in
+doubt, and the requirements above leave nothing within the datatype's range to deliver. Note that
+UncertainSensorNotAccurate is a different condition: it describes a value outside the operating
+range of the sensor that produced it, where the value is still representable by its datatype.
+
+Non-normative comment: no quality code is needed for this condition. Publishing such a value is a
+violation of the first requirement above, so no publishing application has cause to denote it, and
+the <<payloads_p_quality_severity,Severity>> section already requires a consuming application to
+determine whether a value is usable from the severity alone. A consuming application MAY record the
+value it received as diagnostic information, including in the quality_context, provided it does not
+present it as the Metric's value.
+
+Non-normative comment: clamping and truncation are excluded because each produces a plausible value
+that is not the one the publishing application held, and does so without any indication that it
+happened. An application acting on process data is better served by a value marked unusable than by
+a value that is wrong and appears sound.
+
+Non-normative comment: discarding the payload is excluded because it is the more damaging of the two
+failures. One value outside its range costs one Metric; a discarded NBIRTH costs the consuming
+application its entire view of the Edge Node, including the Metrics it could have read.
+
+Non-normative comment: a PropertyValue is metadata about a Metric rather than part of its value,
+which is why a property outside the range of its datatype is dropped rather than applied to the
+value's quality. A Metric whose engineering unit cannot be read still has a value that can be.
+
+Non-normative comment: this section concerns the range of a value and not its encoding. The datatype
+carried with a value determines which field of a TypedValue holds it, and the
+<<payloads_p_datatype_details,Datatype Details>> section names that field for each datatype, so the
+form a value takes on the wire is not in question. What a value of 1000 means in a Metric whose
+datatype is Int8 is.
+
 [[payloads_p_datatype_unrecognized]]
 ==== Unrecognized Datatypes
 
