@@ -1227,7 +1227,7 @@ section.*#
 timestamp metric value MUST be the same timestamp value set in the immediately prior MQTT CONNECT
 packet's Will Message payload.*#
 
-Sparkplug B payloads are not used for encoding in this payload. This allows Host Applications to
+Sparkplug payloads are not used for encoding in this payload. This allows Host Applications to
 work across Sparkplug payload types.
 
 [[death_message_state]]
