@@ -75,18 +75,20 @@ Additional information on Google Protocol Buffers can be found at:
 
 https://developers.google.com/protocol-buffers/
 
-[[payloads_sparkplug_a_mqtt_payload_definition]]
-=== Sparkplug A MQTT Payload Definition
+[[payloads_prior_payload_definitions]]
+=== Prior Sparkplug Payload Definitions
 
-As described in the <<introduction_define_the_mqtt_payload,Introduction Section>> Sparkplug A is
-deprecated and is not included in this document.
+As described in the <<introduction_define_the_mqtt_payload,Introduction Section>>, the 'Sparkplug A'
+and 'Sparkplug B' payload definitions both predate this version of the specification. Sparkplug A is
+deprecated. Neither is defined in this document; for either definition, see the earlier versions of
+the Sparkplug specification that carry it.
 
 [[payloads_sparkplug_p_mqtt_payload_definition]]
 === Sparkplug P MQTT Payload Definition
 
 The goal of Sparkplug is to provide a specification that both OEM device manufactures and
 application developers can use to create rich and interoperable SCADA/IIoT solutions using MQTT as a
-base messaging technology. In the Sparkplug message payload definition, the goal was to create a
+base messaging technology. In the Sparkplug P message payload definition, the goal was to create a
 simple and straightforward binary message encoding that could be used primarily for legacy register
 based process variables (Modbus register value for example).
 
@@ -102,7 +104,24 @@ community Sparkplug provides support for:
 * Historical data
 * File data
 
-The Sparkplug payload definition creates a bandwidth efficient data transport for real time device
+This version of the specification retains all of the above and adds:
+
+* Metric quality, carried as a status code whose severity a consuming application can act on without
+  interpreting the code itself
+* Strongly typed Commands, with a definition published by the Edge Node and request and response
+  messages correlated to each other
+* Alarms, including acknowledgement and shelving
+* Metric definitions published separately from the values reported against them, so that the
+  structure of an Edge Node or Device is available to a Host Application that joins at any time
+* Payload compression
+* File publishing
+* A Location datatype for positional data
+* Better support for more than one Host Application consuming the same Edge Node: a Rebirth
+  answered without restarting the data stream for other consumers, and command responses correlated
+  to the Host Application that issued the request
+* A JSON encoding of the same payload model, published on the spJv4.0 namespace
+
+The Sparkplug P payload definition creates a bandwidth efficient data transport for real time device
 data. For WAN based SCADA/IIoT infrastructures this equates to lower latency data updates while
 minimizing the amount of traffic and therefore cellular and/or VSAT bandwidth required. In
 situations where bandwidth savings is not the primary concern, the efficient use enables higher
@@ -479,8 +498,7 @@ payload contents of each message type in Sparkplug.
 ==== Payload Component Definitions
 
 A Sparkplug payload consists of a series of one or more metrics with metadata surrounding those
-metrics. The 
-following definitions explain the components that make up a payload.
+metrics. The following definitions explain the components that make up a payload.
 
 [[payloads_p_payload]]
 ==== Payload
