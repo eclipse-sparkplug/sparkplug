@@ -2104,7 +2104,7 @@ Non-normative comment: every bound stated above applies to one Sparkplug Host Ap
 several of them can each send a Rebirth Request to one Edge Node at about the same time without any
 of them breaking a rule. A Sparkplug Aware MQTT Server bounds the total, delivering one such request
 to an Edge Node at a time, as the
-link:#conformance_sparkplug_aware_mqtt_server_rebirth_coalescing[Coalescing Rebirth Requests] section
+<<conformance_sparkplug_aware_mqtt_server_rebirth_coalescing,Coalescing Rebirth Requests>> section
 of the Conformance chapter requires. A Sparkplug Compliant MQTT Server delivers every one of them.
 
 Sparkplug commands are used to 'write' to outputs on Sparkplug Edge Nodes or Devices. Often these

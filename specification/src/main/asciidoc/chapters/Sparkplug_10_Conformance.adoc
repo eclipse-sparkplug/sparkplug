@@ -387,7 +387,7 @@ served by a Sparkplug Compliant MQTT Server, which has no such requirement.
 ===== Coalescing Rebirth Requests
 
 The rate at which a Sparkplug Host Application may send Rebirth Requests is bounded by the
-link:#operational_behavior_rebirth[Rebirth Requests] section, but every bound there applies to one
+<<operational_behavior_rebirth,Rebirth Requests>> section, but every bound there applies to one
 Host Application: a single outstanding request at a time, a timeout on that request, and a reduced
 rate where a condition persists. None of them bounds the total across Host Applications. Several
 Host Applications that each observe the rules exactly can therefore each send a Rebirth Request to
