@@ -1264,14 +1264,14 @@ be 'bd_seq' and the value MUST be as defined in the <<payloads_p_state_bd_seq,ST
 Number>> section. One key MUST be 'client_id' and the value MUST be the MQTT Client ID of the MQTT
 session in which the message was published, as defined in the <<payloads_p_state_client_id,STATE
 client_id>> section.*#
-* [tck-testable tck-id-host-topic-phid-death-payload-timestamp-connect]#[yellow-background]*[tck-id-host-topic-phid-death-payload-connect] The
+* [tck-testable tck-id-host-topic-phid-death-payload-timestamp-connect]#[yellow-background]*[tck-id-host-topic-phid-death-payload-timestamp-connect] The
 Death Certificate's used in the MQTT CONNECT packet Will message MUST use a timestamp value that
 represents the current UTC time at the time of the CONNECT packet is sent to the MQTT Server.*#
-* [tck-testable tck-id-host-topic-phid-death-payload-timestamp-disconnect-clean]#[yellow-background]*[tck-id-host-topic-phid-death-payload-disconnect-clean] If
+* [tck-testable tck-id-host-topic-phid-death-payload-timestamp-disconnect-clean]#[yellow-background]*[tck-id-host-topic-phid-death-payload-timestamp-disconnect-clean] If
 a Host Application is disconnecting cleanly using MQTT DISCONNECT packet, the Host Application MUST
 publish a Death Certificate payload before sending the MQTT DISCONNECT packet with the timestamp set
 to the current UTC time the disconnect is occurring.*#
-* [tck-testable tck-id-host-topic-phid-death-payload-timestamp-disconnect-with-no-disconnect-packet]#[yellow-background]*[tck-id-host-topic-phid-death-payload-disconnect-with-no-disconnect-packet] If
+* [tck-testable tck-id-host-topic-phid-death-payload-timestamp-disconnect-with-no-disconnect-packet]#[yellow-background]*[tck-id-host-topic-phid-death-payload-timestamp-disconnect-with-no-disconnect-packet] If
 a Host Application is disconnecting and not using an MQTT DISCONNECT packet, the Host Application
 MUST publish a Death Certificate payload before terminating the MQTT connection with the timestamp
 set to the current UTC time the disconnect is occurring.*#

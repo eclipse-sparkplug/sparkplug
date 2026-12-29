@@ -332,8 +332,84 @@ val checkAnchors by tasks.registering {
     }
 }
 
+/* ******************** normative assertions ******************** */
+
+// A normative assertion is written as
+//     [tck-testable tck-id-x]#[yellow-background]*[tck-id-x] text*#
+// and carries its id twice: in the role, which the tck-audit stylesheet extracts and the TCK reports
+// against, and in the text, which is what a reader of the published document sees. Checks
+// on assertions read the chapter sources through this one function so that they agree on what an
+// assertion is.
+data class Assertion(val site: String, val roleId: String, val shownId: String, val text: String)
+
+fun readAssertions(chapters: File): List<Assertion> {
+    val opening = Regex("""\[tck-(?:not-)?testable (tck-id-[A-Za-z0-9_-]+)]#\[yellow-background]\*\[(tck-id-[A-Za-z0-9_-]+)]""")
+    val marker = Regex("""\[tck-(?:not-)?testable\b""")
+    val found = mutableListOf<Assertion>()
+    val malformed = mutableListOf<String>()
+    var files = 0
+    chapters.walkTopDown().filter { it.isFile && it.extension == "adoc" }.sorted().forEach { f ->
+        files++
+        val lines = f.readLines()
+        lines.forEachIndexed { i, line ->
+            if (!marker.containsMatchIn(line)) return@forEachIndexed
+            val site = "${f.name}:${i + 1}"
+            val m = opening.find(line)
+            if (m == null) { malformed += "$site  does not open in the expected form"; return@forEachIndexed }
+            val body = StringBuilder(line.substring(m.range.last + 1))
+            var j = i
+            while (!body.contains("*#") && j + 1 < lines.size && lines[j + 1].isNotBlank()) {
+                j++
+                body.append(' ').append(lines[j])
+            }
+            val end = body.indexOf("*#")
+            if (end < 0) { malformed += "$site  has no closing *#"; return@forEachIndexed }
+            found += Assertion(site, m.groupValues[1], m.groupValues[2],
+                body.substring(0, end).replace(Regex("\\s+"), " ").trim())
+        }
+    }
+    // An assertion these checks cannot parse is one they silently skip, so it fails here instead. The
+    // empty cases are guarded for the same reason as in checkAnchors: no input satisfies every check.
+    require(files > 0) { "found no .adoc files under $chapters" }
+    if (malformed.isNotEmpty()) {
+        throw GradleException("Normative assertions that could not be parsed (${malformed.size}):\n    " +
+            malformed.joinToString("\n    ") + "\n")
+    }
+    require(found.isNotEmpty()) {
+        "found no normative assertions under $chapters - the assertion markup or this check has changed"
+    }
+    return found
+}
+
+// The TCK reports a failure against the role id. If the id shown in the text differs, a reader who
+// searches the published specification for the id the TCK printed finds nothing.
+val checkAssertionIds by tasks.registering {
+    group = "verification"
+    description = "Fails if a normative assertion shows a different tck-id from the one in its role."
+    val chapters = layout.projectDirectory.dir("src/main/asciidoc/chapters")
+    inputs.dir(chapters)
+    val marker = layout.buildDirectory.file("checks/assertion-ids.ok")
+    outputs.file(marker)
+    doLast {
+        val assertions = readAssertions(chapters.asFile)
+        val differing = assertions.filter { it.roleId != it.shownId }
+        if (differing.isNotEmpty()) {
+            throw GradleException(
+                "Normative assertions whose displayed tck-id differs from the id in their role " +
+                "(${differing.size}). The TCK reports the role id, so the published document must show " +
+                "the same one.\n" +
+                differing.joinToString("") { "\n    ${it.site}\n        role:  ${it.roleId}\n        shown: ${it.shownId}" } +
+                "\n")
+        }
+        val f = marker.get().asFile
+        f.parentFile.mkdirs()
+        f.writeText("${assertions.size} assertions, each showing the id in its role\n")
+    }
+}
+
 tasks.build {
-    dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml, checkDuplicatedEnums, checkAnchors)
+    dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml, checkDuplicatedEnums, checkAnchors,
+        checkAssertionIds)
 }
 
 
