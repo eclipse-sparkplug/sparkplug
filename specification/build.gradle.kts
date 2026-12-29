@@ -416,17 +416,11 @@ val checkAssertionIds by tasks.registering {
 // following MQTT CONNECT packet' mean the next one in a sequence and are left alone, as is 'above'
 // or 'below' used of a quantity. A bare demonstrative ('this packet') cannot be told from ordinary
 // usage and is not matched.
-//
-// Assertions that already break the rule are listed in src/main/checks/positional-assertions.txt.
-// The check fails on any assertion not listed there, and on a listed one that no longer breaks the
-// rule, so the list can only shrink.
 val checkAssertionReferences by tasks.registering {
     group = "verification"
     description = "Fails if a normative assertion refers to its surroundings by position."
     val chapters = layout.projectDirectory.dir("src/main/asciidoc/chapters")
-    val baseline = layout.projectDirectory.file("src/main/checks/positional-assertions.txt")
     inputs.dir(chapters)
-    inputs.file(baseline)
     val marker = layout.buildDirectory.file("checks/assertion-references.ok")
     outputs.file(marker)
     doLast {
@@ -454,31 +448,19 @@ val checkAssertionReferences by tasks.registering {
             breaking[a.roleId] = a.site to hit.value
         }
 
-        val listed = baseline.asFile.readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.toSet()
-        val added = breaking.filterKeys { it !in listed }
-        val stale = listed - breaking.keys
-
-        if (added.isNotEmpty() || stale.isNotEmpty()) {
+        if (breaking.isNotEmpty()) {
             val detail = buildString {
-                if (added.isNotEmpty()) {
-                    append("\n\nAssertions that refer to their surroundings by position (").append(added.size).append("):")
-                    added.forEach { (id, v) -> append("\n    ").append(v.first).append("  ").append(id).append("  '").append(v.second).append("'") }
-                    append("\n  Assertion text is extracted on its own for the TCK, where such a reference points at ")
-                    append("nothing. Name the target instead: a table or section by its title, or an ")
-                    append("<<anchor,Title>> cross-reference.")
-                }
-                if (stale.isNotEmpty()) {
-                    append("\n\nListed in ").append(baseline.asFile.name).append(" but no longer breaking the rule (")
-                    append(stale.size).append("):")
-                    stale.sorted().forEach { append("\n    ").append(it) }
-                    append("\n  Remove these lines from the list.")
-                }
+                append("\n\nAssertions that refer to their surroundings by position (").append(breaking.size).append("):")
+                breaking.forEach { (id, v) -> append("\n    ").append(v.first).append("  ").append(id).append("  '").append(v.second).append("'") }
+                append("\n  Assertion text is extracted on its own for the TCK, where such a reference points at ")
+                append("nothing. Name the target instead: a table or section by its title, or an ")
+                append("<<anchor,Title>> cross-reference.")
             }
             throw GradleException("Normative assertions must stand on their own.$detail\n")
         }
         val f = marker.get().asFile
         f.parentFile.mkdirs()
-        f.writeText("${assertions.size} assertions, ${breaking.size} known positional references, no new ones\n")
+        f.writeText("${assertions.size} assertions, none referring to its surroundings by position\n")
     }
 }
 

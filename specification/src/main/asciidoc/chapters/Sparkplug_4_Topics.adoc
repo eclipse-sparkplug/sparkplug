@@ -32,7 +32,8 @@ not to get so verbose as to negatively impact bandwidth/time sensitive data exch
 === Topic Namespace Elements
 
 [tck-testable tck-id-topic-structure]#[yellow-background]*[tck-id-topic-structure] All MQTT clients
-using the Sparkplug specification MUST use the following topic namespace structure:*#
+using the Sparkplug specification MUST use the topic namespace structure
+'[topic_prefix/]namespace/message_type/edge_node_id/[device_tokens]'.*#
 
   [topic_prefix/]namespace/message_type/edge_node_id/[device_tokens]
 
@@ -62,7 +63,8 @@ the optional topic_prefix, and it identifies both the structure of the remaining
 the encoding of the associated payload.*#
 
 [tck-testable tck-id-topic-structure-namespace-a]#[yellow-background]*[tck-id-topic-structure-namespace-a] The
-UTF-8 string constant for the namespace element MUST be one of the two valid Sparkplug namespaces:*#
+UTF-8 string constant for the namespace element MUST be one of the two valid Sparkplug namespaces,
+'spPv4.0' or 'spJv4.0'.*#
 
   spPv4.0
   spJv4.0
