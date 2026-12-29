@@ -200,18 +200,18 @@ permission. Title to copyright in this document will at all times remain with co
 
 This specification is split into the following chapters and appendices:
 
-* link:#introduction[Chapter 1 - Introduction]
-* link:#principles[Chapter 2 - Principles]
-* link:#components[Chapter 3 - Sparkplug Architecture and Infrastructure Components]
-* link:#topics[Chapter 4 - Topics and Messages]
-* link:#operational_behavior[Chapter 5 - Operational Behavior]
-* link:#payloads[Chapter 6 - Payloads]
-* link:#security[Chapter 7 - Security]
-* link:#high_availability[Chapter 8 - High Availability]
-* link:#acknowledgements[Chapter 9 - Acknowledgements]
-* link:#conformance[Chapter 10 - Conformance]
-* link:#appendix_a[Appendix A - Open Source Software]
-* link:#appendix_b[Appendix B - List of Normative Statements]
+* <<introduction,Chapter 1 - Introduction>>
+* <<principles,Chapter 2 - Principles>>
+* <<components,Chapter 3 - Sparkplug Architecture and Infrastructure Components>>
+* <<topics,Chapter 4 - Topics and Messages>>
+* <<operational_behavior,Chapter 5 - Operational Behavior>>
+* <<payloads,Chapter 6 - Payloads>>
+* <<security,Chapter 7 - Security>>
+* <<high_availability,Chapter 8 - High Availability>>
+* <<acknowledgements,Chapter 9 - Acknowledgements>>
+* <<conformance,Chapter 10 - Conformance>>
+* <<appendix_a,Appendix A - Open Source Software>>
+* <<appendix_b,Appendix B - List of Normative Statements>>
 
 [[introduction_terminology]]
 === Terminology
@@ -231,7 +231,7 @@ plantuml::{assetsdir}assets/plantuml/infrastructure-components.puml[format=svg, 
 Program or device that acts as an intermediary between Clients which publish Application Messages 
 and Clients which have made Subscriptions[MQTTV5-1.2]. MQTT enabled infrastructure requires that one 
 or more MQTT Servers are present in the infrastructure. An MQTT Server must be compatible with the 
-requirements outlined in the link:#conformance[Conformance Section]. In addition, it must be sized 
+requirements outlined in the <<conformance,Conformance Section>>. In addition, it must be sized 
 to properly manage all MQTT message traffic.
 
 One can implement the use (if required) of multiple MQTT servers for redundancy, high availability,
@@ -274,7 +274,7 @@ application.
 A Sparkplug Device is identified within its Edge Node by the device_tokens carried on its
 Device-scoped ('D') messages. Earlier versions of Sparkplug used a dedicated device_id topic element
 for this purpose. That element has been replaced by the device_tokens (see the
-link:#topics_device_tokens_element[device_tokens Element]).
+<<topics_device_tokens_element,device_tokens Element>>).
 
 [[introduction_mqtt_sparkplug_enabled_component]]
 ===== MQTT/Sparkplug Enabled Component
@@ -319,7 +319,7 @@ make decisions based on whether or not the Primary Host Application is online or
 an Edge Node may store data at the edge until a Primary Host Application comes back online. When the
 Primary Host Application publishes a new STATE message denoting it is online, the Edge Node can
 resume publishing data and also flush any historical data that it may have stored while offline, as
-described in the link:#operational_behavior_historical_backlog[Delivering a Backlog] section.
+described in the <<operational_behavior_historical_backlog,Delivering a Backlog>> section.
 
 In a traditional SCADA system the SCADA Host would be the Primary Host Application. With this same 
 concept in mind, there can only be one Primary Host Application configured in an Edge Node as a 
@@ -336,7 +336,7 @@ Edge Node Descriptor and the Device Descriptor. These are defined as the followi
 * Topic Prefix
 ** [tck-testable tck-id-intro-topic-prefix-string]#[yellow-background]*[tck-id-intro-topic-prefix-string]
 The Topic Prefix is optional and, when present, MUST be a UTF-8 string of one or more MQTT topic
-levels used as part of the Sparkplug topics as defined in the link:#topics[Topics Section].*#
+levels used as part of the Sparkplug topics as defined in the <<topics,Topics Section>>.*#
 ** [tck-testable tck-id-intro-topic-prefix-chars]#[yellow-background]*[tck-id-intro-topic-prefix-chars]
 Because the Topic Prefix is used in MQTT topic strings each level of the Topic Prefix MUST only
 contain characters allowed for MQTT topics per the MQTT Specification.*#
@@ -346,7 +346,7 @@ use-case.
 * Edge Node ID
 ** [tck-testable tck-id-intro-edge-node-id-string]#[yellow-background]*[tck-id-intro-edge-node-id-string]
 The Edge Node ID MUST be a  UTF-8 string and used as part of the Sparkplug topics as defined in the
-link:#topics[Topics Section].*#
+<<topics,Topics Section>>.*#
 ** [tck-testable tck-id-intro-edge-node-id-chars]#[yellow-background]*[tck-id-intro-edge-node-id-chars]
 Because the Edge Node ID is used in MQTT topic strings the Edge Node ID MUST only contain characters
 allowed for MQTT topics per the MQTT Specification.*#
@@ -356,7 +356,7 @@ the context of the Topic Prefix under which it exists.
 ** [tck-testable tck-id-intro-device-tokens-string]#[yellow-background]*[tck-id-intro-device-tokens-string]
 The device_tokens MUST be present on Device ('D') message types and MUST NOT be present on Edge Node
 ('N') message types. When present they MUST be one or more MQTT topic levels, each a UTF-8 string,
-used as part of the Sparkplug topics as defined in the link:#topics[Topics Section].*#
+used as part of the Sparkplug topics as defined in the <<topics,Topics Section>>.*#
 ** [tck-testable tck-id-intro-device-tokens-chars]#[yellow-background]*[tck-id-intro-device-tokens-chars]
 Because the device_tokens are used in MQTT topic strings each level of the device_tokens MUST only
 contain characters allowed for MQTT topics per the MQTT Specification.*#
@@ -426,7 +426,7 @@ is used to generate the code for each specific language.
 
 In addition to Protobuf datatypes and native programming language datatypes there are also
 'Sparkplug datatypes'. These are defined in the
-link:#payloads_p_google_protocol_buffer_schema[Sparkplug Protobuf Schema]. These datatypes are those
+<<payloads_p_google_protocol_buffer_schema,Sparkplug Protobuf Schema>>. These datatypes are those
 that are used for Sparkplug Metrics. Every Metric must include a Sparkplug Datatype in the NMETA or
 DMETA message depending on whether the Metric is a 'Node level' or 'Device level' metric. Each of
 the Sparkplug Datatypes is then represented by a Google Protobuf datatype.
@@ -456,7 +456,7 @@ Information technology — Message Queuing Telemetry Transport (MQTT) v3.1.1
 === Consolidated List of Normative Statements
 
 A list of all normative statements made in the Sparkplug specification document can be found in
-link:#appendix_b[Appendix B].
+<<appendix_b,Appendix B>>.
 
 [[introduction_security]]
 === Security
@@ -513,4 +513,4 @@ shown here*.
 In addition to leveraging MQTT v3.1.1 [MQTTV311] and MQTT v5.0 [MQTTV50] standards, the Sparkplug
 Specification leverages as much open source development tooling and data encoding as possible. Many
 different open source organizations, projects, and ideas were used in the development of the
-Sparkplug Specification. More information on these can be found in link:#appendix_a[Appendix A]
+Sparkplug Specification. More information on these can be found in <<appendix_a,Appendix A>>

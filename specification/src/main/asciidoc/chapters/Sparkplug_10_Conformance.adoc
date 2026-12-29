@@ -30,7 +30,7 @@ specification that applies to that profile.*#
 * [tck-not-testable tck-id-conformance-profile-subject]#[yellow-background]*[tck-id-conformance-profile-subject] A
 normative statement whose subject names a Sparkplug application type applies to every implementation
 of that type.*#
-** Non-normative comment: the consolidated list in link:#appendix_b[Appendix B] is a convenience and
+** Non-normative comment: the consolidated list in <<appendix_b,Appendix B>> is a convenience and
 is not itself normative. The statement as it appears in the chapter that makes it governs.
 
 Some capabilities this specification defines are optional, and the requirements governing them apply
@@ -70,7 +70,7 @@ using a Sparkplug namespace, either spPv4.0/# or spJv4.0/#. Edge Nodes typically
 physical devices to gather data and also write to device outputs.
 
 Sparkplug defines two payload encodings, as described in the
-link:#payloads_json_encoding_selection[Encoding Selection] section. An Edge Node is not required to
+<<payloads_json_encoding_selection,Encoding Selection>> section. An Edge Node is not required to
 implement both.
 
 * [tck-testable tck-id-conformance-edge-node-encoding-one]#[yellow-background]*[tck-id-conformance-edge-node-encoding-one] A
@@ -95,7 +95,7 @@ conformant manner.
 * [tck-testable tck-id-conformance-edge-node-command-response]#[yellow-background]*[tck-id-conformance-edge-node-command-response] A
 Sparkplug Edge Node that includes Command metrics in its NMETA or DMETA MUST respond to command
 requests with NRESP or DRESP command responses as defined in the
-link:#operational_behavior_commands_typed[Typed Commands and Command Responses Section].*#
+<<operational_behavior_commands_typed,Typed Commands and Command Responses Section>>.*#
 * [tck-testable tck-id-conformance-edge-node-nmeta]#[yellow-background]*[tck-id-conformance-edge-node-nmeta] A
 Sparkplug Edge Node MUST publish an NMETA describing its own metric structure and a DMETA describing
 each of its Devices' metric structures, following all NMETA/DMETA topic and payload requirements.*#
@@ -114,7 +114,7 @@ Node that does so must do so in a conformant manner.
 Sparkplug Edge Node that publishes values it buffered while it had no MQTT Server connection, or
 while a Primary Host Application it is configured to use was offline, MUST publish them as defined
 in the
-link:#operational_behavior_historical_backlog[Delivering a Backlog] section.*#
+<<operational_behavior_historical_backlog,Delivering a Backlog>> section.*#
 
 Reporting alarms is optional. An Edge Node that does so must do so in a conformant manner. The
 requirements below are written against what an Edge Node publishes rather than against whether it
@@ -125,7 +125,7 @@ not: an Edge Node reports alarms when it publishes an Alarm Template Definition 
 Sparkplug Edge Node that publishes an Alarm Template Definition in its NMETA MUST publish there
 every Template Definition its alarm metrics reference, each of which MUST be the Alarm or
 AlarmOccurrence Definition, or a Definition derived from one of them, with the members and DataTypes
-the link:#payloads_p_alarms[Alarms] section requires.*#
+the <<payloads_p_alarms,Alarms>> section requires.*#
 * [tck-testable tck-id-conformance-edge-node-alarm-metrics]#[yellow-background]*[tck-id-conformance-edge-node-alarm-metrics] A
 Sparkplug Edge Node that publishes an Alarm Template Definition MUST report each named alarm as a
 metric whose value is an Alarm Template Instance, declared in the NMETA or DMETA that describes the
@@ -133,14 +133,14 @@ Sparkplug Descriptor carrying it.*#
 * [tck-not-testable tck-id-conformance-edge-node-alarm-complete]#[yellow-background]*[tck-id-conformance-edge-node-alarm-complete] A
 Sparkplug Edge Node that publishes an Alarm Template Definition MUST be able to enumerate every
 outstanding occurrence for a Sparkplug Descriptor when it publishes a BIRTH or a REBIRTH for that
-Descriptor, and MUST apply the rules in the link:#operational_behavior_alarms_birth[Alarms in BIRTH
-Messages] section, including the prohibition on publishing an Alarm Template Definition at all where
+Descriptor, and MUST apply the rules in the <<operational_behavior_alarms_birth,Alarms in BIRTH
+Messages>> section, including the prohibition on publishing an Alarm Template Definition at all where
 it cannot.*#
 * [tck-testable tck-id-conformance-edge-node-alarm-commands]#[yellow-background]*[tck-id-conformance-edge-node-alarm-commands] A
 Sparkplug Edge Node that declares an AcknowledgeAlarm or a ShelveAlarm Command Definition MUST
-declare it with the arguments and results the link:#payloads_p_alarm_commands[Alarm Commands]
+declare it with the arguments and results the <<payloads_p_alarm_commands,Alarm Commands>>
 section requires, and MUST respond to requests for it as the
-link:#operational_behavior_commands_typed[Typed Commands and Command Responses] section defines.*#
+<<operational_behavior_commands_typed,Typed Commands and Command Responses>> section defines.*#
 
 [[conformance_sparkplug_host_application]]
 ==== Sparkplug Host Application
@@ -154,8 +154,8 @@ A Sparkplug Host Application is not required to consume an entire Sparkplug name
 Application that is interested in a single Sparkplug Device, or in a handful of them, may narrow its
 subscriptions accordingly. Such a Host Application is conformant only if it also meets the
 requirements in the
-link:#operational_behavior_host_application_partial_subscriptions[Host Applications with Partial
-Subscriptions] section, which cover the subscriptions it must still hold (in particular the NBIRTH,
+<<operational_behavior_host_application_partial_subscriptions,Host Applications with Partial
+Subscriptions>> section, which cover the subscriptions it must still hold (in particular the NBIRTH,
 NREBIRTH, and NDEATH of every Edge Node reporting a Device of interest, which carry the Edge Node
 state that encapsulates the state of its Devices) and its use of the descriptor sequence number in
 place of the Edge-Node-wide sequence number.
@@ -193,12 +193,12 @@ must do so in a conformant manner.
 * [tck-testable tck-id-conformance-host-command-request]#[yellow-background]*[tck-id-conformance-host-command-request] A
 Sparkplug Host Application that invokes a Command MUST send the command request and process the
 NRESP or DRESP command response as defined in the
-link:#operational_behavior_commands_typed[Typed Commands and Command Responses Section].*#
+<<operational_behavior_commands_typed,Typed Commands and Command Responses Section>>.*#
 * [tck-testable tck-id-conformance-host-nmeta-resolve]#[yellow-background]*[tck-id-conformance-host-nmeta-resolve] A
 Sparkplug Host Application MUST resolve metrics in an NBIRTH/DBIRTH/NDATA/DDATA (whether identified
 by alias or by name) against the metric definitions in the NMETA/DMETA sharing the same definition
 identifier, other than file publish metrics, which the
-link:#payloads_p_file_publishing[File Publishing] section exempts.*#
+<<payloads_p_file_publishing,File Publishing>> section exempts.*#
 * [tck-testable tck-id-conformance-host-nmeta-missing]#[yellow-background]*[tck-id-conformance-host-nmeta-missing] If
 a Host Application receives a value message whose definition identifier does not match a known
 NMETA/DMETA, it MUST obtain the matching metadata (from the retained NMETA/DMETA message on its
@@ -223,7 +223,7 @@ Support for the Document datatype is required of a Host Application.
 
 * [tck-testable tck-id-conformance-host-document]#[yellow-background]*[tck-id-conformance-host-document] A
 Sparkplug Host Application MUST accept a Metric whose datatype is Document and MUST apply the
-requirements the link:#payloads_p_document[Document] section places on a consuming application to
+requirements the <<payloads_p_document,Document>> section places on a consuming application to
 it.*#
 ** Non-normative comment: a Document is the only datatype whose value a Host Application parses
 rather than reads, so it is the only one a Host Application could plausibly decline to implement.
@@ -231,7 +231,7 @@ Allowing it to would make an Edge Node's choice of datatype determine which Host
 consume that Edge Node, which is the property the encoding requirements above exist to prevent.
 ** Non-normative comment: bounding the parse is not the same as declining to support the datatype.
 A Host Application that refuses an oversized or deeply nested document, as the
-link:#payloads_p_document[Document] section permits, still reports the metric and still processes
+<<payloads_p_document,Document>> section permits, still reports the metric and still processes
 the rest of the payload, and is conformant. One that discards Document metrics, or the payloads
 carrying them, is not.
 
@@ -247,13 +247,13 @@ Host Application that keys its alarm state by alarm rather than by occurrence id
 them, and would silently lose all but one.
 * [tck-not-testable tck-id-conformance-host-alarm-close]#[yellow-background]*[tck-id-conformance-host-alarm-close] A
 Sparkplug Host Application that consumes alarms MUST apply the rules in the
-link:#operational_behavior_alarms_birth[Alarms in BIRTH Messages] and
-link:#operational_behavior_alarms_stale[Alarms and STALE Quality] sections, so that a BIRTH or a
+<<operational_behavior_alarms_birth,Alarms in BIRTH Messages>> and
+<<operational_behavior_alarms_stale,Alarms and STALE Quality>> sections, so that a BIRTH or a
 REBIRTH ends the occurrences it does not carry and the STALE quality does not.*#
 * [tck-testable tck-id-conformance-host-alarm-ack]#[yellow-background]*[tck-id-conformance-host-alarm-ack] A
 Sparkplug Host Application that acknowledges an alarm occurrence MUST do so by invoking the
 AcknowledgeAlarm Command the Edge Node or Device declares, including a correlation_id as the
-link:#operational_behavior_commands_typed[Typed Commands and Command Responses] section requires.*#
+<<operational_behavior_commands_typed,Typed Commands and Command Responses>> section requires.*#
 * [tck-testable tck-id-conformance-host-alarm-shelve]#[yellow-background]*[tck-id-conformance-host-alarm-shelve] A
 Sparkplug Host Application that shelves an alarm MUST do so by invoking the ShelveAlarm Command with
 a duration, and MUST end a shelf by invoking it with a duration_ns of zero.*#
