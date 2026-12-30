@@ -1276,7 +1276,63 @@ property's datatype, and the value may be omitted altogether if the is_null flag
 |readOnly
 |_bool_
 |True or False
+
+|engLow
+|_the datatype of the Metric_
+|The low end of the Metric's engineering range
+
+|engHigh
+|_the datatype of the Metric_
+|The high end of the Metric's engineering range
+
+|description
+|_string_
+|A human readable description of the Metric
 |===
+
+The requirements below apply to a property published under one of these key names. A property
+published under any other key name is outside the scope of this section.
+
+* [tck-testable tck-id-payloads-well-known-engrange-datatype]#[yellow-background]*[tck-id-payloads-well-known-engrange-datatype] An
+engLow or engHigh property MUST carry the datatype of the Metric it describes.*#
+* [tck-testable tck-id-payloads-well-known-engrange-numeric]#[yellow-background]*[tck-id-payloads-well-known-engrange-numeric] An
+engLow or engHigh property MUST NOT be published on a Metric whose datatype is not one of Int8,
+Int16, Int32, Int64, UInt8, UInt16, UInt32, UInt64, Float, or Double.*#
+** Non-normative comment: the array datatypes are out of scope. An engineering range describes a
+single process variable, and a Metric carrying an array of them has no one range to describe.
+* [tck-testable tck-id-payloads-well-known-engrange-independent]#[yellow-background]*[tck-id-payloads-well-known-engrange-independent] Either
+of engLow and engHigh MAY be published without the other, and a consuming application MUST NOT
+require both in order to use either.*#
+* [tck-testable tck-id-payloads-well-known-engrange-order]#[yellow-background]*[tck-id-payloads-well-known-engrange-order] Where
+both engLow and engHigh are published for a Metric, engLow SHOULD be less than or equal to
+engHigh.*#
+* [tck-not-testable tck-id-payloads-well-known-engrange-precision]#[yellow-background]*[tck-id-payloads-well-known-engrange-precision] A
+consuming application MUST retain and compare engLow and engHigh in the datatype they carry, and
+MUST NOT convert either to a representation that cannot represent it exactly.*#
+* [tck-testable tck-id-payloads-well-known-engrange-informational]#[yellow-background]*[tck-id-payloads-well-known-engrange-informational] A
+consuming application MUST NOT reject, clamp or otherwise alter a Metric's value because that value
+is outside the range given by engLow and engHigh, and MUST NOT treat the value as being of any
+lesser quality on that basis.*#
+* [tck-testable tck-id-payloads-well-known-description-type]#[yellow-background]*[tck-id-payloads-well-known-description-type] A
+description property MUST carry the String datatype.*#
+
+Non-normative comment: the engineering range is informational. It is the range over which a value is
+expected to sit, which an application uses to scale an axis, a gauge or a bar graph, and a value
+outside it is still a valid value that the publishing application genuinely holds. A value outside
+the range of the Metric's *datatype* is a different matter, and is the subject of the Datatype
+Range section.
+
+Non-normative comment: the requirement to retain the bounds in their own datatype matters at the
+extremes of the 64-bit types. For a Metric whose datatype is UInt64, engLow of 9007199254740992 and
+engHigh of 9007199254740993 are distinct values, and an application that holds either as an
+IEEE 754 double collapses them to the same number, because they differ by one above the double's
+2^53 limit of exactly representable integers.
+
+Non-normative comment: a description property is a human readable description of the Metric, of the
+kind an application shows as a tooltip or a column heading. It is not the MetaData description
+field, which the <<payloads_p_metadata,MetaData>> section defines as a freeform field that may carry
+JSON, XML or any other content agreed between a publishing and a consuming application. An
+application that displays a description to a person reads this property.
 
 [[payloads_p_propertysetlist]]
 ==== PropertySetList
