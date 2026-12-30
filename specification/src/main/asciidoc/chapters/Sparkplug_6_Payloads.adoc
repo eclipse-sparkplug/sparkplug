@@ -25,11 +25,12 @@ payload at all, to a maximum of 256MB. But for applications within a known solut
 using MQTT the payload representation does need to be defined.
 
 This section of the Eclipse Sparkplug specification defines how MQTT Sparkplug payloads are encoded
-and the data that is required. Sparkplug supports multiple payloads encoding definitions. There is
-an 'A' payload format as well as a 'B' payload format. As described in the
-<<introduction_define_the_mqtt_payload,Introduction Section>> Sparkplug A is deprecated and is
-not included in this document. This section will only cover the details of the Sparkplug 'B' payload
-format.
+and the data that is required. Sparkplug has defined several payload encoding schemes over its
+history: 'Sparkplug A', 'Sparkplug B', and the 'Sparkplug P' scheme defined by this version of the
+specification. As described in the <<introduction_define_the_mqtt_payload,Introduction Section>>,
+Sparkplug A and Sparkplug B predate this specification and are not included in this document. This
+section covers the Sparkplug P payload format, published on the spPv4.0 namespace, and the JSON
+encoding of the same payload model published on the spJv4.0 namespace.
 
 The majority of devices connecting into next generation IIoT infrastructures are legacy equipment
 using poll/response protocols. This means we must take in account register based data from devices
@@ -74,25 +75,27 @@ Additional information on Google Protocol Buffers can be found at:
 
 https://developers.google.com/protocol-buffers/
 
-[[payloads_sparkplug_a_mqtt_payload_definition]]
-=== Sparkplug A MQTT Payload Definition
+[[payloads_prior_payload_definitions]]
+=== Prior Sparkplug Payload Definitions
 
-As described in the <<introduction_define_the_mqtt_payload,Introduction Section>> Sparkplug A is
-deprecated and is not included in this document.
+As described in the <<introduction_define_the_mqtt_payload,Introduction Section>>, the 'Sparkplug A'
+and 'Sparkplug B' payload definitions both predate this version of the specification. Sparkplug A is
+deprecated. Neither is defined in this document; for either definition, see the earlier versions of
+the Sparkplug specification that carry it.
 
-[[payloads_sparkplug_b_mqtt_payload_definition]]
-=== Sparkplug B MQTT Payload Definition
+[[payloads_sparkplug_p_mqtt_payload_definition]]
+=== Sparkplug P MQTT Payload Definition
 
 The goal of Sparkplug is to provide a specification that both OEM device manufactures and
 application developers can use to create rich and interoperable SCADA/IIoT solutions using MQTT as a
-base messaging technology. In the Sparkplug B message payload definition, the goal was to create a
+base messaging technology. In the Sparkplug P message payload definition, the goal was to create a
 simple and straightforward binary message encoding that could be used primarily for legacy register
 based process variables (Modbus register value for example).
 
-The Sparkplug B MQTT payload format has come about based on the feedback from many system
+The Sparkplug MQTT payload format has come about based on the feedback from many system
 integrators and end users who wanted to be able to natively support a much richer data model within
 the MQTT infrastructures that they were designing and deploying. Using the feedback from the user
-community Sparkplug B provides support for:
+community Sparkplug provides support for:
 
 * Complex data types using templates
 * Datasets
@@ -101,7 +104,24 @@ community Sparkplug B provides support for:
 * Historical data
 * File data
 
-The Sparkplug B payload definition creates a bandwidth efficient data transport for real time device
+This version of the specification retains all of the above and adds:
+
+* Metric quality, carried as a status code whose severity a consuming application can act on without
+  interpreting the code itself
+* Strongly typed Commands, with a definition published by the Edge Node and request and response
+  messages correlated to each other
+* Alarms, including acknowledgement and shelving
+* Metric definitions published separately from the values reported against them, so that the
+  structure of an Edge Node or Device is available to a Host Application that joins at any time
+* Payload compression
+* File publishing
+* A Location datatype for positional data
+* Better support for more than one Host Application consuming the same Edge Node: a Rebirth
+  answered without restarting the data stream for other consumers, and command responses correlated
+  to the Host Application that issued the request
+* A JSON encoding of the same payload model, published on the spJv4.0 namespace
+
+The Sparkplug P payload definition creates a bandwidth efficient data transport for real time device
 data. For WAN based SCADA/IIoT infrastructures this equates to lower latency data updates while
 minimizing the amount of traffic and therefore cellular and/or VSAT bandwidth required. In
 situations where bandwidth savings is not the primary concern, the efficient use enables higher
@@ -110,8 +130,8 @@ field. It is also ideal for LAN based SCADA infrastructures equating to higher t
 time data to consumer applications without requiring extreme networking topologies and/or equipment.
 
 There are many data encoding technologies available that can all be used in conjunction with MQTT. 
-Sparkplug B selected an existing, open, and highly available encoding scheme that efficiently
-encodes register based process variables. The encoding technology selected for Sparkplug B is Google
+Sparkplug P selected an existing, open, and highly available encoding scheme that efficiently
+encodes register based process variables. The encoding technology selected for Sparkplug P is Google
 Protocol Buffers.
 
 [[payloads_p_google_protocol_buffer_schema]]
@@ -402,10 +422,10 @@ message Payload {
 [[payloads_p_payload_metric_naming_convention]]
 ==== Payload Metric Naming Convention
 
-For the remainder of this document JSON will be used to represent components of a Sparkplug B
+For the remainder of this document JSON will be used to represent components of a Sparkplug P
 payload. It is important to note that the payload is a binary encoding and is not actually JSON.
 However, JSON representation is used in this document to represent the payloads in a way that is
-easy to read. For example, a simple Sparkplug B payload with a single metric can be represented in
+easy to read. For example, a simple Sparkplug payload with a single metric can be represented in
 JSON as follows:
 
 ----
@@ -429,7 +449,7 @@ JSON as follows:
 }
 ----
 
-A simple Sparkplug B payload with values would be represented as follows:
+A simple Sparkplug payload with values would be represented as follows:
 
 ----
 {
@@ -465,19 +485,19 @@ Topic Namespace, consuming applications can organize metrics in the same hierarc
 .Figure 9 – Payload Metric Folder Structure
 plantuml::{assetsdir}assets/plantuml/payload-metric-folder-structure.puml[format=svg, alt="Payload Metric Folder Structure"]
 
-[[payloads_p_sparkplug_bv1_0_payload_components]]
-==== Sparkplug B v1.0 Payload Components
+[[payloads_p_sparkplug_payload_components]]
+==== Sparkplug Payload Components
 
 The Sparkplug specification <<topics,Topics Section>> defines the Topic Namespace that Sparkplug
 uses to publish and subscribe between Edge Nodes and Host Applications within the MQTT
 infrastructure. Using that Topic Namespace, this section of the specification defines the actual
-payload contents of each message type in Sparkplug B v1.0.
+payload contents of each message type in Sparkplug.
 
 [[payloads_p_payload_component_definitions]]
 ==== Payload Component Definitions
 
-Sparkplug B consists of a series of one or more metrics with metadata surrounding those metrics. The 
-following definitions explain the components that make up a payload.
+A Sparkplug payload consists of a series of one or more metrics with metadata surrounding those
+metrics. The following definitions explain the components that make up a payload.
 
 [[payloads_p_payload]]
 ==== Payload
@@ -848,7 +868,7 @@ scalar values says so in its own section, without repeating this list.
 [[payloads_p_metric]]
 ==== Metric
 
-A Sparkplug B metric is a core component of data in the payload. It represents a key, value,
+A Sparkplug metric is a core component of data in the payload. It represents a key, value,
 timestamp, and datatype along with metadata used to describe the information it contains. These also
 represent 'tags' in classic SCADA systems. It includes the components below, and every one of them
 belongs to exactly one of four groups. Which message types a component may appear in follows from
@@ -1049,7 +1069,7 @@ the metric came from.*#
 Transient metrics can be considered those that are of interest to a host application(s) but should
 not be stored in a historian.
 * *is_null*
-** This is a Boolean flag which denotes whether this metric has a null value. This is Sparkplug B’s 
+** This is a Boolean flag which denotes whether this metric has a null value. This is Sparkplug’s 
 mechanism of explicitly denoting a metric’s value is actually null.
 * *metadata*
 ** This is a MetaData object associated with the metric for dealing with more complex datatypes.
@@ -1185,7 +1205,7 @@ application needs in order to act.
 [[payloads_p_metadata]]
 ==== MetaData
 
-A Sparkplug B MetaData object is used to describe different types of binary data. These are optional
+A Sparkplug MetaData object is used to describe different types of binary data. These are optional
 and includes the following components.
 
 * *is_multi_part*
@@ -1216,7 +1236,7 @@ publisher and the subscriber.
 [[payloads_p_propertyset]]
 ==== PropertySet
 
-A Sparkplug B PropertySet object is used with a metric to add custom properties to the object. The 
+A Sparkplug PropertySet object is used with a metric to add custom properties to the object. The 
 PropertySet is a map expressed as two arrays of equal size, one containing the keys and one
 containing the values. It includes the following components.
 
@@ -1234,7 +1254,7 @@ array of values in a PropertySet MUST contain the same number of items that are 
 [[payloads_p_propertyvalue]]
 ==== PropertyValue
 
-A Sparkplug B PropertyValue object is used to encode the value and datatype of the value of a
+A Sparkplug PropertyValue object is used to encode the value and datatype of the value of a
 property in a PropertySet. It includes the following components.
 
 * *datatype*
@@ -1336,7 +1356,7 @@ application that displays a description to a person reads this property.
 [[payloads_p_propertysetlist]]
 ==== PropertySetList
 
-A Sparkplug B PropertySetList object is an array of PropertySet objects. It includes the following 
+A Sparkplug PropertySetList object is an array of PropertySet objects. It includes the following 
 components.
 
 * *propertyset*
@@ -1440,7 +1460,7 @@ See the <<payloads_json_dataset,DataSet>> section of the JSON encoding.
 [[payloads_p_template]]
 ==== Template
 
-A Sparkplug B Template is used for encoding complex datatypes in a payload. It is a type of metric
+A Sparkplug Template is used for encoding complex datatypes in a payload. It is a type of metric
 and can be used to create custom datatype definitions and instances. These are also sometimes
 referred to as 'User Defined Types' or UDTs. There are two types of Templates.
 
@@ -1837,7 +1857,7 @@ the members it will eventually need.
 [[payloads_p_template_parameter]]
 ==== Template.Parameter
 
-A Sparkplug B Template.Parameter is a metadata field for a Template. This can be used to represent 
+A Sparkplug Template.Parameter is a metadata field for a Template. This can be used to represent 
 parameters that are common across a Template Definition but the values are unique to the Template
 instances. It includes the following components.
 
@@ -2043,7 +2063,7 @@ produced it.
 [[payloads_p_status]]
 ==== Status
 
-A Sparkplug B Status object represents the outcome of a command invocation and is included in a
+A Sparkplug Status object represents the outcome of a command invocation and is included in a
 Command Response. It includes the following components.
 
 * *code*
@@ -3540,7 +3560,7 @@ definitions, which costs it nothing it had: it cannot interpret the Metric in qu
 [[payloads_payload_representation_on_host_applications]]
 ==== Payload Representation on Host Applications
 
-Sparkplug B payloads in conjunction with the Sparkplug topic namespace result in hierarchical data 
+Sparkplug payloads in conjunction with the Sparkplug topic namespace result in hierarchical data 
 structures that can be represented in folder structures with metrics which are often called tags.
 
 [[payloads_p_definition_identifier]]
@@ -3761,7 +3781,7 @@ In the topic above the following information is known based on the Sparkplug top
 * The 'Edge Node Descriptor' is the combination of the Topic Prefix and Edge Node ID.
 * This is an NBIRTH message based on the 'NBIRTH' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the NBIRTH message shown above:
+Consider the following Sparkplug payload in the NBIRTH message shown above:
 
 ----
 {
@@ -3816,8 +3836,8 @@ Consider the following Sparkplug B payload in the NBIRTH message shown above:
 
 This would result in a structure as follows on the Host Application.
 
-.Figure 10 – Sparkplug B Metric Structure 1
-plantuml::{assetsdir}assets/plantuml/sparkplugb-metric-structure-1.puml[format=svg, alt="Sparkplug B Metric Structure 1"]
+.Figure 10 – Sparkplug Metric Structure 1
+plantuml::{assetsdir}assets/plantuml/sparkplug-metric-structure-1.puml[format=svg, alt="Sparkplug Metric Structure 1"]
 
 [[payloads_p_nrebirth]]
 ==== NREBIRTH
@@ -3884,7 +3904,7 @@ In the topic above the following information is known based on the Sparkplug top
 * The 'Edge Node Descriptor' is the combination of the Topic Prefix and Edge Node ID.
 * This is an NREBIRTH message based on the 'NREBIRTH' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the NREBIRTH message shown above:
+Consider the following Sparkplug payload in the NREBIRTH message shown above:
 
 ----
 {
@@ -3939,8 +3959,8 @@ Consider the following Sparkplug B payload in the NREBIRTH message shown above:
 
 This would result in a structure as follows on the Host Application.
 
-.Figure 10 – Sparkplug B Metric Structure 1
-plantuml::{assetsdir}assets/plantuml/sparkplugb-metric-structure-1.puml[format=svg, alt="Sparkplug B Metric Structure 1"]
+.Figure 10 – Sparkplug Metric Structure 1
+plantuml::{assetsdir}assets/plantuml/sparkplug-metric-structure-1.puml[format=svg, alt="Sparkplug Metric Structure 1"]
 
 [[payloads_p_dbirth]]
 ==== DBIRTH
@@ -3987,7 +4007,7 @@ In the topic above the following information is known based on the Sparkplug top
 * The ‘device_tokens’ (identifying the Sparkplug Device) are: Filler
 * This is a DBIRTH message based on the 'DBIRTH' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the DBIRTH message shown above:
+Consider the following Sparkplug payload in the DBIRTH message shown above:
 
 ----
 {
@@ -4042,8 +4062,8 @@ Consider the following Sparkplug B payload in the DBIRTH message shown above:
 
 This would result in a structure as follows on the Host Application.
 
-.Figure 11 – Sparkplug B Metric Structure 2
-plantuml::{assetsdir}assets/plantuml/sparkplugb-metric-structure-2.puml[format=svg, alt="Sparkplug B Metric Structure 2"]
+.Figure 11 – Sparkplug Metric Structure 2
+plantuml::{assetsdir}assets/plantuml/sparkplug-metric-structure-2.puml[format=svg, alt="Sparkplug Metric Structure 2"]
 
 [[payloads_p_drebirth]]
 ==== DREBIRTH
@@ -4088,7 +4108,7 @@ In the topic above the following information is known based on the Sparkplug top
 * The ‘device_tokens’ (identifying the Sparkplug Device) are: Filler
 * This is a DREBIRTH message based on the 'DREBIRTH' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the DREBIRTH message shown above:
+Consider the following Sparkplug payload in the DREBIRTH message shown above:
 
 ----
 {
@@ -4143,8 +4163,8 @@ Consider the following Sparkplug B payload in the DREBIRTH message shown above:
 
 This would result in a structure as follows on the Host Application.
 
-.Figure 11 – Sparkplug B Metric Structure 2
-plantuml::{assetsdir}assets/plantuml/sparkplugb-metric-structure-2.puml[format=svg, alt="Sparkplug B Metric Structure 2"]
+.Figure 11 – Sparkplug Metric Structure 2
+plantuml::{assetsdir}assets/plantuml/sparkplug-metric-structure-2.puml[format=svg, alt="Sparkplug Metric Structure 2"]
 
 [[payloads_p_ndata]]
 ==== NDATA
@@ -4153,7 +4173,7 @@ NDATA messages are used to update the values of any Edge Node metrics that were 
 in the NBIRTH message. Any time an input changes on the Edge Node, a NDATA message should be
 generated and published to the MQTT Server. If multiple metrics on the Edge Node change, they can
 all be included in a single NDATA message. It is also important to note that changes can be
-aggregated and published together in a single NDATA message. Because the Sparkplug B payload uses
+aggregated and published together in a single NDATA message. Because the Sparkplug payload uses
 an ordered List of metrics, multiple different change events for multiple different metrics can all
 be included in a single NDATA message.
 
@@ -4196,7 +4216,7 @@ In the topic above the following information is known based on the Sparkplug top
 * The ‘Edge Node ID’ is: EdgeNode1
 * This is an NDATA message based on the 'NDATA' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the NDATA message shown above:
+Consider the following Sparkplug payload in the NDATA message shown above:
 
 ----
 {
@@ -4226,7 +4246,7 @@ DDATA messages are used to update the values of any device metrics that were ori
 the DBIRTH message. Any time an input changes on the device, a DDATA message should be generated and
 published to the MQTT Server. If multiple metrics on the device change, they can all be included in
 a single DDATA message. It is also important to note that changes can be aggregated and published
-together in a single DDATA message. Because the Sparkplug B payload uses an ordered List of metrics,
+together in a single DDATA message. Because the Sparkplug payload uses an ordered List of metrics,
 multiple different change events for multiple different metrics can all be included in a single
 DDATA message.
 
@@ -4262,7 +4282,7 @@ Acme/Dublin/Packaging/spPv4.0/DDATA/EdgeNode1/Filler
 * The ‘device_tokens’ (identifying the Sparkplug Device) are: Filler
 * This is an DDATA message based on the 'NDATA' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the DDATA message shown above:
+Consider the following Sparkplug payload in the DDATA message shown above:
 
 ----
 {
@@ -4318,7 +4338,7 @@ Acme/Dublin/Packaging/spPv4.0/REBIRTH/EdgeNode1
 * The ‘Edge Node ID’ is: EdgeNode1
 * This is an REBIRTH message based on the 'REBIRTH' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the REBIRTH message shown above:
+Consider the following Sparkplug payload in the REBIRTH message shown above:
 
 ----
 {
@@ -4367,7 +4387,7 @@ Acme/Dublin/Packaging/spPv4.0/NCMD/EdgeNode1
 * The ‘Edge Node ID’ is: EdgeNode1
 * This is an NCMD message based on the 'NDATA' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the NCMD message shown above:
+Consider the following Sparkplug payload in the NCMD message shown above:
 
 ----
 {
@@ -4387,7 +4407,7 @@ Consider the following Sparkplug B payload in the NCMD message shown above:
 ----
 
 The NCMD payload tells the Edge Node to write true to the 'DIGITAL_OUT_1' metric. As a result, the
-DIGITAL_OUT_1 alue should turn true and result in a NDATA message back to the MQTT Server after the
+DIGITAL_OUT_1 value should turn true and result in a NDATA message back to the MQTT Server after the
 DIGITAL_OUT_1 is successfully set to true.
 
 An NCMD message MAY also invoke a strongly typed Command that was included in the NMETA. In this
@@ -4462,7 +4482,7 @@ Acme/Dublin/Packaging/spPv4.0/DCMD/EdgeNode1/Filler
 * The ‘device_tokens’ (identifying the Sparkplug Device) are: Filler
 * This is an DCMD message based on the 'DCMD' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the DCMD message shown above:
+Consider the following Sparkplug payload in the DCMD message shown above:
 
 ----
 {
@@ -4531,7 +4551,7 @@ Acme/Dublin/Packaging/spPv4.0/NRESP/EdgeNode1
 * The ‘Edge Node ID’ is: EdgeNode1
 * This is an NRESP message based on the 'NRESP' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the NRESP message shown above:
+Consider the following Sparkplug payload in the NRESP message shown above:
 
 ----
 {
@@ -4595,7 +4615,7 @@ Acme/Dublin/Packaging/spPv4.0/DRESP/EdgeNode1/Filler
 * The ‘device_tokens’ (identifying the Sparkplug Device) are: Filler
 * This is a DRESP message based on the 'DRESP' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the DRESP message shown above:
+Consider the following Sparkplug payload in the DRESP message shown above:
 
 ----
 {
@@ -4692,7 +4712,7 @@ Acme/Dublin/Packaging/spPv4.0/NDEATH/EdgeNode1
 * The ‘Edge Node ID’ is: EdgeNode1
 * This is an NDEATH message based on the 'NDEATH' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the NDEATH message shown above:
+Consider the following Sparkplug payload in the NDEATH message shown above:
 
 ----
 {
@@ -4735,7 +4755,7 @@ Acme/Dublin/Packaging/spPv4.0/DDEATH/EdgeNode1/Filler
 * The ‘device_tokens’ (identifying the Sparkplug Device) are: Filler
 * This is a DDEATH message based on the 'DDEATH' Sparkplug Verb
 
-Consider the following Sparkplug B payload in the DDEATH message shown above:
+Consider the following Sparkplug payload in the DDEATH message shown above:
 
 ----
 {
@@ -4756,7 +4776,7 @@ of messages and maintain the state of the data.*#
 ==== STATE
 
 As noted previously, the STATE messages published by Sparkplug Host Applications do not use
-Sparkplug B payloads. State messages are used by Sparkplug Host Applications to denote to Edge Nodes
+Sparkplug payloads. State messages are used by Sparkplug Host Applications to denote to Edge Nodes
 whether or not the Sparkplug Host Application is online and operational or not.
 
 * [tck-testable tck-id-payloads-state-will-message]#[yellow-background]*[tck-id-payloads-state-will-message] Sparkplug
@@ -5284,7 +5304,7 @@ on the publishing (transmission) side, and 5xx indicate an error on the receivin
 ==== Overview
 
 Sparkplug defines two payload encodings of the same data model. The Google Protocol Buffers
-encoding is defined in the <<payloads_sparkplug_b_mqtt_payload_definition,Sparkplug B MQTT
+encoding is defined in the <<payloads_sparkplug_p_mqtt_payload_definition,Sparkplug P MQTT
 Payload Definition>> section above and is published on the spPv4.0 namespace. The JSON encoding is
 defined in this section and is published on the spJv4.0 namespace.
 

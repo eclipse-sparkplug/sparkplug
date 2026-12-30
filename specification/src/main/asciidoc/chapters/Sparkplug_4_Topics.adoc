@@ -1239,7 +1239,7 @@ Host Application publishes itself carries the time of that publish instead, as t
 <<payloads_desc_state_death,Death Certificate Payload (STATE)>> section requires, so the timestamps
 of a paired Birth and Death are not in general equal.
 
-Sparkplug B payloads are not used for encoding in this payload. This allows Host Applications to
+Sparkplug payloads are not used for encoding in this payload. This allows Host Applications to
 work across Sparkplug payload types.
 
 [[death_message_state]]
