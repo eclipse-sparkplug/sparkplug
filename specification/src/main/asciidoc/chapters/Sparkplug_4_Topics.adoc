@@ -50,7 +50,7 @@ removed and its role is subsumed by the optional topic_prefix.
 
 The namespace element of the topic namespace is the first Sparkplug-defined element and defines both
 the structure of the remaining namespace elements as well as the encoding used for the associated
-payload data. The namespace element MAY be preceded by an optional topic_prefix of any number of
+payload data. The namespace element can be preceded by an optional topic_prefix of any number of
 levels (see the <<topics_topic_prefix_element,topic_prefix Element>>). When no topic_prefix is
 used the namespace element is at the root of the topic. Sparkplug defines two payload encodings,
 each with its own namespace constant: spPv4.0 for the Google Protocol Buffers encoding, and spJv4.0
@@ -358,7 +358,7 @@ When the metric structure of an Edge Node changes while it is online (a metric i
 modified), the change is conveyed with an NMMETA message. The NMMETA carries only the affected
 metrics, each tagged with an ADD, UPDATE, or DELETE operation, rather than requiring a full Rebirth.
 The NMMETA is published with the MQTT retain flag set to false. To keep the retained metadata
-complete for late or reconnecting consumers, every NMMETA MUST be accompanied by an updated full
+complete for late or reconnecting consumers, every NMMETA is accompanied by an updated full
 NMETA published with the retain flag set to true. Publishing the small NMMETA lets already-connected
 consumers apply just the delta, while the retained full NMETA keeps the current structure available
 for discovery.

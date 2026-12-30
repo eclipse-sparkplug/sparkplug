@@ -65,7 +65,7 @@ with xml.dom.minidom.parse(inputFile) as dom:
         elif assertion_id and node.nodeName == "text":
             upper_assertion_id = assertion_id.upper().replace("-", "_")
             outfile.write("    public final static String ID_%s = \"%s\";\n" % (upper_assertion_id, assertion_id))
-            outfile.write("    public final static String %s = \"%s\";\n\n" % (upper_assertion_id, node.childNodes[0].data.replace("\"", "'")))
+            outfile.write("    public final static String %s = \"%s\";\n\n" % (upper_assertion_id, node.childNodes[0].data.replace("\\", "\\\\").replace("\"", "'")))
             
         for child in node.childNodes:
             traverse(child, assertion_id)
