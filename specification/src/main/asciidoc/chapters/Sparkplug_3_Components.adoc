@@ -18,7 +18,7 @@ ifndef::assetsdir[:assetsdir:]
 
 This section details the infrastructure components implemented.
 
-.Figure 3 - MQTT SCADA Infrastructure
+.MQTT SCADA Infrastructure
 plantuml::{assetsdir}assets/plantuml/infrastructure-components.puml[format=svg, alt="MQTT Scada Infrastructure"]
 
 

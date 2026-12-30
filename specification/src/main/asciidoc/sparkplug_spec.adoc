@@ -21,8 +21,10 @@ Version 4.0.0-SNAPSHOT, {docdate}
 :toclevels: 3
 :docinfo: shared,private
 :autofit-option:
-// after importing all the figures had a specific number, therfore, disable automatic numbering by unsetting the figure caption
-:figure-caption!:
+// figures are numbered by Asciidoctor, so a block title carries the title only and never a number
+:figure-caption: Figure
+// a cross-reference to a figure that gives no text of its own renders as 'Figure N'
+:xrefstyle: short
 :assetsdir:
 ifdef::backend-pdf[]
 :sectanchors:

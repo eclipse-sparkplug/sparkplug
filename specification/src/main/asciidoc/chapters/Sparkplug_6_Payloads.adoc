@@ -482,7 +482,7 @@ of:
 Using this convention in conjunction with the *edge_node_id* and *device_tokens* already defined in the
 Topic Namespace, consuming applications can organize metrics in the same hierarchical fashion:
 
-.Figure 9 – Payload Metric Folder Structure
+.Payload Metric Folder Structure
 plantuml::{assetsdir}assets/plantuml/payload-metric-folder-structure.puml[format=svg, alt="Payload Metric Folder Structure"]
 
 [[payloads_p_sparkplug_payload_components]]
@@ -3836,7 +3836,7 @@ Consider the following Sparkplug payload in the NBIRTH message shown above:
 
 This would result in a structure as follows on the Host Application.
 
-.Figure 10 – Sparkplug Metric Structure 1
+.Sparkplug Metric Structure 1
 plantuml::{assetsdir}assets/plantuml/sparkplug-metric-structure-1.puml[format=svg, alt="Sparkplug Metric Structure 1"]
 
 [[payloads_p_nrebirth]]
@@ -3959,7 +3959,7 @@ Consider the following Sparkplug payload in the NREBIRTH message shown above:
 
 This would result in a structure as follows on the Host Application.
 
-.Figure 10 – Sparkplug Metric Structure 1
+.Sparkplug Metric Structure 1
 plantuml::{assetsdir}assets/plantuml/sparkplug-metric-structure-1.puml[format=svg, alt="Sparkplug Metric Structure 1"]
 
 [[payloads_p_dbirth]]
@@ -4062,7 +4062,7 @@ Consider the following Sparkplug payload in the DBIRTH message shown above:
 
 This would result in a structure as follows on the Host Application.
 
-.Figure 11 – Sparkplug Metric Structure 2
+.Sparkplug Metric Structure 2
 plantuml::{assetsdir}assets/plantuml/sparkplug-metric-structure-2.puml[format=svg, alt="Sparkplug Metric Structure 2"]
 
 [[payloads_p_drebirth]]
@@ -4163,7 +4163,7 @@ Consider the following Sparkplug payload in the DREBIRTH message shown above:
 
 This would result in a structure as follows on the Host Application.
 
-.Figure 11 – Sparkplug Metric Structure 2
+.Sparkplug Metric Structure 2
 plantuml::{assetsdir}assets/plantuml/sparkplug-metric-structure-2.puml[format=svg, alt="Sparkplug Metric Structure 2"]
 
 [[payloads_p_ndata]]
