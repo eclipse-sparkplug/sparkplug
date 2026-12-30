@@ -4698,9 +4698,10 @@ with Will Message' reason code MUST be set in the DISCONNECT packet.*#
 ** This is to ensure Host Applications are notified that the Edge Node is disconnecting by the MQTT
 Server.
 * [tck-testable tck-id-payloads-ndeath-timestamp]#[yellow-background]*[tck-id-payloads-ndeath-timestamp] An
-NDEATH message MAY include a timestamp.*#
-** It should be noted that this timestamp is typically set at the time of the MQTT CONNECT message
-and as a result may not be useful to Host Applications.
+NDEATH message MAY include a timestamp, including an NDEATH message that is registered as the Edge
+Node's MQTT Will Message.*#
+** It should be noted that the timestamp of a registered MQTT Will Message is set at the time of the
+MQTT CONNECT packet and as a result may not be useful to Host Applications.
 * [tck-testable tck-id-payloads-ndeath-bdseq-correlation]#[yellow-background]*[tck-id-payloads-ndeath-bdseq-correlation] A
 Host Application MUST use the bd_seq number to determine which Sparkplug session an NDEATH terminates,
 matching the bd_seq number in the NDEATH against the bd_seq number carried in the NMETA, NBIRTH, and
