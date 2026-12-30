@@ -1218,14 +1218,26 @@ Server immediately after successfully subscribing its own spPv4.0/STATE/sparkplu
 * [tck-testable tck-id-host-topic-phid-birth-payload]#[yellow-background]*[tck-id-host-topic-phid-birth-payload] The
 Birth Certificate Payload MUST be JSON UTF-8 data. It MUST include four key/value pairs. One key
 MUST be 'online' and it's value is a boolean 'true'. One key MUST be 'timestamp' and the value MUST
-be a numeric value representing the current UTC time in nanoseconds since Epoch. One key MUST be
-'bd_seq' and the value MUST be as defined in the <<payloads_p_state_bd_seq,STATE bd_seq Number>>
-section. One key MUST be 'client_id' and the value MUST be the MQTT Client ID of the MQTT session in
-which the message was published, as defined in the <<payloads_p_state_client_id,STATE client_id>>
-section.*#
+be a numeric value representing a UTC time in nanoseconds since Epoch. One key MUST be 'bd_seq' and
+the value MUST be as defined in the <<payloads_p_state_bd_seq,STATE bd_seq Number>> section. One key MUST be 'client_id' and the value
+MUST be the MQTT Client ID of the MQTT session in which the message was published, as defined in the
+<<payloads_p_state_client_id,STATE client_id>> section.*#
 * [tck-testable tck-id-host-topic-phid-birth-payload-timestamp]#[yellow-background]*[tck-id-host-topic-phid-birth-payload-timestamp] The
 timestamp metric value MUST be the same timestamp value set in the immediately prior MQTT CONNECT
 packet's Will Message payload.*#
+** Non-normative comment: the Birth Certificate repeats the timestamp registered in the Will Message
+rather than stamping the time it was published so that the
+<<operational_behavior_host_application_own_state_will_invariant,Will Message Timestamp Invariant>>
+holds with equality. The Will payload is fixed when the MQTT CONNECT packet is sent, so a Birth
+Certificate carrying the later time of its own publish would be newer than the Death Certificate the
+MQTT Server holds, and an Edge Node that ignores an offline STATE message older than the last online
+STATE message it honored would then never act on that Host Application's death.
+** Non-normative comment: this timestamp is not what pairs a Death Certificate with the Birth
+Certificate of the session it terminates. That is done with bd_seq and client_id, as the
+<<payloads_p_state_bd_seq,STATE bd_seq Number>> section describes. A Death Certificate the Sparkplug
+Host Application publishes itself carries the time of that publish instead, as the
+<<payloads_desc_state_death,Death Certificate Payload (STATE)>> section requires, so the timestamps
+of a paired Birth and Death are not in general equal.
 
 Sparkplug B payloads are not used for encoding in this payload. This allows Host Applications to
 work across Sparkplug payload types.
