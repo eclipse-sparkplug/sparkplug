@@ -993,10 +993,12 @@ from the underlying device, nor the time at which the message carrying it was pu
 time, including in a BIRTH message. This is what allows a single BIRTH to convey both the current
 values of an Edge Node's metrics and how long each of those values has been in effect.
 ** [tck-testable tck-id-payloads-timestamp-birth-data-requirement]#[yellow-background]*[tck-id-payloads-timestamp-birth-data-requirement] The
-timestamp MAY be included with every metric in all NBIRTH, DBIRTH, NDATA, and DDATA messages.*#
+timestamp MAY be included with every metric in all NBIRTH, NREBIRTH, DBIRTH, DREBIRTH, NDATA, and
+DDATA messages.*#
 *** [tck-not-testable tck-id-payloads-timestamp-birth-data-omitted]#[yellow-background]*[tck-id-payloads-timestamp-birth-data-omitted] A
 consuming application MUST take the payload timestamp as the metric value change time of a metric in
-an NBIRTH, DBIRTH, NDATA, or DDATA message that does not include a timestamp of its own.*#
+an NBIRTH, NREBIRTH, DBIRTH, DREBIRTH, NDATA, or DDATA message that does not include a timestamp of
+its own.*#
 *** Non-normative comment: the distinction between a metric value change time that an Edge Node has
 reported and one that a consuming application has substituted from the payload timestamp is carried
 by whether the field is present, not by its value. A consuming application that needs to know
