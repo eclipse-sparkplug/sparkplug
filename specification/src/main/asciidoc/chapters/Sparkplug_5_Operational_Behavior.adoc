@@ -478,11 +478,9 @@ Edge Node ID for this Edge Node*#
 Edge Node's MQTT Will Message's payload MUST be a Sparkplug payload encoded as defined for the
 namespace on which it is published.*#
 * [tck-testable tck-id-message-flow-edge-node-birth-publish-will-message-payload-bdSeq]#[yellow-background]*[tck-id-message-flow-edge-node-birth-publish-will-message-payload-bdSeq] The
-Edge Node's MQTT Will Message's payload MUST include a bd_seq number in the payload and the value
-MUST be incremented by one from the value in the previous MQTT CONNECT packet unless the value would
-be greater than 9223372036854775807. If in the previous NBIRTH a value of
-9223372036854775807 was sent, the next MQTT Connect packet Will Message payload bd_seq number value
-MUST have a value of 0.*#
+Edge Node's MQTT Will Message's payload MUST include a bd_seq number, and the value MUST be greater
+than the bd_seq number of the Edge Node's previous MQTT session, unless that previous bd_seq number
+was 9223372036854775807, in which case the value MUST be 0.*#
 * [tck-testable tck-id-message-flow-edge-node-birth-publish-will-message-qos]#[yellow-background]*[tck-id-message-flow-edge-node-birth-publish-will-message-qos] The
 Edge Node's MQTT Will Message's MQTT QoS MUST be 1.*#
 * [tck-testable tck-id-message-flow-edge-node-birth-publish-will-message-will-retained]#[yellow-background]*[tck-id-message-flow-edge-node-birth-publish-will-message-will-retained] The
@@ -768,9 +766,9 @@ Server to subscribed MQTT clients.
 Sparkplug Host Application MUST ignore an NDEATH whose bd_seq number duplicates the bd_seq number of
 an NDEATH it has already applied for that Edge Node, if it has received no NBIRTH from that Edge
 Node since it applied that NDEATH.*#
-** Non-normative comment: the condition confines this to one Sparkplug session. An Edge Node that
-restarts can report a bd_seq number it has used before, and the NDEATH that ends that later session
-is not a duplicate.
+** Non-normative comment: the condition confines this to one Sparkplug session. A bd_seq number
+recurs once the bd_seq number has rolled over, and can recur on an Edge Node that has lost its
+bd_seq number, and the NDEATH that ends that later session is not a duplicate.
 
 When an Edge Node goes offline by sending its NDEATH or if an MQTT Server delivers an NDEATH on
 behalf of an Edge Node, it is implied that all of the Edge Node's associated Devices are also
@@ -1202,9 +1200,9 @@ bd_seq number of an NDEATH it has already applied for that Edge Node, if it has 
 from that Edge Node since it applied that NDEATH.*#
 ** Non-normative comment: an Edge Node that publishes an NDEATH and then disconnects without an MQTT
 DISCONNECT packet will cause a second, duplicate NDEATH to be delivered as the Will Message.
-** Non-normative comment: the condition confines this to one Sparkplug session. An Edge Node that
-restarts can report a bd_seq number it has used before, and the NDEATH that ends that later session
-is not a duplicate.
+** Non-normative comment: the condition confines this to one Sparkplug session. A bd_seq number
+recurs once the bd_seq number has rolled over, and can recur on an Edge Node that has lost its
+bd_seq number, and the NDEATH that ends that later session is not a duplicate.
 
 Non-normative comment: a Host Application with partial subscriptions is also the case in which the
 distinction between DDEATH and NDEATH matters most. A DDEATH means that one Device has stopped

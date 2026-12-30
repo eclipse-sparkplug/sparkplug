@@ -649,12 +649,33 @@ CONNECT packet.*#
 message from an Edge Node can be attributed to the session that produced it, and a Host Application can
 discard a message belonging to a session it has already replaced.
 **** [tck-testable tck-id-payloads-bd-sequence-num-incrementing]#[yellow-background]*[tck-id-payloads-bd-sequence-num-incrementing] The
-birth/death sequence number MUST start at zero and MUST increment by one on every new MQTT CONNECT
-packet sent by the Edge Node, until a value of 9223372036854775807 is reached.
-At that point the birth/death sequence number of the following MQTT CONNECT packet MUST be zero.*#
-***** Non-normative comment: the bd_seq number is not incremented from message to message within a
-session, and it is not incremented by an NREBIRTH, because an NREBIRTH does not establish a new MQTT
+birth/death sequence number an Edge Node registers in the Will Message payload of an MQTT CONNECT
+packet MUST be greater than the birth/death sequence number of that Edge Node's previous MQTT
+session, unless that previous birth/death sequence number was 9223372036854775807, in which case
+it MUST be zero.*#
+***** Non-normative comment: the bd_seq number does not change from message to message within a
+session, and it is not changed by an NREBIRTH, because an NREBIRTH does not establish a new MQTT
 session.
+***** Non-normative comment: the requirement compares MQTT sessions, not MQTT CONNECT packets. An
+MQTT CONNECT packet that the MQTT Server does not accept establishes no MQTT session, and no Host
+Application ever sees the bd_seq number registered in it. An Edge Node that advances its bd_seq
+number on every connection attempt therefore conforms, and the bd_seq numbers of its successive
+sessions can differ by more than one. A Host Application matches bd_seq numbers for equality and has
+no reason to expect consecutive values. The previous MQTT session is the Edge Node's most recent one
+with any MQTT Server, so an Edge Node that moves between MQTT Servers keeps a single bd_seq number.
+**** [tck-not-testable tck-id-payloads-bd-sequence-num-retained]#[yellow-background]*[tck-id-payloads-bd-sequence-num-retained] An
+Edge Node SHOULD retain its birth/death sequence number across restarts.*#
+**** [tck-not-testable tck-id-payloads-bd-sequence-num-not-retained]#[yellow-background]*[tck-id-payloads-bd-sequence-num-not-retained] An
+Edge Node that has not retained its birth/death sequence number across a restart MUST take the
+birth/death sequence number of its first MQTT session after that restart from a source that does not
+produce a value the Edge Node has used before, such as the current time.*#
+***** Non-normative comment: a Host Application matches an NDEATH to a session by the equality of
+their bd_seq numbers. If an Edge Node restarts and reuses a bd_seq number from before the restart,
+an NDEATH from the earlier session that is delivered late matches the new session, and the Host
+Application marks a live Edge Node offline. The current time in nanoseconds since epoch is within
+the range of the bd_seq number, but it is such a source only on an Edge Node whose clock is set
+before it connects. An Edge Node whose clock starts from the same time on every restart needs
+another source.
 ** _descriptor_seq_
 *** This is the descriptor sequence number which is an unsigned 64-bit integer. It is an ordered
 sequence number stream scoped to a single Sparkplug Descriptor (see the
@@ -4674,11 +4695,10 @@ NDEATH message MUST include, as the payload bd_seq field, the same bd_seq number
 used in the associated NBIRTH message.*#
 ** This is used by Host Applications to correlate the NDEATH messages with a previously received NBIRTH
 message.
-** It is important to note that any new CONNECT packet must increment the bd_seq number in the
-payload compared to what was in the previous CONNECT packet. This ensures that any Host Applications
-will be able to distinguish between current and old bd_seq numbers in the event that messages are
-delivered out of order. When incrementing the bd_seq number, if the previous value was
-9223372036854775807, the next value must be zero.
+** Every new MQTT session has a bd_seq number greater than that of the Edge Node's previous MQTT
+session, as the <<payloads_p_payload_header,Header>> section requires. This ensures that Host
+Applications are able to distinguish between current and old bd_seq numbers in the event that
+messages are delivered out of order.
 * [tck-testable tck-id-payloads-ndeath-will-message-publisher]#[yellow-background]*[tck-id-payloads-ndeath-will-message-publisher] An
 NDEATH message SHOULD be published by the Edge Node before it intentionally disconnects from the
 MQTT Server.*#
@@ -4843,12 +4863,21 @@ STATE message a Sparkplug Host Application publishes within a single MQTT sessio
 same bd_seq number, and that value MUST be the one registered in the Will Message payload of that
 session's MQTT CONNECT packet.*#
 * [tck-testable tck-id-payloads-state-bdseq-increment]#[yellow-background]*[tck-id-payloads-state-bdseq-increment] The
-bd_seq number MUST start at zero and MUST increment by one on every new MQTT CONNECT packet the
-Sparkplug Host Application sends to a given MQTT Server, until a value of 9223372036854775807 is
-reached. At that point the bd_seq number of the following MQTT CONNECT packet
-MUST be zero.*#
-** Non-normative comment: these are the same rules that apply to an Edge Node's bd_seq number. As
-with an Edge Node, the bd_seq number is not incremented from message to message within a session.
+bd_seq number a Sparkplug Host Application registers in the Will Message payload of an MQTT CONNECT
+packet it sends to a given MQTT Server MUST be greater than the bd_seq number of its previous MQTT
+session with that MQTT Server, unless that previous bd_seq number was 9223372036854775807, in
+which case it MUST be zero.*#
+* [tck-not-testable tck-id-payloads-state-bdseq-retained]#[yellow-background]*[tck-id-payloads-state-bdseq-retained] A
+Sparkplug Host Application SHOULD retain its bd_seq number for each MQTT Server across restarts.*#
+* [tck-not-testable tck-id-payloads-state-bdseq-not-retained]#[yellow-background]*[tck-id-payloads-state-bdseq-not-retained] A
+Sparkplug Host Application that has not retained its bd_seq number for an MQTT Server across a
+restart MUST take the bd_seq number of its first MQTT session with that MQTT Server after that
+restart from a source that does not produce a value the Sparkplug Host Application has used before
+with that MQTT Server, such as the current time.*#
+** Non-normative comment: these are the same rules that apply to an Edge Node's bd_seq number, and
+they exist for the same reasons. As with an Edge Node, the bd_seq number does not change from
+message to message within a session, and the bd_seq numbers of successive sessions can differ by
+more than one.
 * [tck-testable tck-id-payloads-state-bdseq-per-server]#[yellow-background]*[tck-id-payloads-state-bdseq-per-server] A
 Sparkplug Host Application that maintains MQTT sessions with more than one MQTT Server MUST maintain
 an independent bd_seq number for each MQTT Server.*#
