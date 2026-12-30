@@ -348,7 +348,6 @@ message Payload {
 
         // Others
         string description = 8;  // Could be anything such as json or xml of custom properties
-        string engUnit     = 9;  // Engineering units
 
         // Future expansion
     }
@@ -5789,8 +5788,7 @@ Sparkplug JSON payload MUST validate against the JSON Schema below.*#
                 "file_name": { "type": "string" },
                 "file_type": { "type": "string" },
                 "md5": { "type": "string" },
-                "description": { "type": "string" },
-                "engUnit": { "type": "string" }
+                "description": { "type": "string" }
             }
         },
         "location": {
