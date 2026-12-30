@@ -1504,13 +1504,22 @@ a Sparkplug Host Application sends its MQTT CONNECT packet, it MUST include a Wi
 MQTT Will Message's topic MUST be of the form 'spPv4.0/STATE/sparkplug_host_id' where host_id is the
 unique identifier of the Sparkplug Host Application*#
 * [tck-testable tck-id-operational-behavior-host-application-connect-will-payload]#[yellow-background]*[tck-id-operational-behavior-host-application-connect-will-payload] The
-Death Certificate Payload MUST be JSON UTF-8 data. It MUST include four key/value pairs. One key
-MUST be 'online' and it's value is a boolean 'false'. One key MUST be 'timestamp' and the value MUST
-be the same value that was used for the timestamp in its own prior MQTT CONNECT packet Will Message
-payload. One key MUST be 'bd_seq' and the value MUST be as defined in the
-<<payloads_p_state_bd_seq,STATE bd_seq Number>> section. One key MUST be 'client_id' and the
-value MUST be the MQTT Client ID of the MQTT session in which the message was published, as defined
-in the <<payloads_p_state_client_id,STATE client_id>> section.*#
+Death Certificate Payload registered as the Will Message MUST be JSON UTF-8 data. It MUST include
+four key/value pairs. One key MUST be 'online' and it's value is a boolean 'false'. One key MUST be
+'timestamp' and the value MUST be a numeric value representing the current UTC time in nanoseconds
+since Epoch at the time the MQTT CONNECT packet in which it is registered is sent. One key MUST be 'bd_seq' and the value
+MUST be as defined in the <<payloads_p_state_bd_seq,STATE bd_seq Number>> section. One key MUST be
+'client_id' and the value MUST be the MQTT Client ID of the MQTT session in which the message was
+published, as defined in the <<payloads_p_state_client_id,STATE client_id>> section.*#
+** Non-normative comment: this timestamp is set at the moment the MQTT CONNECT packet is sent, and
+the Sparkplug Host Application's own Birth Certificate repeats it so that the
+<<operational_behavior_host_application_own_state_will_invariant,Will Message Timestamp Invariant>>
+holds with equality. Pairing a Death Certificate with the Birth Certificate of the session it
+terminates is done with bd_seq and client_id, as the <<payloads_p_state_bd_seq,STATE bd_seq
+Number>> section describes, and not by comparing timestamps. A Death Certificate the Host
+Application publishes itself carries the time of that publish instead, as the
+<<operational_behavior_sparkplug_host_application_session_termination,Sparkplug Host Application
+Session Termination>> section requires.
 * [tck-testable tck-id-operational-behavior-host-application-connect-will-qos]#[yellow-background]*[tck-id-operational-behavior-host-application-connect-will-qos] The
 MQTT Will Message's MQTT QoS MUST be 1 (at least once).*#
 * [tck-testable tck-id-operational-behavior-host-application-connect-will-retained]#[yellow-background]*[tck-id-operational-behavior-host-application-connect-will-retained] The
@@ -1558,13 +1567,18 @@ the following characteristics.*#
 Sparkplug Host Application's Death topic MUST be of the form 'spPv4.0/STATE/sparkplug_host_id' where
 host_id is the unique identifier of the Sparkplug Host Application.*#
 * [tck-testable tck-id-operational-behavior-host-application-death-payload]#[yellow-background]*[tck-id-operational-behavior-host-application-death-payload] The
-Death Certificate Payload registered as the MQTT Will Message in the MQTT CONNECT packet MUST be
-JSON UTF-8 data. It MUST include four key/value pairs. One key MUST be 'online' and it's value is a
-boolean 'false'. One key MUST be 'timestamp' and the value MUST be a numeric value representing the
-current UTC time in nanoseconds since Epoch. One key MUST be 'bd_seq' and the value MUST be as
-defined in the <<payloads_p_state_bd_seq,STATE bd_seq Number>> section. One key MUST be
-'client_id' and the value MUST be the MQTT Client ID of the MQTT session in which the message was
-published, as defined in the <<payloads_p_state_client_id,STATE client_id>> section.*#
+Death Certificate Payload published on termination MUST be JSON UTF-8 data. It MUST include four
+key/value pairs. One key MUST be 'online' and it's value is a boolean 'false'. One key MUST be
+'timestamp' and the value MUST be a numeric value representing the current UTC time in nanoseconds
+since Epoch at the time the Sparkplug Host Application is disconnecting. One key MUST be 'bd_seq'
+and the value MUST be as defined in the <<payloads_p_state_bd_seq,STATE bd_seq Number>> section.
+One key MUST be 'client_id' and the value MUST be the MQTT Client ID of the MQTT session in which
+the message was published, as defined in the <<payloads_p_state_client_id,STATE client_id>>
+section.*#
+** Non-normative comment: this is the Death Certificate the Sparkplug Host Application publishes
+itself, so its timestamp is the time of the disconnect. It is not the timestamp carried by the Will
+Message registered in the MQTT CONNECT packet, which the MQTT Server does not deliver if the
+Sparkplug Host Application sends an MQTT DISCONNECT packet.
 * [tck-testable tck-id-operational-behavior-host-application-death-qos]#[yellow-background]*[tck-id-operational-behavior-host-application-death-qos] The
 Sparkplug Host Application's Death MQTT QoS MUST be 1 (at least once).*#
 * [tck-testable tck-id-operational-behavior-host-application-death-retained]#[yellow-background]*[tck-id-operational-behavior-host-application-death-retained] The
@@ -2090,7 +2104,7 @@ Non-normative comment: every bound stated above applies to one Sparkplug Host Ap
 several of them can each send a Rebirth Request to one Edge Node at about the same time without any
 of them breaking a rule. A Sparkplug Aware MQTT Server bounds the total, delivering one such request
 to an Edge Node at a time, as the
-link:#conformance_sparkplug_aware_mqtt_server_rebirth_coalescing[Coalescing Rebirth Requests] section
+<<conformance_sparkplug_aware_mqtt_server_rebirth_coalescing,Coalescing Rebirth Requests>> section
 of the Conformance chapter requires. A Sparkplug Compliant MQTT Server delivers every one of them.
 
 Sparkplug commands are used to 'write' to outputs on Sparkplug Edge Nodes or Devices. Often these
