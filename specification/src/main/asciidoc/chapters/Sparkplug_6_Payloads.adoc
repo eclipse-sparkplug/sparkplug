@@ -875,15 +875,15 @@ belongs to exactly one of four groups. Which message types a component may appea
 its group.
 
 * [tck-not-testable tck-id-payloads-metric-component-groups]#[yellow-background]*[tck-id-payloads-metric-component-groups] Every
-component of a Metric belongs to one of the following groups, in the role it is playing. The
-'identity' components are name and alias. The 'definition' components are datatype, is_transient,
-properties, the metadata a metric carries to describe itself, the Command Definition carried in the
-command field, the Template Definition or Template Instance declaration carried in the value field
-of a metric in an NMETA or DMETA, and the Template Parameters carried by a Template Definition or a
-Template Instance wherever either appears.
-The 'value' components are value, is_null, quality, quality_context, timestamp, and the MetaData a
-metric carries for a file publish. The 'role' components are source, operation, and
-the Command Request and Command Response carried in the command field.*#
+component of a Metric belongs to one of four groups, in the role it is playing. The 'identity'
+components are name and alias. The 'definition' components are datatype, is_transient, properties,
+the metadata a metric carries to describe itself, the Command Definition carried in the command
+field, the Template Definition or Template Instance declaration carried in the value field of a
+metric in an NMETA or DMETA, and the Template Parameters carried by a Template Definition or a
+Template Instance wherever either appears. The 'value' components are value, is_null, quality,
+quality_context, timestamp, and the MetaData a metric carries for a file publish. The 'role'
+components are source, operation, and the Command Request and Command Response carried in the
+command field.*#
 ** Non-normative comment: three fields appear in two groups because the schema reuses them for two
 purposes. The command field carries a Command Definition in a META and a Command Request or Response
 elsewhere; the value field carries Template structure in a META, where a Definition declares a type
@@ -1123,8 +1123,8 @@ space, can report a value's quality without translating it.
 ===== Severity
 
 * [tck-testable tck-id-payloads-quality-severity-valid]#[yellow-background]*[tck-id-payloads-quality-severity-valid] The
-two most significant bits of a quality code, bits 30 and 31, MUST be one of the following values.
-The value 11 is reserved and MUST NOT be published.*#
+two most significant bits of a quality code, bits 30 and 31, MUST be 00 (Good), 01 (Uncertain) or
+10 (Bad). The value 11 is reserved and MUST NOT be published.*#
 
 [cols="1,2,3",options="header"]
 |===
@@ -1152,9 +1152,10 @@ when the quality of a value is something other than Good.
 [[payloads_p_quality_codes]]
 ===== Quality Codes
 
-* [tck-not-testable tck-id-payloads-quality-recognized-codes]#[yellow-background]*[tck-id-payloads-quality-recognized-codes] A consuming application MUST recognize the following quality
-codes. An Edge Node MAY publish any quality code defined by OPC UA for its StatusCode type, and a
-consuming application MUST handle a code that is not listed here according to its severity.*#
+* [tck-not-testable tck-id-payloads-quality-recognized-codes]#[yellow-background]*[tck-id-payloads-quality-recognized-codes] A consuming application MUST recognize the quality
+codes listed in the <<payloads_p_quality_codes,Quality Codes>> section. An Edge Node MAY publish any
+quality code defined by OPC UA for its StatusCode type, and a consuming application MUST handle a
+code that is not listed there according to its severity.*#
 
 [cols="2,1,1,3",options="header"]
 |===
@@ -2484,12 +2485,13 @@ Parameters, because every member of it changes over the life of the occurrence.
 |===
 
 * [tck-testable tck-id-payloads-alarm-occurrence-members]#[yellow-background]*[tck-id-payloads-alarm-occurrence-members] An
-AlarmOccurrence Template Definition MUST declare every member in the table above with the DataType
-given for it.*#
+AlarmOccurrence Template Definition MUST declare every member the
+<<payloads_p_alarm_occurrence,AlarmOccurrence>> section lists, with the DataType given for it.*#
 * [tck-testable tck-id-payloads-alarm-occurrence-members-closed]#[yellow-background]*[tck-id-payloads-alarm-occurrence-members-closed] A
-Template Definition named 'AlarmOccurrence' MUST NOT declare any member other than those in the
-table above. An implementation that needs further members declares a derived Template Definition, as
-the <<payloads_p_alarm_extension,Vendor Extension>> section describes.*#
+Template Definition named 'AlarmOccurrence' MUST NOT declare any member other than those the
+<<payloads_p_alarm_occurrence,AlarmOccurrence>> section lists. An implementation that needs further
+members declares a derived Template Definition, as the <<payloads_p_alarm_extension,Vendor
+Extension>> section describes.*#
 * [tck-testable tck-id-payloads-alarm-occurrence-id]#[yellow-background]*[tck-id-payloads-alarm-occurrence-id] An
 AlarmOccurrence MUST report a non-empty value for id, and that value MUST be unique among the
 occurrences reported for the same alarm.*#
@@ -2534,12 +2536,14 @@ Empty when none is outstanding.
 |===
 
 * [tck-testable tck-id-payloads-alarm-members]#[yellow-background]*[tck-id-payloads-alarm-members] An
-Alarm Template Definition MUST declare every parameter and every metric in the tables above with the
-DataType given for it, other than source_metric and description which MAY be omitted.*#
+Alarm Template Definition MUST declare every parameter and every metric the
+<<payloads_p_alarm,Alarm>> section lists, with the DataType given for it, other than source_metric
+and description which MAY be omitted.*#
 * [tck-testable tck-id-payloads-alarm-members-closed]#[yellow-background]*[tck-id-payloads-alarm-members-closed] A
-Template Definition named 'Alarm' MUST NOT declare any parameter or metric other than those in the
-tables above. An implementation that needs further parameters or metrics declares a derived Template
-Definition, as the <<payloads_p_alarm_extension,Vendor Extension>> section describes.*#
+Template Definition named 'Alarm' MUST NOT declare any parameter or metric other than those the
+<<payloads_p_alarm,Alarm>> section lists. An implementation that needs further parameters or metrics
+declares a derived Template Definition, as the <<payloads_p_alarm_extension,Vendor Extension>>
+section describes.*#
 ** Non-normative comment: the member sets of the two base Definitions are closed, while a derived
 Definition MAY declare further members. Without this the base names would be the more permissive of
 the two, there would be no reason to derive a Definition at all, and the name 'Alarm' would no
@@ -2934,8 +2938,9 @@ specification requires references 'AlarmOccurrence', not a derived Definition.
 
 * [tck-testable tck-id-payloads-alarm-reserved-names]#[yellow-background]*[tck-id-payloads-alarm-reserved-names] Within
 the Template Definitions an Edge Node carries in its NMETA, the names 'Alarm' and 'AlarmOccurrence',
-and every name beginning 'Alarm.' or 'AlarmOccurrence.', are reserved for the Definitions this
-section and the <<payloads_p_alarm_extension,Vendor Extension>> section describe. An Edge Node
+and every name beginning 'Alarm.' or 'AlarmOccurrence.', are reserved for the Definitions the
+<<payloads_p_alarm_occurrence,AlarmOccurrence>>, <<payloads_p_alarm,Alarm>> and
+<<payloads_p_alarm_extension,Vendor Extension>> sections describe. An Edge Node
 MUST NOT publish a Template Definition of any of those names for anything else, whether or not it
 reports alarms. The names 'AcknowledgeAlarm' and 'ShelveAlarm' are reserved in the same way among
 the Command Definitions an Edge Node or Device carries in its NMETA or DMETA.*#
@@ -2998,8 +3003,8 @@ request as reported, and MUST NOT represent it as an identity it has authenticat
 
 * [tck-testable tck-id-payloads-alarm-ack-definition]#[yellow-background]*[tck-id-payloads-alarm-ack-definition] An
 Edge Node or Device that supports alarm acknowledgement MUST declare a Command Definition named
-'AcknowledgeAlarm' with the arguments and results in the table above, with the DataType given for
-each.*#
+'AcknowledgeAlarm' with the arguments and results the <<payloads_p_alarm_commands,Alarm Commands>>
+section lists for AcknowledgeAlarm, with the DataType given for each.*#
 ** Non-normative comment: ack_time is returned because the publisher's clock is authoritative for
 the occurrence. A consuming application that recorded its own request time instead would be
 recording a different instant on a different clock.
@@ -3022,11 +3027,12 @@ when every name resolved.
 
 * [tck-testable tck-id-payloads-alarm-shelve-definition]#[yellow-background]*[tck-id-payloads-alarm-shelve-definition] An
 Edge Node or Device that supports alarm shelving MUST declare a Command Definition named
-'ShelveAlarm' with the arguments and results in the table above, with the DataType given for each.*#
+'ShelveAlarm' with the arguments and results the <<payloads_p_alarm_commands,Alarm Commands>>
+section lists for ShelveAlarm, with the DataType given for each.*#
 * [tck-testable tck-id-payloads-alarm-shelve-duration]#[yellow-background]*[tck-id-payloads-alarm-shelve-duration] ShelveAlarm
 MUST take a duration rather than an absolute expiration instant, and the Edge Node or Device MUST
-apply that duration, or the shorter one it substitutes under the rule below, against its own
-clock.*#
+apply that duration, or the maximum it applies in place of a longer duration requested, against its
+own clock.*#
 ** Non-normative comment: an absolute expiry computed by the requesting application is computed on
 that application's clock, while the publisher expires the shelf on its own. Any skew between the two
 would silently lengthen or shorten every shelf. The absolute instant the publisher computed is
@@ -3594,8 +3600,8 @@ document, rendered as a lowercase hexadecimal string.
 
 * [tck-testable tck-id-payloads-defid-hash]#[yellow-background]*[tck-id-payloads-defid-hash] The
 definition identifier MUST be the lowercase-hex SHA-256 of the RFC 8785 canonicalization of the
-metadata projection defined in this section, and MUST exclude every component that projection
-excludes.*#
+metadata projection defined in the <<payloads_p_definition_identifier,Definition Identifier>>
+section, and MUST exclude every component that projection excludes.*#
 * [tck-testable tck-id-payloads-defid-hash-order]#[yellow-background]*[tck-id-payloads-defid-hash-order] Before
 canonicalization all strings MUST be normalized to Unicode NFC, and the metrics MUST then be ordered
 by metric name, each property set by key, Template members by name, and command arguments and
@@ -3865,13 +3871,10 @@ convey, are as described in the <<payloads_desc_nrebirth,Payload (NREBIRTH)>> se
 NREBIRTH message MUST include a sequence number and it MUST have a value between 0 and
 9223372036854775807 (inclusive).*#
 * [tck-testable tck-id-payloads-nrebirth-seq-2]#[yellow-background]*[tck-id-payloads-nrebirth-seq-2] Every
-NREBIRTH message MUST include a sequence number that is the following value:*#
-** If pds is greater than or equal to (1 + dc), then rsn = pds - (1 + dc)
-** Otherwise the sequence number has rolled over since that pending DATA publish, and
-rsn = 9223372036854775807 - (dc - pds)
-*** rsn = Rebirth Sequence Number value
-*** pds = Next pending DATA publish seq number
-*** dc = Device count (number of Sparkplug Devices under the scope of the Edge Node)
+NREBIRTH message MUST include a sequence number rsn calculated from pds, the seq number of the next
+pending DATA publish, and dc, the number of Sparkplug Devices under the scope of the Edge Node. If
+pds is greater than or equal to (1 + dc), rsn MUST be pds - (1 + dc). Otherwise the sequence number
+has rolled over since that pending DATA publish, and rsn MUST be 9223372036854775807 - (dc - pds).*#
 * [tck-testable tck-id-payloads-nrebirth-bdseq]#[yellow-background]*[tck-id-payloads-nrebirth-bdseq] Every
 NREBIRTH message MUST include a bd_seq number value specified in the payload.*#
 * [tck-testable tck-id-payloads-nrebirth-bdseq-repeat]#[yellow-background]*[tck-id-payloads-nrebirth-bdseq-repeat] The
@@ -5056,8 +5059,8 @@ four bytes carried for every three bytes of the file.
 If publishing as a single metric, the following rules apply.
 
 * [tck-testable tck-id-payloads-file-single-metric-data]#[yellow-background]*[tck-id-payloads-file-single-metric-data] When
-publishing a file in a single metric, a single metric MUST be included in a NDATA or DDATA message under
-the scope of the same Sparkplug Edge Node or Device, with the following conditions being met.*#
+publishing a file in a single metric, a single metric MUST be included in a NDATA or DDATA message
+under the scope of the same Sparkplug Edge Node or Device.*#
 * [tck-testable tck-id-payloads-file-single-metric-name]#[yellow-background]*[tck-id-payloads-file-single-metric-name] The
 metric name MUST be the filename.*#
 * [tck-testable tck-id-payloads-file-single-alias]#[yellow-background]*[tck-id-payloads-file-single-alias] The
@@ -5181,8 +5184,9 @@ file.*#
 acknowledgment payload MUST include a metric named 'Last Published Sequence Number' with a DataType of
 Int64 and a value set to the MetaData seq number of the file metric being acknowledged.*#
 * [tck-testable tck-id-payloads-file-ack-status-metric]#[yellow-background]*[tck-id-payloads-file-ack-status-metric] The
-acknowledgment payload MUST include a metric named 'Publish Operation Status Code' with a DataType of
-Int32 and a value set to one of the status codes defined in the File Publish Status Codes table below.*#
+acknowledgment payload MUST include a metric named 'Publish Operation Status Code' with a DataType
+of Int32 and a value set to one of the File Publish Status Codes defined in the
+<<payloads_p_file_publish_acknowledgment,File Publish Acknowledgment>> section.*#
 * [tck-testable tck-id-payloads-file-ack-success]#[yellow-background]*[tck-id-payloads-file-ack-success] On
 the successful receipt and validation, including md5 sum validation, of a complete single-part file or
 the final part of a multi-part file, the 'Publish Operation Status Code' metric MUST be set to the value
@@ -5192,11 +5196,12 @@ the successful receipt and validation of a part of a multi-part file that is not
 'Publish Operation Status Code' metric SHOULD be set to the value 100 (Continue) to request the next part
 of the file.*#
 * [tck-testable tck-id-payloads-file-ack-error]#[yellow-background]*[tck-id-payloads-file-ack-error] On
-a receive-side failure while processing a received file metric, the 'Publish Operation Status Code' metric
-MUST be set to the corresponding error status code from the File Publish Status Codes table below, for
-example 502 (File MD5 Sum Error) when the md5 sum of a complete file does not match, 503 (Message MD5 Sum
-Error) when the md5 sum of an individual part does not match, 500 (Sequence Number Error), 501 (Invalid
-Metrics), 504 (Error Writing File), or 505 (Error Renaming Partial File).*#
+a receive-side failure while processing a received file metric, the 'Publish Operation Status Code'
+metric MUST be set to the corresponding error status code from the File Publish Status Codes defined
+in the <<payloads_p_file_publish_acknowledgment,File Publish Acknowledgment>> section, for example
+502 (File MD5 Sum Error) when the md5 sum of a complete file does not match, 503 (Message MD5 Sum
+Error) when the md5 sum of an individual part does not match, 500 (Sequence Number Error), 501
+(Invalid Metrics), 504 (Error Writing File), or 505 (Error Renaming Partial File).*#
 
 The 'Publish Operation Status Code' metric value is taken from the following table of File Publish Status
 Codes. Codes are grouped by category: 1xx are informational, 2xx indicate success, 4xx indicate an error
@@ -5340,7 +5345,7 @@ writes its own traversal and uses a library, if at all, for the scalar formattin
 
 [tck-testable tck-id-payloads-json-namespace-encoding]#[yellow-background]*[tck-id-payloads-json-namespace-encoding] The
 payload of any Sparkplug message published on the spJv4.0 namespace MUST be encoded as defined in
-this section.*#
+the <<payloads_json,Sparkplug JSON Payload Definition>> section.*#
 
 [tck-testable tck-id-payloads-protobuf-namespace-encoding]#[yellow-background]*[tck-id-payloads-protobuf-namespace-encoding] The
 payload of any Sparkplug message published on the spPv4.0 namespace MUST be encoded using the
@@ -5392,11 +5397,11 @@ consuming application MUST ignore a JSON object key that does not name a field i
 MUST NOT treat the payload as malformed on that basis.*#
 
 [tck-not-testable tck-id-payloads-json-unknown-not-metric]#[yellow-background]*[tck-id-payloads-json-unknown-not-metric] The
-requirement above applies only to the names of fields within a message. It does not apply to a
-metric whose name or alias the consuming application does not recognize, which is a mismatch
-against the metric structure the application holds and is resolved by the rules in the
-<<operational_behavior_modified_metadata_updates,Modified Metadata Updates>> section rather than
-by ignoring it.*#
+requirement to ignore an unrecognized JSON object key applies only to the names of fields within a
+message. It does not apply to a metric whose name or alias the consuming application does not
+recognize, which is a mismatch against the metric structure the application holds and is resolved by
+the rules in the <<operational_behavior_modified_metadata_updates,Modified Metadata Updates>>
+section rather than by ignoring it.*#
 
 Non-normative comment: The two cases look similar in a payload and are not the same thing. An
 unrecognized field name means the payload carries something this version of the application does
@@ -5680,7 +5685,8 @@ express, such as the relationship between a metric's datatype and the form of it
 addition.
 
 [tck-testable tck-id-payloads-json-schema-valid]#[yellow-background]*[tck-id-payloads-json-schema-valid] A
-Sparkplug JSON payload MUST validate against the JSON Schema below.*#
+Sparkplug JSON payload MUST validate against the JSON Schema given in the
+<<payloads_json_schema,JSON Schema>> section.*#
 
 ----
 {

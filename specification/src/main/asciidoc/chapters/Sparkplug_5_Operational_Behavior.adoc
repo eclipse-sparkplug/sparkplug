@@ -259,9 +259,10 @@ online STATE message is the value that should be retained on its STATE topic.
 
 * [tck-testable tck-id-operational-behavior-hid-state-window]#[yellow-background]*[tck-id-operational-behavior-hid-state-window] A
 Sparkplug Host Application MUST classify and act on STATE messages delivered on its own Host
-Application ID as required in this section only after it has published its own online STATE message
-on that MQTT Server and before it has published a Death Certificate or otherwise initiated a
-disconnect from that MQTT Server.*#
+Application ID as required in the <<operational_behavior_host_application_own_state,Host Application
+Handling of STATE Messages on its Own Host Application ID>> section only after it has published its
+own online STATE message on that MQTT Server and before it has published a Death Certificate or
+otherwise initiated a disconnect from that MQTT Server.*#
 ** Non-normative comment: before the online STATE message is published there is nothing to restore,
 because publishing it is the act that establishes the correct retained value, and it will overwrite
 whatever is on the topic. After a Death Certificate has been published, an offline value on the
@@ -1568,8 +1569,10 @@ and not any others it may be connected to.
 === Sparkplug Host Application Session Termination
 
 * [tck-testable tck-id-operational-behavior-host-application-termination]#[yellow-background]*[tck-id-operational-behavior-host-application-termination] If
-the Sparkplug Host Application ever disconnects intentionally, it MUST publish a Death message with
-the following characteristics.*#
+the Sparkplug Host Application ever disconnects intentionally, it MUST publish a Death message that
+meets the requirements of the
+<<operational_behavior_sparkplug_host_application_session_termination,Sparkplug Host Application
+Session Termination>> section.*#
 
 * [tck-testable tck-id-operational-behavior-host-application-death-topic]#[yellow-background]*[tck-id-operational-behavior-host-application-death-topic] The
 Sparkplug Host Application's Death topic MUST be of the form 'spPv4.0/STATE/sparkplug_host_id' where
@@ -1939,7 +1942,8 @@ Edge Node that receives a Rebirth Request while delivering a backlog MUST abando
 serve the Rebirth Request.*#
 * [tck-not-testable tck-id-operational-behavior-historical-rebirth-resume]#[yellow-background]*[tck-id-operational-behavior-historical-rebirth-resume] An
 Edge Node MUST NOT discard the undelivered part of the backlog on abandoning a delivery, and MUST
-deliver it afterwards under the requirements of this section.*#
+deliver it afterwards under the requirements of the
+<<operational_behavior_historical_backlog,Delivering a Backlog>> section.*#
 ** Non-normative comment: an abandoned delivery carries no backlog_complete flag, so a consuming
 application reads that Sparkplug Descriptor's backlog as incomplete, which it is.
 

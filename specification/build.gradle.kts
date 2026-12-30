@@ -332,8 +332,141 @@ val checkAnchors by tasks.registering {
     }
 }
 
+/* ******************** normative assertions ******************** */
+
+// A normative assertion is written as
+//     [tck-testable tck-id-x]#[yellow-background]*[tck-id-x] text*#
+// and carries its id twice: in the role, which the tck-audit stylesheet extracts and the TCK reports
+// against, and in the text, which is what a reader of the published document sees. The two checks
+// below read the chapter sources through this one function so that they agree on what an assertion is.
+data class Assertion(val site: String, val roleId: String, val shownId: String, val text: String)
+
+fun readAssertions(chapters: File): List<Assertion> {
+    val opening = Regex("""\[tck-(?:not-)?testable (tck-id-[A-Za-z0-9_-]+)]#\[yellow-background]\*\[(tck-id-[A-Za-z0-9_-]+)]""")
+    val marker = Regex("""\[tck-(?:not-)?testable\b""")
+    val found = mutableListOf<Assertion>()
+    val malformed = mutableListOf<String>()
+    var files = 0
+    chapters.walkTopDown().filter { it.isFile && it.extension == "adoc" }.sorted().forEach { f ->
+        files++
+        val lines = f.readLines()
+        lines.forEachIndexed { i, line ->
+            if (!marker.containsMatchIn(line)) return@forEachIndexed
+            val site = "${f.name}:${i + 1}"
+            val m = opening.find(line)
+            if (m == null) { malformed += "$site  does not open in the expected form"; return@forEachIndexed }
+            val body = StringBuilder(line.substring(m.range.last + 1))
+            var j = i
+            while (!body.contains("*#") && j + 1 < lines.size && lines[j + 1].isNotBlank()) {
+                j++
+                body.append(' ').append(lines[j])
+            }
+            val end = body.indexOf("*#")
+            if (end < 0) { malformed += "$site  has no closing *#"; return@forEachIndexed }
+            found += Assertion(site, m.groupValues[1], m.groupValues[2],
+                body.substring(0, end).replace(Regex("\\s+"), " ").trim())
+        }
+    }
+    // An assertion these checks cannot parse is one they silently skip, so it fails here instead. The
+    // empty cases are guarded for the same reason as in checkAnchors: no input satisfies every check.
+    require(files > 0) { "found no .adoc files under $chapters" }
+    if (malformed.isNotEmpty()) {
+        throw GradleException("Normative assertions that could not be parsed (${malformed.size}):\n    " +
+            malformed.joinToString("\n    ") + "\n")
+    }
+    require(found.isNotEmpty()) {
+        "found no normative assertions under $chapters - the assertion markup or this check has changed"
+    }
+    return found
+}
+
+// The TCK reports a failure against the role id. If the id shown in the text differs, a reader who
+// searches the published specification for the id the TCK printed finds nothing.
+val checkAssertionIds by tasks.registering {
+    group = "verification"
+    description = "Fails if a normative assertion shows a different tck-id from the one in its role."
+    val chapters = layout.projectDirectory.dir("src/main/asciidoc/chapters")
+    inputs.dir(chapters)
+    val marker = layout.buildDirectory.file("checks/assertion-ids.ok")
+    outputs.file(marker)
+    doLast {
+        val assertions = readAssertions(chapters.asFile)
+        val differing = assertions.filter { it.roleId != it.shownId }
+        if (differing.isNotEmpty()) {
+            throw GradleException(
+                "Normative assertions whose displayed tck-id differs from the id in their role " +
+                "(${differing.size}). The TCK reports the role id, so the published document must show " +
+                "the same one.\n" +
+                differing.joinToString("") { "\n    ${it.site}\n        role:  ${it.roleId}\n        shown: ${it.shownId}" } +
+                "\n")
+        }
+        val f = marker.get().asFile
+        f.parentFile.mkdirs()
+        f.writeText("${assertions.size} assertions, each showing the id in its role\n")
+    }
+}
+
+// The text of each assertion is extracted on its own into tck-audit.xml, and from there into the
+// TCK, which prints it in failure reports. Text that points at its surroundings - 'the table above',
+// 'the following conditions', 'as defined in this section' - then points at nothing. An assertion
+// has to name what it refers to: a table or section by its title, or an <<anchor,Title>>
+// cross-reference, which survives extraction as the title.
+//
+// Only references to the document's own layout are matched. 'the following message' and 'the
+// following MQTT CONNECT packet' mean the next one in a sequence and are left alone, as is 'above'
+// or 'below' used of a quantity. A bare demonstrative ('this packet') cannot be told from ordinary
+// usage and is not matched.
+val checkAssertionReferences by tasks.registering {
+    group = "verification"
+    description = "Fails if a normative assertion refers to its surroundings by position."
+    val chapters = layout.projectDirectory.dir("src/main/asciidoc/chapters")
+    inputs.dir(chapters)
+    val marker = layout.buildDirectory.file("checks/assertion-references.ok")
+    outputs.file(marker)
+    doLast {
+        val layoutNoun = "tables?|rules?|requirements?|schemas?|sections?|lists?|figures?|examples?|" +
+            "assertions?|statements?|paragraphs?|chapters?"
+        val positional = listOf(
+            Regex("""\b(?:$layoutNoun)\s+(?:above|below)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:above|below)\s+(?:$layoutNoun)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:as|described|defined|listed|given|shown|noted|specified|stated|mentioned)\s+(?:above|below)\b""",
+                RegexOption.IGNORE_CASE),
+            Regex("""\bthe following\b(?!\s+(?:message|MQTT CONNECT packet|bd_seq number)\b)""", RegexOption.IGNORE_CASE),
+            Regex("""\bas follows\b""", RegexOption.IGNORE_CASE),
+            Regex(""":$"""), // ends by introducing content that is not in the assertion
+            Regex("""\bthis\s+(?:section|chapter|table|list|figure|paragraph|appendix)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\b(?:preceding|previous|next|aforementioned)\s+(?:$layoutNoun)\b""", RegexOption.IGNORE_CASE))
+        // A cross-reference is replaced by its title, which is what extraction leaves, so that the
+        // name of an anchor is never matched.
+        val xref = Regex("""<<[^,>]+(?:,([^>]*))?>>""")
+
+        val assertions = readAssertions(chapters.asFile)
+        val breaking = linkedMapOf<String, Pair<String, String>>() // role id -> site, phrase
+        for (a in assertions) {
+            val text = xref.replace(a.text) { it.groupValues[1] }
+            val hit = positional.mapNotNull { it.find(text) }.firstOrNull() ?: continue
+            breaking[a.roleId] = a.site to hit.value
+        }
+
+        if (breaking.isNotEmpty()) {
+            val detail = buildString {
+                append("\n\nAssertions that refer to their surroundings by position (").append(breaking.size).append("):")
+                breaking.forEach { (id, v) -> append("\n    ").append(v.first).append("  ").append(id).append("  '").append(v.second).append("'") }
+                append("\n  Assertion text is extracted on its own for the TCK, where such a reference points at ")
+                append("nothing. Name the target instead: a table or section by its title, or an ")
+                append("<<anchor,Title>> cross-reference.")
+            }
+            throw GradleException("Normative assertions must stand on their own.$detail\n")
+        }
+        val f = marker.get().asFile
+        f.parentFile.mkdirs()
+        f.writeText("${assertions.size} assertions, none referring to its surroundings by position\n")
+    }
+}
+
 tasks.build {
-    dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml, checkDuplicatedEnums, checkAnchors)
+    dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml, checkDuplicatedEnums, checkAnchors,
+        checkAssertionIds, checkAssertionReferences)
 }
 
 
