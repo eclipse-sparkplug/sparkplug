@@ -331,9 +331,14 @@ bd_seq number of its current MQTT session with that MQTT Server, as having been 
 MQTT client.*#
 ** Non-normative comment: two running instances configured with the same Sparkplug Host Application
 ID is a common misconfiguration, and it presents exactly this way. Each instance sees STATE messages
-carrying the other's MQTT Client ID. A Host Application SHOULD report this condition, because
-corrective republishing and reconnecting between two such instances will not converge and the
-underlying cause is a configuration error rather than a hostile client.
+carrying the other's MQTT Client ID. Corrective republishing and reconnecting between two such
+instances will not converge, and the underlying cause is a configuration error rather than a hostile
+client, which is why reporting it is recommended.
+* [tck-not-testable tck-id-operational-behavior-hid-state-foreign-client-id-report]#[yellow-background]*[tck-id-operational-behavior-hid-state-foreign-client-id-report] A
+Sparkplug Host Application that is delivered a STATE message on its own Host Application ID whose
+client_id is not its own MQTT Client ID for that MQTT Server SHOULD report that it has received a
+STATE message from another MQTT client using its Host Application ID, and that report SHOULD
+identify the Host Application ID and the client_id the STATE message carried.*#
 * [tck-testable tck-id-operational-behavior-hid-state-foreign]#[yellow-background]*[tck-id-operational-behavior-hid-state-foreign] A
 Sparkplug Host Application MUST treat any other STATE message delivered on its own Host Application
 ID with the MQTT RETAIN flag set to 0 as having been published by another MQTT client, and MUST act

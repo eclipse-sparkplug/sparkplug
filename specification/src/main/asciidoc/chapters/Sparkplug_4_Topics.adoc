@@ -658,9 +658,10 @@ where the namespace, the optional topic_prefix, and the edge_node_id are as defi
 ====== Payload (NDEATH)
 
 * [tck-testable tck-id-topics-ndeath-payload]#[yellow-background]*[tck-id-topics-ndeath-payload] An
-NDEATH message that is delivered as the Edge Node's registered MQTT Will Message contains a very
-simple payload that MUST only include a bd_seq number, so that the NDEATH event can be associated
-with the Sparkplug session it terminates.*#
+NDEATH message that is delivered as the Edge Node's registered MQTT Will Message MUST include a
+bd_seq number, so that the NDEATH event can be associated with the Sparkplug session it terminates,
+and MUST NOT include any metrics.*#
+** It may also include a timestamp, as permitted in the <<payloads_p_ndeath,NDEATH>> section.
 ** The bd_seq number in the NDEATH matches the bd_seq number carried in the NMETA, NBIRTH, and any
 NREBIRTH published in that same MQTT session. A Host Application correlates the NDEATH against
 whichever of those messages it holds, as required in the <<payloads_p_ndeath,NDEATH>> section.

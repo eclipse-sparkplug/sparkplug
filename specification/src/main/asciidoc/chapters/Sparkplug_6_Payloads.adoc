@@ -993,10 +993,12 @@ from the underlying device, nor the time at which the message carrying it was pu
 time, including in a BIRTH message. This is what allows a single BIRTH to convey both the current
 values of an Edge Node's metrics and how long each of those values has been in effect.
 ** [tck-testable tck-id-payloads-timestamp-birth-data-requirement]#[yellow-background]*[tck-id-payloads-timestamp-birth-data-requirement] The
-timestamp MAY be included with every metric in all NBIRTH, DBIRTH, NDATA, and DDATA messages.*#
+timestamp MAY be included with every metric in all NBIRTH, NREBIRTH, DBIRTH, DREBIRTH, NDATA, and
+DDATA messages.*#
 *** [tck-not-testable tck-id-payloads-timestamp-birth-data-omitted]#[yellow-background]*[tck-id-payloads-timestamp-birth-data-omitted] A
 consuming application MUST take the payload timestamp as the metric value change time of a metric in
-an NBIRTH, DBIRTH, NDATA, or DDATA message that does not include a timestamp of its own.*#
+an NBIRTH, NREBIRTH, DBIRTH, DREBIRTH, NDATA, or DDATA message that does not include a timestamp of
+its own.*#
 *** Non-normative comment: the distinction between a metric value change time that an Edge Node has
 reported and one that a consuming application has substituted from the payload timestamp is carried
 by whether the field is present, not by its value. A consuming application that needs to know
@@ -4696,9 +4698,10 @@ with Will Message' reason code MUST be set in the DISCONNECT packet.*#
 ** This is to ensure Host Applications are notified that the Edge Node is disconnecting by the MQTT
 Server.
 * [tck-testable tck-id-payloads-ndeath-timestamp]#[yellow-background]*[tck-id-payloads-ndeath-timestamp] An
-NDEATH message MAY include a timestamp.*#
-** It should be noted that this timestamp is typically set at the time of the MQTT CONNECT message
-and as a result may not be useful to Host Applications.
+NDEATH message MAY include a timestamp, including an NDEATH message that is registered as the Edge
+Node's MQTT Will Message.*#
+** It should be noted that the timestamp of a registered MQTT Will Message is set at the time of the
+MQTT CONNECT packet and as a result may not be useful to Host Applications.
 * [tck-testable tck-id-payloads-ndeath-bdseq-correlation]#[yellow-background]*[tck-id-payloads-ndeath-bdseq-correlation] A
 Host Application MUST use the bd_seq number to determine which Sparkplug session an NDEATH terminates,
 matching the bd_seq number in the NDEATH against the bd_seq number carried in the NMETA, NBIRTH, and
