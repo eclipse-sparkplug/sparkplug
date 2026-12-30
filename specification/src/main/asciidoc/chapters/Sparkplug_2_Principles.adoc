@@ -19,8 +19,9 @@ ifndef::assetsdir[:assetsdir:]
 [[principles_pub_sub]]
 === Pub/Sub
 
-This section discusses the simple topology shown in "Figure 2 – Simple MQTT Infrastructure"
-identifying how each of the components of the infrastructure interacts.
+This section discusses the simple topology shown in
+<<principles_figure_simple_mqtt_infrastructure>> identifying how each of the
+components of the infrastructure interacts.
 
 At the simplest level, there are only two components required as shown below. An MQTT client and an
 MQTT server are the primary two components. With proper credentials, any MQTT client can connect to
@@ -30,7 +31,8 @@ publishing any message containing data that it has. This is one of the principal
 that is the decoupling of devices from any direct connection to any one consumer
 application.
 
-.Figure 2 - Simple MQTT Infrastructure
+[[principles_figure_simple_mqtt_infrastructure]]
+.Simple MQTT Infrastructure
 plantuml::{assetsdir}assets/plantuml/simple-mqtt-infrastructure.puml[format=svg, alt="Simple MQTT Infrastructure"]
 
 [[principles_report_by_exception]]
