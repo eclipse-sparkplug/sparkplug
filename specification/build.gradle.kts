@@ -337,8 +337,9 @@ val checkAnchors by tasks.registering {
 // A normative assertion is written as
 //     [tck-testable tck-id-x]#[yellow-background]*[tck-id-x] text*#
 // and carries its id twice: in the role, which the tck-audit stylesheet extracts and the TCK reports
-// against, and in the text, which is what a reader of the published document sees. The two checks
-// below read the chapter sources through this one function so that they agree on what an assertion is.
+// against, and in the text, which is what a reader of the published document sees. checkAssertionIds
+// and checkAssertionReferences read the chapter sources through this one function so that they agree
+// on what an assertion is.
 data class Assertion(val site: String, val roleId: String, val shownId: String, val text: String)
 
 fun readAssertions(chapters: File): List<Assertion> {
@@ -464,9 +465,100 @@ val checkAssertionReferences by tasks.registering {
     }
 }
 
+// BCP 14 gives MUST, SHOULD, MAY and the other key words their meaning only in capitals, and only
+// assertion text is extracted into tck-audit.xml, the Normative Statements appendix and the TCK. A
+// key word in capitals outside an assertion therefore reads as a requirement and is tracked as
+// none. This fails on one. Such a sentence either is a requirement, and becomes an assertion, or
+// describes one stated elsewhere, and is written without the key word.
+//
+// A paragraph or list item that opens with 'Non-normative comment' is not checked: it is labelled as
+// carrying no requirement, and several use a key word to discuss one ('this is a MAY rather than a
+// MUST because'). A key word in double quotes is not checked either, which is how the Introduction
+// lists them; a key word inside a longer quotation is checked. Delimited listing and literal blocks
+// are skipped.
+val checkNormativeKeywords by tasks.registering {
+    group = "verification"
+    description = "Fails if a BCP 14 key word in capitals appears outside a normative assertion."
+    val chapters = layout.projectDirectory.dir("src/main/asciidoc/chapters")
+    inputs.dir(chapters)
+    val marker = layout.buildDirectory.file("checks/normative-keywords.ok")
+    outputs.file(marker)
+    doLast {
+        val assertion = Regex("""\[tck-(?:not-)?testable [^\]]+]#.*?\*#""", RegexOption.DOT_MATCHES_ALL)
+        val words = "MUST|SHALL|SHOULD|REQUIRED|RECOMMENDED|MAY|OPTIONAL"
+        val keyword = Regex("""\b(?:$words)\b(?: NOT\b)?""")
+        // Only a key word quoted on its own is exempt, so '"the Edge Node MUST"' is still reported.
+        val quoted = Regex(""""(?:$words)(?: NOT)?"""")
+        val delimiter = Regex("""^(-{4,}|\.{4,})$""")
+        val blockStart = Regex("""^(\*+ |\.+ |\[|=+ |\|)""")
+        val listMarker = Regex("""^(\*+|\.+)\s+""")
+
+        val outside = mutableListOf<String>()
+        var files = 0
+        var inAssertions = 0
+        var blanked = 0
+        chapters.asFile.walkTopDown().filter { it.isFile && it.extension == "adoc" }.sorted().forEach { f ->
+            files++
+            val source = f.readText()
+            inAssertions += assertion.findAll(source).sumOf { keyword.findAll(it.value).count() }
+            blanked += assertion.findAll(source).count()
+            // Assertions are blanked rather than removed so that line numbers still match the file.
+            val lines = assertion.replace(source) { it.value.replace(Regex("[^\\n]"), " ") }.lines()
+            // A delimited block closes only on a line identical to the one that opened it, so the opening
+            // line is kept: a different delimiter inside the block is content, not the end of it.
+            var open: String? = null
+            var i = 0
+            while (i < lines.size) {
+                val line = lines[i]
+                if (open != null) { if (line == open) open = null; i++; continue }
+                if (delimiter.matches(line)) { open = line; i++; continue }
+                if (line.isBlank()) { i++; continue }
+                val start = i
+                val block = StringBuilder(line)
+                i++
+                while (i < lines.size && lines[i].isNotBlank() && !blockStart.containsMatchIn(lines[i]) &&
+                    !delimiter.matches(lines[i])) {
+                    block.append(' ').append(lines[i])
+                    i++
+                }
+                val text = block.toString().replace(Regex("\\s+"), " ").trim()
+                if (listMarker.replace(text, "").startsWith("Non-normative comment")) continue
+                keyword.findAll(quoted.replace(text, "")).map { it.value }.toList().takeIf { it.isNotEmpty() }?.let {
+                    outside += "${f.name}:${start + 1}  ${it.joinToString(", ")}"
+                }
+            }
+            if (open != null) {
+                throw GradleException("${f.name}: a delimited block opened with '$open' is never closed")
+            }
+        }
+        require(files > 0) { "found no .adoc files under ${chapters.asFile}" }
+        // This check blanks assertions by pattern and does not go through readAssertions. The two have
+        // to agree on what an assertion is, or text this check takes for an assertion goes unchecked.
+        val parsed = readAssertions(chapters.asFile).size
+        require(blanked == parsed) {
+            "this check found $blanked assertions and readAssertions found $parsed - the two no longer agree " +
+            "on the assertion markup"
+        }
+        require(inAssertions > 0) {
+            "found no BCP 14 key word in any assertion - the assertion markup or this check has changed"
+        }
+        if (outside.isNotEmpty()) {
+            throw GradleException(
+                "BCP 14 key words in capitals outside a normative assertion (${outside.size}):\n    " +
+                outside.joinToString("\n    ") +
+                "\n  Only assertion text reaches the TCK and the Normative Statements appendix. Make the " +
+                "sentence an assertion if it states a requirement, or write it without the key word if " +
+                "it describes one stated elsewhere.\n")
+        }
+        val f = marker.get().asFile
+        f.parentFile.mkdirs()
+        f.writeText("$inAssertions key words, all inside assertions, across $files files\n")
+    }
+}
+
 tasks.build {
     dependsOn(asciidoctorPdf, asciidoctorHtml, renameHtml, checkDuplicatedEnums, checkAnchors,
-        checkAssertionIds, checkAssertionReferences)
+        checkAssertionIds, checkAssertionReferences, checkNormativeKeywords)
 }
 
 

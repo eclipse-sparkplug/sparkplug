@@ -954,11 +954,12 @@ MQTT publishers a defined folder should always remain a folder.
 name MUST be included with every metric in a full NMETA or DMETA and with every ADD metric in an
 NMMETA or DMMETA. In any other message the name MUST be included unless an alias was assigned to
 that metric in the NMETA or DMETA.*#
-** All UTF-8 characters are allowed in the metric name. However, special characters including but
-not limited to the following SHOULD NOT be used: . , \ @ # $ % ^ & * ( ) [ ] { } | ! ` ~ : ; ' " < > ?.
-Many Sparkplug Host Applications may have issues handling these characters. In addition, leading and
-trailing whitespace characters and control characters such as NULL (0x00) SHOULD NOT be used in
-metric names.
+** [tck-not-testable tck-id-payloads-name-characters]#[yellow-background]*[tck-id-payloads-name-characters] A
+metric name SHOULD NOT contain special characters, including but not limited to
+pass:c[. , \ @ # $ % ^ & * ( ) [ \] { } | ! ` ~ : ; ' " < > ?], leading or trailing whitespace
+characters, or control characters such as NULL (0x00).*#
+** Non-normative comment: all UTF-8 characters are allowed in the metric name, but many Sparkplug
+Host Applications may have issues handling these characters.
 
 * *alias*
 ** This is an unsigned 64-bit integer representing an optional alias for a metric. An alias is
@@ -993,8 +994,9 @@ time, including in a BIRTH message. This is what allows a single BIRTH to convey
 values of an Edge Node's metrics and how long each of those values has been in effect.
 ** [tck-testable tck-id-payloads-timestamp-birth-data-requirement]#[yellow-background]*[tck-id-payloads-timestamp-birth-data-requirement] The
 timestamp MAY be included with every metric in all NBIRTH, DBIRTH, NDATA, and DDATA messages.*#
-*** If the timestamp is omitted from the Metric definition, the overall payload timestamp MUST be
-assumed as the metric value change time.
+*** [tck-not-testable tck-id-payloads-timestamp-birth-data-omitted]#[yellow-background]*[tck-id-payloads-timestamp-birth-data-omitted] A
+consuming application MUST take the payload timestamp as the metric value change time of a metric in
+an NBIRTH, DBIRTH, NDATA, or DDATA message that does not include a timestamp of its own.*#
 *** Non-normative comment: the distinction between a metric value change time that an Edge Node has
 reported and one that a consuming application has substituted from the payload timestamp is carried
 by whether the field is present, not by its value. A consuming application that needs to know
@@ -1007,8 +1009,9 @@ necessarily the time at which it was read from the underlying device or the time
 message carrying it was published.
 ** [tck-testable tck-id-payloads-timestamp-cmd-requirement]#[yellow-background]*[tck-id-payloads-timestamp-cmd-requirement] The
 timestamp MAY be included with metrics in NCMD and DCMD messages.*#
-*** If the timestamp is omitted from the Metric definition, the overall payload timestamp MUST be
-assumed as the write time.
+*** [tck-not-testable tck-id-payloads-timestamp-cmd-omitted]#[yellow-background]*[tck-id-payloads-timestamp-cmd-omitted] The
+recipient of an NCMD or DCMD message MUST take the payload timestamp as the write time of a metric
+in that message that does not include a timestamp of its own.*#
 *** Non-normative comment: This timestamp represents the time at which the value of a metric was
 written to on the Host Application for NCMD and DCMD messages.
 ** [tck-testable tck-id-payloads-timestamp-resp-requirement]#[yellow-background]*[tck-id-payloads-timestamp-resp-requirement] The
@@ -1132,7 +1135,7 @@ two most significant bits of a quality code, bits 30 and 31, MUST be 00 (Good), 
 |00 |Good |The value is usable.
 |01 |Uncertain |The value is usable but its accuracy or currency is in doubt.
 |10 |Bad |The value is not usable.
-|11 |(reserved) |MUST NOT be published.
+|11 |(reserved) |Not published.
 |===
 
 * [tck-not-testable tck-id-payloads-quality-severity-authoritative]#[yellow-background]*[tck-id-payloads-quality-severity-authoritative] A consuming application MUST determine whether a Metric's
@@ -1773,7 +1776,7 @@ Acme/Dublin/Packaging/spPv4.0/DBIRTH/EdgeNode1/Line3
 ----
 
 A subsequent DDATA reporting only a change to the conveyor motor's RPM may carry just that member,
-because a Template Instance in a DATA message MAY include a subset of the Definition's metrics.
+because a Template Instance in a DATA message can include a subset of the Definition's metrics.
 
 ----
 Acme/Dublin/Packaging/spPv4.0/DDATA/EdgeNode1/Line3
@@ -2012,7 +2015,7 @@ carry. The <<payloads_json_overview,JSON encoding>> already requires a field tha
 to be omitted rather than written as an empty array.
 
 * *Templates as Arguments and Results*
-** An argument or a result MAY be a Template, so that a command can take or return a structured
+** An argument or a result can be a Template, so that a command can take or return a structured
 input or output rather than a set of scalars.
 *** [tck-testable tck-id-payloads-command-template-ref]#[yellow-background]*[tck-id-payloads-command-template-ref] An
 argument or result whose datatype is Template MUST carry a template_ref naming a Template Definition
@@ -2044,13 +2047,13 @@ A Sparkplug Command includes the following components.
 * *arguments*
 ** This is an array of Metric objects representing the inputs to the command. In a Command
 Definition each argument is a definition (a name and datatype with no value). In a Command Request
-each argument carries the value supplied for that invocation. An argument MAY be a Template, as the
+each argument carries the value supplied for that invocation. An argument can be a Template, as the
 Templates as Arguments and Results group above describes.
 * *results*
 ** This is an array of Metric objects representing the outputs of the command. In a Command
 Definition each result is a definition (a name and datatype with no value). In a Command Response
-each result carries the returned value. A result MAY be a Template, as the Templates as Arguments and
-Results group above describes.
+each result carries the returned value. A result can be a Template, as the Templates as Arguments
+and Results group above describes.
 * *correlation_id*
 ** [tck-testable tck-id-payloads-command-correlation-type]#[yellow-background]*[tck-id-payloads-command-correlation-type] If
 included, the correlation_id MUST be a UTF-8 string.*#
@@ -3577,25 +3580,25 @@ an Edge Node or Device. It is carried in the payload _definition_id_ field. It c
 message (NMETA/DMETA) with the value messages (NBIRTH/DBIRTH/NDATA/DDATA) that report against it, and
 it allows a consumer to independently verify that it holds the correct metric structure.
 
-The definition identifier MUST be computed as follows so that any implementation computes the same
+The definition identifier is computed as follows so that any implementation computes the same
 value from the same metric definitions:
 
 [arabic]
 . *Metadata projection.* Build a structure containing only the identity and definition components of
-each metric, as the <<payloads_p_metric,Metric>> section groups them: its name, alias, datatype,
-the is_transient flag, all properties, metadata, and (for Command-datatype metrics) the command
-argument and result definitions, plus every Template (UDT) definition. Every other component MUST be
-excluded. Those are the value components (value, is_null, quality, quality_context, and timestamp), the role
-components (source, operation, and a Command Request or Command Response
-carried in the command field), and the header fields, including the sequence number, bd_seq,
-definition_id, and previous_definition_id.
-. *String normalization.* All strings MUST be normalized to Unicode Normalization Form C (NFC).
-. *Stable ordering.* The metrics MUST be ordered by metric name, each property set by key, Template
-members by name, and command argument and result definitions by name. Names MUST be compared in the
+each metric, as the <<payloads_p_metric,Metric>> section groups them: its name, alias, datatype, the
+is_transient flag, all properties, metadata, and (for Command-datatype metrics) the command argument
+and result definitions, plus every Template (UDT) definition. Every other component is excluded.
+Those are the value components (value, is_null, quality, quality_context, and timestamp), the role
+components (source, operation, and a Command Request or Command Response carried in the command
+field), and the header fields, including the sequence number, bd_seq, definition_id, and
+previous_definition_id.
+. *String normalization.* All strings are normalized to Unicode Normalization Form C (NFC).
+. *Stable ordering.* The metrics are ordered by metric name, each property set by key, Template
+members by name, and command argument and result definitions by name. Names are compared in the
 normalized form the step above produces, ordered ascending by UTF-16 code unit.
-. *Canonicalization.* The projection MUST be serialized to a canonical JSON document as defined by
+. *Canonicalization.* The projection is serialized to a canonical JSON document as defined by
 RFC 8785 (JSON Canonicalization Scheme).
-. *Hash.* The definition identifier MUST be the SHA-256 hash of the UTF-8 bytes of the canonical JSON
+. *Hash.* The definition identifier is the SHA-256 hash of the UTF-8 bytes of the canonical JSON
 document, rendered as a lowercase hexadecimal string.
 
 * [tck-testable tck-id-payloads-defid-hash]#[yellow-background]*[tck-id-payloads-defid-hash] The
@@ -3700,7 +3703,7 @@ DMETA MUST be published with the MQTT retain flag set to true.*#
 An NMMETA (for an Edge Node) or DMMETA (for a Device) conveys a change to the metric structure after
 it has been established (a metric added, removed, or modified) without requiring a full Rebirth. It
 carries only the affected metrics, each tagged with an operation, and is a live, non-retained,
-sequenced message. Because it is not retained, every NMMETA/DMMETA MUST be accompanied by an updated
+sequenced message. Because it is not retained, every NMMETA/DMMETA is accompanied by an updated
 full NMETA/DMETA (retain true) so that the retained metadata always reflects the complete current
 structure.
 
@@ -3760,10 +3763,10 @@ NBIRTH message MUST include a bd_seq number in the payload.*#
 * [tck-testable tck-id-payloads-nbirth-bdseq-repeat]#[yellow-background]*[tck-id-payloads-nbirth-bdseq-repeat] The
 bd_seq number value MUST match the bd_seq number value that was sent in the prior MQTT CONNECT packet
 WILL Message.*#
-** Note if a new NBIRTH is being sent for any reason, the Sparkplug Edge Node MQTT client MUST use
-the same bd_seq number in the payload that was sent in the prior MQTT CONNECT packet Will Message
-payload. This is because the NDEATH bd_seq number MUST always match the bd_seq number of the
-associated NBIRTH that is stored in the MQTT Server via the MQTT Will Message.
+** Non-normative comment: if a new NBIRTH is being sent for any reason, the Sparkplug Edge Node MQTT
+client uses the same bd_seq number in the payload that was sent in the prior MQTT CONNECT packet
+Will Message payload. This is because the NDEATH bd_seq number always matches the bd_seq number of
+the associated NBIRTH that is stored in the MQTT Server via the MQTT Will Message.
 * [tck-testable tck-id-payloads-nbirth-rebirth-req]#[yellow-background]*[tck-id-payloads-nbirth-rebirth-req] The
 Edge Node's NMETA MUST define a metric with the name 'Node Control/Rebirth' of datatype boolean, and
 every NBIRTH MUST report a value of false for that metric.*#
@@ -3880,10 +3883,10 @@ NREBIRTH message MUST include a bd_seq number value specified in the payload.*#
 * [tck-testable tck-id-payloads-nrebirth-bdseq-repeat]#[yellow-background]*[tck-id-payloads-nrebirth-bdseq-repeat] The
 bd_seq number value MUST match the bd_seq number value that was sent in the immediately prior MQTT
 CONNECT packet WILL Message.*#
-** Note if a new NREBIRTH is being sent, the Sparkplug Edge Node MQTT client MUST use the same bd_seq
-number in the payload that was sent in the prior MQTT CONNECT packet Will Message payload. This is
-because the NDEATH bd_seq number MUST always match the bd_seq number of the associated NBIRTH that is
-stored in the MQTT Server via the MQTT Will Message.
+** Non-normative comment: if a new NREBIRTH is being sent, the Sparkplug Edge Node MQTT client uses
+the same bd_seq number in the payload that was sent in the prior MQTT CONNECT packet Will Message
+payload. This is because the NDEATH bd_seq number always matches the bd_seq number of the associated
+NBIRTH that is stored in the MQTT Server via the MQTT Will Message.
 * [tck-testable tck-id-payloads-nrebirth-rebirth-req]#[yellow-background]*[tck-id-payloads-nrebirth-rebirth-req] Every
 NREBIRTH message MUST include a metric with the name 'Node Control/Rebirth' and have a boolean value
 of false.*#
@@ -4413,7 +4416,7 @@ The NCMD payload tells the Edge Node to write true to the 'DIGITAL_OUT_1' metric
 DIGITAL_OUT_1 value should turn true and result in a NDATA message back to the MQTT Server after the
 DIGITAL_OUT_1 is successfully set to true.
 
-An NCMD message MAY also invoke a strongly typed Command that was included in the NMETA. In this
+An NCMD message can also invoke a strongly typed Command that was included in the NMETA. In this
 case the metric carries a Command object with the supplied argument values and a correlation_id, and
 it is that command field which identifies the metric as a Command Request. The metric omits its own
 datatype, which the NMETA already declares. See the <<payloads_p_command,Command Section>> for
@@ -4513,7 +4516,7 @@ The DCMD payload tells the Edge Node to start the attached Filler's motor and se
 As a result, the Filler should begin running and result in a DDATA message back to the MQTT Server
 after the motor is successfully started.
 
-A DCMD message MAY also invoke a strongly typed Command that was supplied in the DMETA, following
+A DCMD message can also invoke a strongly typed Command that was supplied in the DMETA, following
 the same Command Request rules as NCMD. See the <<payloads_p_command,Command Section>>.
 
 * [tck-testable tck-id-payloads-dcmd-command-correlation]#[yellow-background]*[tck-id-payloads-dcmd-command-correlation] A
@@ -4692,7 +4695,8 @@ the Edge Node is using MQTT 5.0 and it sends an MQTT DISCONNECT packet, the MQTT
 with Will Message' reason code MUST be set in the DISCONNECT packet.*#
 ** This is to ensure Host Applications are notified that the Edge Node is disconnecting by the MQTT
 Server.
-* An NDEATH message MAY include a timestamp.
+* [tck-testable tck-id-payloads-ndeath-timestamp]#[yellow-background]*[tck-id-payloads-ndeath-timestamp] An
+NDEATH message MAY include a timestamp.*#
 ** It should be noted that this timestamp is typically set at the time of the MQTT CONNECT message
 and as a result may not be useful to Host Applications.
 * [tck-testable tck-id-payloads-ndeath-bdseq-correlation]#[yellow-background]*[tck-id-payloads-ndeath-bdseq-correlation] A
