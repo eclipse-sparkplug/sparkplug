@@ -298,8 +298,8 @@ message Payload {
 
     // An array of scalar values of one type, used both by the array DataTypes and by
     // DataSet.Column. At most one of the typed arrays is populated - none for an empty array -
-    // chosen by the datatype of the enclosing Metric or Column. The signed arrays use zigzag
-    // encoding because a negative plain varint occupies ten bytes.
+    // chosen by the datatype of the enclosing Metric, Parameter or Column. The signed arrays use
+    // zigzag encoding because a negative plain varint occupies ten bytes.
     message ValueArray {
         repeated sint32 sint32_values  = 1;   // Int8, Int16, Int32
         repeated sint64 sint64_values  = 2;   // Int64
@@ -1876,7 +1876,13 @@ MUST be a value of the DataType enumeration, represented as the encoding in use 
 JSON, see <<payloads_json_scalar,Scalar Value Mapping>>).*#
 ** [tck-testable tck-id-payloads-template-parameter-type-value]#[yellow-background]*[tck-id-payloads-template-parameter-type-value] This
 value MUST be one of the enumerated values as shown in the
-<<payloads_p_datatype_basic,Sparkplug Basic Data Types>>.*#
+<<payloads_p_datatype_basic,Sparkplug Basic Data Types>> or the
+<<payloads_p_datatype_array,Array Types>>, and MUST NOT be TemplateArray.*#
+*** Non-normative comment: an array is permitted because the configuration of an instance is often a
+list, such as its permitted values, the names of the metrics a derived value depends on, or a set
+of thresholds. A Template, a TemplateArray, a DataSet and a PropertySet are not permitted: a
+parameter that is itself a Template would have to be resolved against a Definition of its own, and
+structured content of that kind is carried by a member metric.
 ** [tck-testable tck-id-payloads-template-parameter-type-req]#[yellow-background]*[tck-id-payloads-template-parameter-type-req] This
 MUST be included in every Template Parameter Definition in an NMETA message.*#
 *** Non-normative comment: Template Parameter Definitions appear only inside Template Definitions, and
@@ -1887,8 +1893,11 @@ parameter values, not parameter definitions.
 <<payloads_p_typedvalue,TypedValue section>>. Which field carries the value is determined by the
 parameter's type.
 ** A Template.Parameter accepts a narrower set than a TypedValue in general: its type is restricted
-to the <<payloads_p_datatype_basic,Sparkplug Basic Data Types>>, so only the TypedValue fields
-that a Basic Data Type maps to are available to a parameter.
+to the <<payloads_p_datatype_basic,Sparkplug Basic Data Types>> and the
+<<payloads_p_datatype_array,Array Types>> other than TemplateArray, so only the TypedValue fields
+that those types map to are available to a parameter. A parameter whose type is an array type
+carries its elements in the array_value field, as the <<payloads_p_datatype_array,Array Types>>
+section requires.
 ** For a template definition, this is the default value of the parameter. For a template instance,
 this is the value unique to that instance. Either may omit it: a definition that omits it declares
 no default, and an instance that omits it takes the default declared by its Template Definition, as
@@ -2313,8 +2322,9 @@ length, the number of members of an object and elements of an array, the length 
 string, and the magnitude and digit count of a number. A short document can be expensive without
 being large, so a limit on length alone is not enough.
 
-Non-normative comment: a DataSet.Column and a Template Parameter accept only the Basic Data Types,
-and a property value accepts only the Basic Data Types and the Additional PropertyValue Types, as
+Non-normative comment: a DataSet.Column accepts only the Basic Data Types, a Template Parameter
+accepts only the Basic Data Types and the Array Types other than TemplateArray, and a property
+value accepts only the Basic Data Types and the Additional PropertyValue Types, as
 the <<payloads_p_dataset_column,DataSet.Column>> section, the
 <<payloads_p_template_parameter,Template Parameter>> section, and the
 <<payloads_p_propertyvalue,PropertyValue>> section each require, so a Document is not permitted
@@ -3264,16 +3274,18 @@ uses the int64_values array of the ValueArray, as the
 [[payloads_p_datatype_array]]
 * *Array Types*
 
-An array DataType carries its elements in a ValueArray, in the array_value field of the Metric's
-TypedValue. At most one of the ValueArray's typed arrays is populated, selected by the datatype as
-listed below, and the elements appear in order; an array with no elements populates none.
+An array DataType carries its elements in a ValueArray, in the array_value field of the TypedValue
+of the Metric or Template.Parameter. At most one of the ValueArray's typed arrays is populated,
+selected by the datatype as listed below, and the elements appear in order; an array with no
+elements populates none.
 
 ** [tck-testable tck-id-payloads-array-value-array]#[yellow-background]*[tck-id-payloads-array-value-array] A
-Metric whose datatype is an array type MUST carry its elements in the array_value field of its
-TypedValue.*#
+Metric or Template.Parameter whose datatype is an array type MUST carry its elements in the
+array_value field of its TypedValue.*#
 ** [tck-testable tck-id-payloads-array-single-field]#[yellow-background]*[tck-id-payloads-array-single-field] A
 ValueArray MUST populate at most one typed array, which MUST be the one that corresponds to the
-datatype of the enclosing Metric or DataSet.Column. An array with no elements populates none.*#
+datatype of the enclosing Metric, Template.Parameter or DataSet.Column. An array with no elements
+populates none.*#
 ** [tck-testable tck-id-payloads-array-null-indexes]#[yellow-background]*[tck-id-payloads-array-null-indexes] An
 element that is null MUST be recorded by its index in the null_indexes field, and the typed array
 MUST still hold a value at that index so that every element keeps its position.*#
