@@ -455,9 +455,8 @@ immediately prior MQTT CONNECT packet's Will Message.*#
 * [tck-testable tck-id-topics-nbirth-bdseq-matching]#[yellow-background]*[tck-id-topics-nbirth-bdseq-matching] This
 matching bd_seq number allows Host Applications to correlate NBIRTHs to NDEATHs.*#
 * [tck-testable tck-id-topics-nbirth-bdseq-increment]#[yellow-background]*[tck-id-topics-nbirth-bdseq-increment] The
-bd_seq number MUST start at zero and increment by one on every new MQTT CONNECT packet until it
-reaches a maximum of 9223372036854775807. At this point, the following
-bd_seq number MUST be zero.*#
+bd_seq number MUST be greater than the bd_seq number of the Edge Node's previous MQTT session,
+unless that previous bd_seq number was 9223372036854775807, in which case it MUST be zero.*#
 
 The NBIRTH message can also include additional Node Control payload components. These are used by a
 Sparkplug Host Application to control aspects of the Edge Node. The following are examples of Node
@@ -550,9 +549,8 @@ MUST match the bd_seq number provided in the immediately prior MQTT CONNECT pack
 payload.*#
 ** This allows Host Applications to correlate NREBIRTHs to NDEATHs.
 * [tck-testable tck-id-topics-nrebirth-bdseq-increment]#[yellow-background]*[tck-id-topics-nrebirth-bdseq-increment] The
-bd_seq number MUST start at zero and increment by one on every new MQTT CONNECT packet until it
-reaches a maximum of 9223372036854775807. At this point, the following
-bd_seq number MUST be zero.*#
+bd_seq number MUST be greater than the bd_seq number of the Edge Node's previous MQTT session,
+unless that previous bd_seq number was 9223372036854775807, in which case it MUST be zero.*#
 
 The NREBIRTH message can also include additional Node Control payload components. These are used by
 a Sparkplug Host Application to control aspects of the Edge Node. The following are examples of Node
